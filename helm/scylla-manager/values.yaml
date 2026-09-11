@@ -9,6 +9,8 @@ image:
   tag: 3.13.0@sha256:ff9242eb1bbb82ddddbefd20a3d41af8a0bb29419d38e5ad4538f075452cd17e
 # Scylla Manager log level, allowed values are: error, warn, info, debug, trace
 logLevel: info
+# Namespace in which Scylla Operator is deployed, used to allow its traffic in the NetworkPolicy.
+scyllaOperatorNamespace: scylla-operator
 # Resources allocated to Scylla Manager pods
 resources:
   requests:

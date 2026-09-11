@@ -53,6 +53,8 @@ type Options struct {
 	ConcurrentSyncs int
 	ResyncPeriod    time.Duration
 
+	GlobalScyllaDBManagerNamespace string
+
 	// SkipControllerNameValidation lets several managers register the same controllers within one process, which
 	// controller-runtime refuses by default. Test suites starting a manager per spec need it.
 	SkipControllerNameValidation bool

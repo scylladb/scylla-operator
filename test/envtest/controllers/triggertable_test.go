@@ -10,6 +10,8 @@ import (
 
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	apimachineryutilrand "k8s.io/apimachinery/pkg/util/rand"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -115,6 +117,27 @@ func (a triggerActions) delete(ctx context.Context, obj client.Object) {
 	g.GinkgoHelper()
 
 	err := a.client.Delete(ctx, obj)
+	o.Expect(err).NotTo(o.HaveOccurred())
+}
+
+// deleteNamespace deletes the Namespace named name and finalizes it: envtest runs no namespace controller, so the
+// Namespace would otherwise stay terminating.
+func (a triggerActions) deleteNamespace(ctx context.Context, name string) {
+	g.GinkgoHelper()
+
+	ns := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: name,
+		},
+	}
+	err := a.client.Delete(ctx, ns)
+	o.Expect(err).NotTo(o.HaveOccurred())
+
+	err = a.client.Get(ctx, client.ObjectKeyFromObject(ns), ns)
+	o.Expect(err).NotTo(o.HaveOccurred())
+
+	ns.Spec.Finalizers = nil
+	err = a.client.SubResource("finalize").Update(ctx, ns)
 	o.Expect(err).NotTo(o.HaveOccurred())
 }
 

@@ -2,8 +2,8 @@ name: "Docs / Publish"
 
 # The push trigger is expected to stay limited to master. Release branches don't belong there:
 # GitHub resolves workflow files from the ref of the push event, so this file's copy on master never
-# runs for a push to a release branch. Those are picked up by docs-pages-trigger.yaml,
-# which dispatches this workflow on master.
+# runs for a push to a release branch. Those are picked up by docs-pages-trigger.yaml, whose completion
+# starts this workflow on master through workflow_run.
 on:
   push:
     branches:
@@ -16,6 +16,16 @@ on:
       - "examples/**"
       - "assets/**"
       - ".gitmodules"
+  # A workflow_run run takes this file and its ref from master, so the deploy job gets the master ref that the
+  # github-pages environment allows. Its actor is whoever pushed to the release branch, whereas a dispatch through
+  # GITHUB_TOKEN would run as github-actions[bot], which the repository's Actions policy doesn't allow.
+  workflow_run:
+    workflows:
+      - "Docs / Publish (trigger)"
+    types:
+      - completed
+    branches:
+      - 'v[0-9]+.[0-9]+'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +42,12 @@ concurrency:
 jobs:
   build:
     name: Build multiversion docs
+    # workflow_run fires whenever the trigger stub completes, including when it failed or was cancelled, and for any
+    # event that a release branch's copy of the stub may be triggered by. Publish only after a successful push to a
+    # release branch; push and workflow_dispatch runs on master always publish.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: hosted-runners-standard-pool
     container:
       image: quay.io/scylladb/scylla-operator-images:uv-0.10

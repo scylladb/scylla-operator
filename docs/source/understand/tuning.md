@@ -17,7 +17,7 @@ It configures the Kubernetes host for optimal ScyllaDB performance.
 
 ### What runs
 
-The NodeConfig controller creates a privileged DaemonSet in the `scylla-operator-node-tuning` namespace.
+The NodeConfig controller creates a privileged DaemonSet in the node tuning namespace, `scylla-operator-node-tuning` by default.
 This DaemonSet runs on every node that matches the NodeConfig's placement selectors.
 Inside each DaemonSet pod, a controller creates two types of Jobs:
 
@@ -102,8 +102,13 @@ For a step-by-step guide on configuring CPU pinning, see [CPU Pinning](../deploy
 
 ## Tuning namespace and security
 
-All node-level and container-level tuning Jobs run in the `scylla-operator-node-tuning` namespace.
-This namespace is created and managed entirely by the Operator and is only accessible to cluster administrators.
+All node-level and container-level tuning Jobs run in the node tuning namespace, `scylla-operator-node-tuning` by default.
+Set the Operator's `--node-tuning-namespace` flag, or the `nodeTuningNamespace` value of the `scylla-operator` Helm chart, to use another one.
+The namespace must allow privileged Pods and should only be accessible to cluster administrators.
+
+The Operator creates the namespace when it's missing.
+You can create it yourself beforehand, for example to set Pod Security labels: the Operator never modifies or deletes an existing namespace.
+When you change the node tuning namespace, the Operator removes its tuning objects from the previous namespace and leaves the namespace in place.
 
 The tuning system uses four dedicated ServiceAccounts with minimal privileges:
 - `scylla-node-config` — for the DaemonSet pods.

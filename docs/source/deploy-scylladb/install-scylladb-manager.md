@@ -29,6 +29,7 @@ To install Manager into a custom namespace, you must configure the Operator with
 
 - **Helm**: set the `scyllaDBManagerNamespace` value on the `scylla/scylla-operator` chart, e.g. `--set scyllaDBManagerNamespace=my-manager-namespace`.
 - **GitOps**: pass `--global-scylladb-manager-namespace=my-manager-namespace` to the `scylla-operator operator` command in the Operator Deployment.
+  The NetworkPolicy in `deploy/manager.yaml` admits traffic from the namespaces named `scylla-manager` and `scylla-operator`; change both namespace selectors to match your namespaces, as a Kustomize `namespace` override doesn't.
 
 When installing the Manager chart into a custom namespace, also set its `scyllaOperatorNamespace` value to the namespace the Operator runs in (default: `scylla-operator`), so the bundled NetworkPolicy admits the Operator's traffic.
 Installing the Operator and Manager into a single shared namespace is also supported.

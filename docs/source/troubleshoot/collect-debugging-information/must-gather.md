@@ -134,10 +134,10 @@ Other resources related to the Operator installation or cluster state are still 
 ## Collect from custom installation namespaces
 
 By default, must-gather collects the `scylla-operator`, `scylla-manager`, and `scylla-operator-node-tuning` namespaces.
-If you installed ScyllaDB Operator or ScyllaDB Manager into custom namespaces, override the list with the `--collect-namespaces` flag:
+If you installed ScyllaDB Operator, ScyllaDB Manager or node tuning into custom namespaces, override the list with the `--collect-namespaces` flag:
 
 ```bash
-scylla-operator must-gather --collect-namespaces="<operator-namespace>,<manager-namespace>,scylla-operator-node-tuning"
+scylla-operator must-gather --collect-namespaces="<operator-namespace>,<manager-namespace>,<node-tuning-namespace>"
 ```
 
 ## Collect every resource in the cluster

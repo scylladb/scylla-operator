@@ -25,6 +25,8 @@ Choose the installation method that matches your environment:
 - **[Helm](install-with-helm.md)** — install using Helm charts.
 - **[OpenShift](install-on-openshift.md)** — install via the Operator Lifecycle Manager (OLM) software catalog on Red Hat OpenShift.
 
+To move an existing installation to other namespaces, see [Change installation namespaces](change-namespaces.md).
+
 :::{toctree}
 :hidden:
 
@@ -32,4 +34,5 @@ provision-infrastructure/index
 install-with-gitops
 install-with-helm
 install-on-openshift
+change-namespaces
 :::

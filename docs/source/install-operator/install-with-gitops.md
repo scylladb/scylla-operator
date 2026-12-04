@@ -9,7 +9,8 @@ For production deployments, replace the image reference in all manifests with a 
 :::
 
 :::{note}
-ScyllaDB Operator must run in the `scylla-operator` namespace.
+The manifests install ScyllaDB Operator into the `scylla-operator` namespace.
+To use another namespace, see [Install into a custom namespace](#install-into-a-custom-namespace).
 :::
 
 ## Prerequisites
@@ -75,6 +76,45 @@ Wait for the operator to become ready:
 kubectl wait --for='condition=established' --timeout=60s crd/scyllaclusters.scylla.scylladb.com crd/nodeconfigs.scylla.scylladb.com crd/scyllaoperatorconfigs.scylla.scylladb.com crd/scylladbmonitorings.scylla.scylladb.com
 kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/{scylla-operator,webhook-server}
 :::
+
+### Install into a custom namespace
+
+The manifests name the `scylla-operator` namespace in the webhook certificate and in the cert-manager annotations of the webhook configurations, which a Kustomize `namespace` override doesn't rewrite.
+Use a `kustomization.yaml` that patches them as well, replacing `my-operator` with your namespace:
+
+```{code-block} yaml
+:substitutions:
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: my-operator
+resources:
+- https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
+patches:
+- target:
+    kind: Certificate
+    name: scylla-operator-serving-cert
+  patch: |-
+    - op: replace
+      path: /spec/dnsNames/0
+      value: scylla-operator-webhook.my-operator.svc
+- target:
+    kind: ValidatingWebhookConfiguration
+    name: scylla-operator
+  patch: |-
+    - op: replace
+      path: /metadata/annotations/cert-manager.io~1inject-ca-from
+      value: my-operator/scylla-operator-serving-cert
+- target:
+    kind: MutatingWebhookConfiguration
+    name: scylla-operator
+  patch: |-
+    - op: replace
+      path: /metadata/annotations/cert-manager.io~1inject-ca-from
+      value: my-operator/scylla-operator-serving-cert
+```
+
+Apply it with `kubectl apply --server-side -k <directory>`, and use your namespace instead of `scylla-operator` in the commands that follow.
+If ScyllaDB Manager or node tuning run in custom namespaces too, add the `--global-scylladb-manager-namespace` and `--node-tuning-namespace` arguments to the `scylla-operator` Deployment with another patch.
 
 ## Install Prometheus Operator (optional)
 

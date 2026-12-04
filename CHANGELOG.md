@@ -12,8 +12,21 @@
 
 ## Unreleased
 
+### Features & Enhancements
+
+- ScyllaDB Operator, ScyllaDB Manager and node tuning can run in custom namespaces. The operator has new
+  `--global-scylladb-manager-namespace` and `--node-tuning-namespace` flags, the `scylla-operator` and `scylla-manager`
+  Helm charts install into the release namespace and have new `scyllaDBManagerNamespace`, `nodeTuningNamespace` and
+  `scyllaOperatorNamespace` values, and `must-gather` has a new `--collect-namespaces` flag. Defaults are unchanged.
+  [#3660](https://github.com/scylladb/scylla-operator/pull/3660)
+
 ### Bug fixes
 
+- Deleting a `ScyllaCluster` no longer hangs after ScyllaDB Manager is uninstalled while its namespace is kept.
+  `ScyllaDBManagerClusterRegistration`s for the global ScyllaDB Manager instance now exist only while its
+  `scylla-manager` Service does. [#3660](https://github.com/scylladb/scylla-operator/pull/3660)
+- `ScyllaDBManagerTask`s no longer stay degraded with a `task name ... is already used` error after the global
+  ScyllaDB Manager instance is replaced. [#3660](https://github.com/scylladb/scylla-operator/pull/3660)
 - `ScyllaDBDatacenter` now mounts the ScyllaDB Manager Agent config Secret referenced in
   `scyllaDBManagerAgent.customConfigSecretRef` of a rack or of `rackTemplate` when `rackTemplate` is set. Previously
   the agents silently ran with the default config. `ScyllaCluster` wasn't affected.

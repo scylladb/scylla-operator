@@ -257,6 +257,22 @@ func getScyllaDBManagerClientTask(ctx context.Context, smt *scyllav1alpha1.Scyll
 		taskID = *smt.Status.TaskID
 	}
 
+	task, found, err := getScyllaDBManagerClientTaskByNameAndID(ctx, smt, clusterID, managerClient, taskType, taskName, taskID)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if !found && len(taskID) > 0 {
+		// The task ID in the status may be unknown to ScyllaDB Manager, e.g. when the global ScyllaDB Manager instance
+		// has been replaced. Fall back to getting the task by name, so it's not recreated with a colliding name.
+		klog.V(4).InfoS("ScyllaDB Manager task not found by ID, falling back to getting it by name.", "ScyllaDBManagerTask", klog.KObj(smt), "ScyllaDBManagerClientClusterID", clusterID, "ScyllaDBManagerClientTaskID", taskID)
+		return getScyllaDBManagerClientTaskByNameAndID(ctx, smt, clusterID, managerClient, taskType, taskName, "")
+	}
+
+	return task, found, nil
+}
+
+func getScyllaDBManagerClientTaskByNameAndID(ctx context.Context, smt *scyllav1alpha1.ScyllaDBManagerTask, clusterID string, managerClient *managerclient.Client, taskType, taskName, taskID string) (*managerclient.TaskListItem, bool, error) {
 	tasks, err := managerClient.ListTasks(ctx, clusterID, taskType, true, "", taskID)
 	if err != nil {
 		klog.V(4).InfoS("Failed to list ScyllaDB Manager client tasks.", "ScyllaDBManagerTask", klog.KObj(smt), "ScyllaDBManagerClientClusterID", clusterID, "ScyllaDBManagerClientTaskType", taskType, "ScyllaDBManagerClientTaskID", taskID, "Error", err)

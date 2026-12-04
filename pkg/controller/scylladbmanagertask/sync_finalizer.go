@@ -82,6 +82,18 @@ func (smtc *Controller) syncFinalizer(ctx context.Context, smt *scyllav1alpha1.S
 		return progressingConditions, nil
 	}
 
+	ownerUIDLabelValue, hasOwnerUIDLabel := managerTask.Labels[naming.OwnerUIDLabel]
+	if hasOwnerUIDLabel && ownerUIDLabelValue != string(smt.UID) {
+		// The task may have been found by name, and it belongs to another ScyllaDBManagerTask.
+		klog.Warningf("Task %q (%q) in ScyllaDB Manager state is owned by %q, not by ScyllaDBManagerTask %q. Removing the finalizer without deleting it.", managerTask.Name, managerTask.ID, ownerUIDLabelValue, klog.KObj(smt))
+		err = smtc.removeFinalizer(ctx, smt)
+		if err != nil {
+			return progressingConditions, fmt.Errorf("can't remove finalizer: %w", err)
+		}
+
+		return progressingConditions, nil
+	}
+
 	var managerTaskID uuid.UUID
 	managerTaskID, err = uuid.Parse(managerTask.ID)
 	if err != nil {

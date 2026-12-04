@@ -9,7 +9,6 @@ import (
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
 	"github.com/scylladb/scylla-operator/pkg/naming"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/klog/v2"
@@ -28,15 +27,14 @@ func (smcrc *Controller) syncFinalizer(ctx context.Context, smcr *scyllav1alpha1
 
 	// Due to the lack of an ownership relation between the global ScyllaDB Manager instance and ScyllaDBManagerClusterRegistration objects,
 	// global ScyllaDB Manager instance can be deleted independently, in which case ScyllaDBManagerClusterRegistration can get stuck on finalization as the manager client connection can no longer be established.
-	// We treat the `scylla-manager` namespace as the umbrella resource for the global ScyllaDB Manager instance.
-	// Clusters are considered deleted from global ScyllaDB Manager instance's state when `scylla-manager` namespace is not present.
+	// Clusters are considered deleted from global ScyllaDB Manager instance's state when the instance is no longer deployed.
 	if controllerhelpers.IsManagedByGlobalScyllaDBManagerInstance(smcr) {
-		_, err = smcrc.namespaceLister.Get(smcrc.globalScyllaDBManagerNamespace)
+		isGlobalScyllaDBManagerDeployed, err := controllerhelpers.IsGlobalScyllaDBManagerDeployed(smcrc.namespaceLister, smcrc.serviceLister, smcrc.globalScyllaDBManagerNamespace)
 		if err != nil {
-			if !apierrors.IsNotFound(err) {
-				return progressingConditions, fmt.Errorf("can't get namespace %q: %w", smcrc.globalScyllaDBManagerNamespace, err)
-			}
+			return progressingConditions, fmt.Errorf("can't check whether global ScyllaDB Manager is deployed: %w", err)
+		}
 
+		if !isGlobalScyllaDBManagerDeployed {
 			err = smcrc.removeFinalizer(ctx, smcr)
 			if err != nil {
 				return progressingConditions, fmt.Errorf("can't remove finalizer: %w", err)

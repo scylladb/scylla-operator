@@ -33,6 +33,7 @@ type Controller struct {
 	scyllaDBManagerClusterRegistrationLister scyllav1alpha1listers.ScyllaDBManagerClusterRegistrationLister
 	scyllaDBDatacenterLister                 scyllav1alpha1listers.ScyllaDBDatacenterLister
 	namespaceLister                          corev1listers.NamespaceLister
+	serviceLister                            corev1listers.ServiceLister
 
 	globalScyllaDBManagerNamespace string
 }
@@ -43,6 +44,7 @@ func NewController(
 	scyllaDBManagerClusterRegistrationInformer scyllav1alpha1informers.ScyllaDBManagerClusterRegistrationInformer,
 	scyllaDBDatacenterInformer scyllav1alpha1informers.ScyllaDBDatacenterInformer,
 	namespaceInformer corev1informers.NamespaceInformer,
+	serviceInformer corev1informers.ServiceInformer,
 	globalScyllaDBManagerNamespace string,
 ) (*Controller, error) {
 	gsmc := &Controller{
@@ -52,6 +54,7 @@ func NewController(
 		scyllaDBManagerClusterRegistrationLister: scyllaDBManagerClusterRegistrationInformer.Lister(),
 		scyllaDBDatacenterLister:                 scyllaDBDatacenterInformer.Lister(),
 		namespaceLister:                          namespaceInformer.Lister(),
+		serviceLister:                            serviceInformer.Lister(),
 
 		globalScyllaDBManagerNamespace: globalScyllaDBManagerNamespace,
 	}
@@ -91,6 +94,16 @@ func NewController(
 		return nil, fmt.Errorf("can't add Namespace handler: %w", err)
 	}
 	observer.AddCachesToSync(namespaceHandler.HasSynced)
+
+	serviceHandler, err := serviceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    gsmc.addService,
+		UpdateFunc: gsmc.updateService,
+		DeleteFunc: gsmc.deleteService,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("can't add Service handler: %w", err)
+	}
+	observer.AddCachesToSync(serviceHandler.HasSynced)
 
 	gsmc.Observer = observer
 
@@ -307,6 +320,57 @@ func (gsmc *Controller) deleteNamespace(obj interface{}) {
 		"Namespace", klog.KObj(ns),
 		"RV", ns.ResourceVersion,
 	)
+	gsmc.Enqueue()
+}
+
+func (gsmc *Controller) addService(obj interface{}) {
+	svc := obj.(*corev1.Service)
+
+	if !controllerhelpers.IsGlobalScyllaDBManagerObject(svc, gsmc.globalScyllaDBManagerNamespace) {
+		return
+	}
+
+	klog.V(4).InfoS("Observed addition of global ScyllaDB Manager Service", "Service", klog.KObj(svc), "RV", svc.ResourceVersion)
+	gsmc.Enqueue()
+}
+
+func (gsmc *Controller) updateService(old, cur interface{}) {
+	oldSvc := old.(*corev1.Service)
+	currentSvc := cur.(*corev1.Service)
+
+	if !controllerhelpers.IsGlobalScyllaDBManagerObject(currentSvc, gsmc.globalScyllaDBManagerNamespace) {
+		return
+	}
+
+	klog.V(4).InfoS(
+		"Observed update of global ScyllaDB Manager Service",
+		"Service", klog.KObj(currentSvc),
+		"RV", fmt.Sprintf("%s->%s", oldSvc.ResourceVersion, currentSvc.ResourceVersion),
+		"UID", fmt.Sprintf("%s->%s", oldSvc.UID, currentSvc.UID),
+	)
+	gsmc.Enqueue()
+}
+
+func (gsmc *Controller) deleteService(obj interface{}) {
+	svc, ok := obj.(*corev1.Service)
+	if !ok {
+		tombstone, ok := obj.(cache.DeletedFinalStateUnknown)
+		if !ok {
+			apimachineryutilruntime.HandleError(fmt.Errorf("can't get object from tombstone %#v", obj))
+			return
+		}
+		svc, ok = tombstone.Obj.(*corev1.Service)
+		if !ok {
+			apimachineryutilruntime.HandleError(fmt.Errorf("tombstone contains an object that is not a Service %#v", obj))
+			return
+		}
+	}
+
+	if !controllerhelpers.IsGlobalScyllaDBManagerObject(svc, gsmc.globalScyllaDBManagerNamespace) {
+		return
+	}
+
+	klog.V(4).InfoS("Observed deletion of global ScyllaDB Manager Service", "Service", klog.KObj(svc), "RV", svc.ResourceVersion)
 	gsmc.Enqueue()
 }
 

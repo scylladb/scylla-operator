@@ -11,9 +11,11 @@ import (
 	"github.com/scylladb/scylla-manager/v3/pkg/managerclient"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/naming"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	apimachineryutilrand "k8s.io/apimachinery/pkg/util/rand"
+	corev1listers "k8s.io/client-go/listers/core/v1"
 )
 
 var httpDefaultTransport = http.DefaultTransport.(*http.Transport).Clone()
@@ -32,6 +34,43 @@ func GetScyllaDBManagerClient(_ context.Context, _ *scyllav1alpha1.ScyllaDBManag
 	}
 
 	return &managerClient, nil
+}
+
+// IsGlobalScyllaDBManagerDeployed reports whether the global ScyllaDB Manager instance is deployed in the namespace,
+// that is whether the namespace and the ScyllaDB Manager Service the operator's client connects to both exist and
+// aren't being deleted. The namespace alone isn't enough: it can be shared with other components, or kept after
+// ScyllaDB Manager is uninstalled.
+func IsGlobalScyllaDBManagerDeployed(namespaceLister corev1listers.NamespaceLister, serviceLister corev1listers.ServiceLister, namespace string) (bool, error) {
+	ns, err := namespaceLister.Get(namespace)
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("can't get namespace %q: %w", namespace, err)
+	}
+	if ns.DeletionTimestamp != nil {
+		return false, nil
+	}
+
+	svc, err := serviceLister.Services(namespace).Get(naming.ScyllaManagerServiceName)
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("can't get Service %q: %w", naming.ManualRef(namespace, naming.ScyllaManagerServiceName), err)
+	}
+
+	return svc.DeletionTimestamp == nil, nil
+}
+
+// IsGlobalScyllaDBManagerObject reports whether the Namespace or Service is the one IsGlobalScyllaDBManagerDeployed
+// looks at.
+func IsGlobalScyllaDBManagerObject(obj metav1.Object, namespace string) bool {
+	if obj.GetNamespace() == "" {
+		return obj.GetName() == namespace
+	}
+
+	return obj.GetNamespace() == namespace && obj.GetName() == naming.ScyllaManagerServiceName
 }
 
 func IsManagedByGlobalScyllaDBManagerInstance(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration) bool {

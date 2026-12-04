@@ -225,6 +225,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 		scyllaDBManagerClusterRegistrations,
 		scyllaDBDatacenters,
 		namespaces,
+		services,
 		o.GlobalScyllaDBManagerNamespace,
 	)
 	if err != nil {
@@ -239,6 +240,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 		scyllaDBDatacenters,
 		secrets,
 		namespaces,
+		services,
 		o.GlobalScyllaDBManagerNamespace,
 	)
 	if err != nil {

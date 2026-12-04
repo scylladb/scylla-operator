@@ -16,6 +16,10 @@ logLevel: 2
 # When empty, the operator defaults to "scylla-manager".
 # Set this when installing the scylla-manager chart into a custom namespace.
 scyllaDBManagerNamespace: ""
+# Namespace in which node tuning DaemonSets and Jobs run.
+# When empty, the operator defaults to "scylla-operator-node-tuning".
+# The operator creates the namespace when it's missing and never deletes it.
+nodeTuningNamespace: ""
 # Additional arguments to pass to Scylla Operator container.
 additionalArgs: [ ]
 # Resources allocated to Scylla Operator pods

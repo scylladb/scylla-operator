@@ -74,6 +74,9 @@ type Controller struct {
 	handlers *controllerhelpers.Handlers[*scyllav1alpha1.NodeConfig]
 
 	operatorImage string
+
+	// namespace is the namespace the node tuning resources are deployed into.
+	namespace string
 }
 
 func isManagedByNodeConfigController(obj kubeinterfaces.ObjectInterface) bool {
@@ -95,6 +98,7 @@ func NewController(
 	serviceAccountInformer corev1informers.ServiceAccountInformer,
 	configMapInformer corev1informers.ConfigMapInformer,
 	operatorImage string,
+	namespace string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -140,6 +144,8 @@ func NewController(
 		),
 
 		operatorImage: operatorImage,
+
+		namespace: namespace,
 	}
 
 	var err error
@@ -257,7 +263,7 @@ func (ncc *Controller) deleteDaemonSet(obj interface{}) {
 func (ncc *Controller) addNamespace(obj interface{}) {
 	ncc.handlers.HandleAdd(
 		obj.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 	)
 }
 
@@ -265,7 +271,7 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 	ncc.handlers.HandleUpdate(
 		old.(*corev1.Namespace),
 		cur.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 		ncc.deleteNamespace,
 	)
 }
@@ -273,8 +279,14 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 func (ncc *Controller) deleteNamespace(obj interface{}) {
 	ncc.handlers.HandleDelete(
 		obj,
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 	)
+}
+
+// isNodeTuningNamespace filters Namespace events by name rather than by label, because a node tuning namespace
+// created by the user isn't labeled.
+func (ncc *Controller) isNodeTuningNamespace(obj kubeinterfaces.ObjectInterface) bool {
+	return obj.GetName() == ncc.namespace
 }
 
 func (ncc *Controller) addServiceAccount(obj interface{}) {

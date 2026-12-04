@@ -46,6 +46,7 @@ type OperatorOptions struct {
 	CQLSIngressPort                int
 	CryptoKeyOptions               CryptoKeyOptions
 	GlobalScyllaDBManagerNamespace string
+	NodeTuningNamespace            string
 }
 
 func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
@@ -59,6 +60,7 @@ func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
 		CQLSIngressPort:                0,
 		CryptoKeyOptions:               DefaultCryptoKeyOptions(),
 		GlobalScyllaDBManagerNamespace: naming.ScyllaManagerNamespace,
+		NodeTuningNamespace:            naming.ScyllaOperatorNodeTuningNamespace,
 	}
 }
 
@@ -106,6 +108,7 @@ func (o *OperatorOptions) AddFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVarP(&o.OperatorImage, "image", "", o.OperatorImage, "Image of the operator used.")
 	cmd.Flags().IntVarP(&o.CQLSIngressPort, "cqls-ingress-port", "", o.CQLSIngressPort, "Port on which is the ingress controller listening for secure CQL connections.")
 	cmd.Flags().StringVarP(&o.GlobalScyllaDBManagerNamespace, "global-scylladb-manager-namespace", "", o.GlobalScyllaDBManagerNamespace, "Namespace in which the global ScyllaDB Manager instance is deployed.")
+	cmd.Flags().StringVarP(&o.NodeTuningNamespace, "node-tuning-namespace", "", o.NodeTuningNamespace, "Namespace in which node tuning DaemonSets and Jobs run. The operator creates it when missing and never deletes it.")
 	o.CryptoKeyOptions.AddFlags(cmd)
 }
 
@@ -133,6 +136,11 @@ func (o *OperatorOptions) Validate() error {
 	nsValidationMsgs := apimachineryutilvalidation.IsDNS1123Label(o.GlobalScyllaDBManagerNamespace)
 	if len(nsValidationMsgs) != 0 {
 		errs = append(errs, fmt.Errorf("invalid global ScyllaDB Manager namespace %q: %v", o.GlobalScyllaDBManagerNamespace, nsValidationMsgs))
+	}
+
+	nsValidationMsgs = apimachineryutilvalidation.IsDNS1123Label(o.NodeTuningNamespace)
+	if len(nsValidationMsgs) != 0 {
+		errs = append(errs, fmt.Errorf("invalid node tuning namespace %q: %v", o.NodeTuningNamespace, nsValidationMsgs))
 	}
 
 	return apimachineryutilerrors.NewAggregate(errs)
@@ -245,6 +253,7 @@ func (o *OperatorOptions) run(ctx context.Context, streams genericclioptions.IOS
 		ResyncPeriod:        resyncPeriod,
 
 		GlobalScyllaDBManagerNamespace: o.GlobalScyllaDBManagerNamespace,
+		NodeTuningNamespace:            o.NodeTuningNamespace,
 	})
 	if err != nil {
 		return fmt.Errorf("can't create controller manager: %w", err)

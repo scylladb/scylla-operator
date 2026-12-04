@@ -54,6 +54,7 @@ type Options struct {
 	ResyncPeriod    time.Duration
 
 	GlobalScyllaDBManagerNamespace string
+	NodeTuningNamespace            string
 
 	// SkipControllerNameValidation lets several managers register the same controllers within one process, which
 	// controller-runtime refuses by default. Test suites starting a manager per spec need it.

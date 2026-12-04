@@ -97,6 +97,7 @@ func runControllerManager(ctx context.Context, e *envtest.Environment, adjust ..
 		SkipControllerNameValidation: true,
 
 		GlobalScyllaDBManagerNamespace: naming.ScyllaManagerNamespace,
+		NodeTuningNamespace:            naming.ScyllaOperatorNodeTuningNamespace,
 	}
 	for _, f := range adjust {
 		f(&options)

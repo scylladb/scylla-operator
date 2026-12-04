@@ -42,6 +42,9 @@ spec:
         {{- if .Values.scyllaDBManagerNamespace }}
         - --global-scylladb-manager-namespace={{ .Values.scyllaDBManagerNamespace }}
         {{- end }}
+        {{- if .Values.nodeTuningNamespace }}
+        - --node-tuning-namespace={{ .Values.nodeTuningNamespace }}
+        {{- end }}
         {{- range $arg := .Values.additionalArgs }}
         - {{ $arg }}
         {{- end }}

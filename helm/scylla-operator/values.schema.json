@@ -25,6 +25,9 @@
         "scyllaDBManagerNamespace": {
             "type": "string"
         },
+        "nodeTuningNamespace": {
+            "type": "string"
+        },
         "nodeSelector": {
             "type": "object"
         },

@@ -10,6 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
+	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/pointer"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -327,18 +328,19 @@ sysctl --load /host/etc/sysctl.d/99-override_scylla-operator_scylladb_com.conf
 	}
 
 	tt := []struct {
-		name            string
-		nc              *scyllav1alpha1.NodeConfig
-		controllerRef   *metav1.OwnerReference
-		namespace       string
-		nodeName        string
-		nodeUID         types.UID
-		scyllaImage     string
-		operatorImage   string
-		selfPod         *corev1.Pod
-		sysctlConfigMap *corev1.ConfigMap
-		expected        []*batchv1.Job
-		expectedErr     error
+		name             string
+		nc               *scyllav1alpha1.NodeConfig
+		controllerRef    *metav1.OwnerReference
+		namespace        string
+		nodeName         string
+		nodeUID          types.UID
+		scyllaImage      string
+		operatorImage    string
+		imagePullSecrets []corev1.LocalObjectReference
+		selfPod          *corev1.Pod
+		sysctlConfigMap  *corev1.ConfigMap
+		expected         []*batchv1.Job
+		expectedErr      error
 	}{
 		{
 			name:            "all jobs",
@@ -377,13 +379,43 @@ sysctl --load /host/etc/sysctl.d/99-override_scylla-operator_scylladb_com.conf
 			},
 			expectedErr: nil,
 		},
+		{
+			name:          "image pull secrets",
+			nc:            getTestNodeConfig(),
+			controllerRef: getTestControllerRef(),
+			namespace:     testNamespace,
+			nodeName:      testNodeName,
+			nodeUID:       testNodeUID,
+			scyllaImage:   testScyllaImage,
+			operatorImage: testOperatorImage,
+			imagePullSecrets: []corev1.LocalObjectReference{
+				{Name: "registry-a"},
+				{Name: "registry-b"},
+			},
+			selfPod:         testSelfPod,
+			sysctlConfigMap: testSysctlConfigMap,
+			expected: func() []*batchv1.Job {
+				jobs := []*batchv1.Job{
+					getTestSysctlsJob(),
+					getTestPerftuneJob(),
+				}
+				for _, j := range jobs {
+					j.Spec.Template.Spec.ImagePullSecrets = []corev1.LocalObjectReference{
+						{Name: "registry-a"},
+						{Name: "registry-b"},
+					}
+				}
+				return jobs
+			}(),
+			expectedErr: nil,
+		},
 	}
 
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := makeJobsForNode(t.Context(), tc.nc, tc.controllerRef, tc.namespace, tc.nodeName, tc.nodeUID, tc.scyllaImage, tc.operatorImage, tc.selfPod, tc.sysctlConfigMap)
+			got, err := makeJobsForNode(t.Context(), tc.nc, tc.controllerRef, tc.namespace, tc.nodeName, tc.nodeUID, tc.scyllaImage, tc.operatorImage, tc.imagePullSecrets, tc.selfPod, tc.sysctlConfigMap)
 			if !reflect.DeepEqual(err, tc.expectedErr) {
 				t.Fatalf("expected and actual errors differ: %s", cmp.Diff(tc.expectedErr, err, cmpopts.EquateErrors()))
 			}
@@ -595,6 +627,23 @@ func Test_makePerftuneJobForContainer(t *testing.T) {
 				return job
 			}(),
 		},
+		{
+			name: "image pull secrets",
+			opts: func() makePerftuneJobForContainersOptions {
+				o := getBasicOpts()
+				o.ImagePullSecrets = []corev1.LocalObjectReference{
+					{Name: "registry"},
+				}
+				return o
+			}(),
+			expected: func() *batchv1.Job {
+				job := getExpectedBasicJob()
+				job.Spec.Template.Spec.ImagePullSecrets = []corev1.LocalObjectReference{
+					{Name: "registry"},
+				}
+				return job
+			}(),
+		},
 	}
 
 	for _, tc := range tt {
@@ -611,4 +660,109 @@ func Test_makePerftuneJobForContainer(t *testing.T) {
 		})
 	}
 
+}
+
+func Test_makeRlimitsJobForContainer(t *testing.T) {
+	t.Parallel()
+
+	controllerRef := &metav1.OwnerReference{
+		APIVersion:         "apps/v1",
+		Kind:               "DaemonSet",
+		Name:               "test-node-setup-daemonset",
+		UID:                "test-node-setup-daemonset-uid",
+		Controller:         pointer.Ptr(true),
+		BlockOwnerDeletion: pointer.Ptr(true),
+	}
+
+	scyllaPod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "scylla-pod",
+			Namespace: "scylla",
+			UID:       "scylla-pod-uid",
+		},
+		Status: corev1.PodStatus{
+			ContainerStatuses: []corev1.ContainerStatus{
+				{
+					Name:        naming.ScyllaContainerName,
+					ContainerID: "containerd://scylla-container-id",
+				},
+			},
+		},
+	}
+
+	tt := []struct {
+		name                     string
+		imagePullSecrets         []corev1.LocalObjectReference
+		expectedImagePullSecrets []corev1.LocalObjectReference
+	}{
+		{
+			name:                     "no image pull secrets",
+			imagePullSecrets:         nil,
+			expectedImagePullSecrets: nil,
+		},
+		{
+			name: "image pull secrets",
+			imagePullSecrets: []corev1.LocalObjectReference{
+				{Name: "registry"},
+			},
+			expectedImagePullSecrets: []corev1.LocalObjectReference{
+				{Name: "registry"},
+			},
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			job, err := makeRlimitsJobForContainer(controllerRef, "scylla-operator-node-tuning", "test", "test-node", "test-node-uid", "docker.io/scylladb/scylla-operator:latest", tc.imagePullSecrets, &corev1.PodSpec{}, scyllaPod, 42)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if diff := cmp.Diff(tc.expectedImagePullSecrets, job.Spec.Template.Spec.ImagePullSecrets); diff != "" {
+				t.Errorf("expected and actual image pull secrets differ: %s", diff)
+			}
+		})
+	}
+}
+
+func Test_makeImagePullSecrets(t *testing.T) {
+	t.Parallel()
+
+	tt := []struct {
+		name     string
+		names    []string
+		expected []corev1.LocalObjectReference
+	}{
+		{
+			name:     "nil names",
+			names:    nil,
+			expected: nil,
+		},
+		{
+			name:     "empty names",
+			names:    []string{},
+			expected: nil,
+		},
+		{
+			name:  "names",
+			names: []string{"registry-a", "registry-b"},
+			expected: []corev1.LocalObjectReference{
+				{Name: "registry-a"},
+				{Name: "registry-b"},
+			},
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := makeImagePullSecrets(tc.names)
+			if !reflect.DeepEqual(got, tc.expected) {
+				t.Errorf("expected and actual image pull secrets differ: %s", cmp.Diff(tc.expected, got))
+			}
+		})
+	}
 }

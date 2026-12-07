@@ -118,6 +118,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 		NodeName:              ncdc.nodeName,
 		NodeUID:               ncdc.nodeUID,
 		Image:                 ncdc.scyllaImage,
+		ImagePullSecrets:      ncdc.imagePullSecrets,
 		IrqMask:               irqCPUs.FormatMask(),
 		DataHostPaths:         dataHostPaths,
 		DisableWritebackCache: disableWritebackCache,
@@ -152,7 +153,7 @@ func (ncdc *Controller) makeResourceLimitJobsForContainers(ctx context.Context, 
 			continue
 		}
 
-		rlimitsJob, err := makeRlimitsJobForContainer(cr, ncdc.namespace, ncdc.nodeConfigName, ncdc.nodeName, ncdc.nodeUID, ncdc.operatorImage, podSpec, scyllaPod, *containerStatus.Info.PID)
+		rlimitsJob, err := makeRlimitsJobForContainer(cr, ncdc.namespace, ncdc.nodeConfigName, ncdc.nodeName, ncdc.nodeUID, ncdc.operatorImage, ncdc.imagePullSecrets, podSpec, scyllaPod, *containerStatus.Info.PID)
 		if err != nil {
 			return nil, fmt.Errorf("can't make rlimits jobs: %w", err)
 		}
@@ -266,7 +267,7 @@ func (ncdc *Controller) syncJobs(ctx context.Context, nc *scyllav1alpha1.NodeCon
 		return nil, fmt.Errorf("can't get sysctl config map %q: %w", naming.ManualRef(ncdc.namespace, sysctlConfigMapName), err)
 	}
 
-	requiredForNode, err := makeJobsForNode(ctx, nc, cr, ncdc.namespace, ncdc.nodeName, ncdc.nodeUID, ncdc.scyllaImage, ncdc.operatorImage, selfPod, systlConfigMap)
+	requiredForNode, err := makeJobsForNode(ctx, nc, cr, ncdc.namespace, ncdc.nodeName, ncdc.nodeUID, ncdc.scyllaImage, ncdc.operatorImage, ncdc.imagePullSecrets, selfPod, systlConfigMap)
 	if err != nil {
 		return progressingConditions, fmt.Errorf("can't make Jobs for node: %w", err)
 	}

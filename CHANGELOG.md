@@ -20,6 +20,9 @@
 - `ScyllaDBMonitoring` has a new `spec.imagePullSecrets` field. The secrets are used by Grafana and by the managed
   Prometheus, so they can pull their images from a registry that requires credentials.
   [#3870](https://github.com/scylladb/scylla-operator/pull/3870)
+- Added `spec.nodeTuningImagePullSecrets` to `ScyllaOperatorConfig`. The node setup DaemonSet and the tuning Jobs pull
+  their images with the Secrets it lists, which have to be in the node tuning namespace.
+  [#3873](https://github.com/scylladb/scylla-operator/pull/3873)
 
 ### Bug fixes
 

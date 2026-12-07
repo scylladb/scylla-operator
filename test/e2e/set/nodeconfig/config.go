@@ -25,6 +25,14 @@ var (
 		},
 		Scope: meta.RESTScopeRoot,
 	}
+	socResourceInfo = collect.ResourceInfo{
+		Resource: schema.GroupVersionResource{
+			Group:    "scylla.scylladb.com",
+			Version:  "v1alpha1",
+			Resource: "scyllaoperatorconfigs",
+		},
+		Scope: meta.RESTScopeRoot,
+	}
 	resourceQuotaResourceInfo = collect.ResourceInfo{
 		Resource: schema.GroupVersionResource{
 			Group:    "",

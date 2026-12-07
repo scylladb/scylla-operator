@@ -77,6 +77,10 @@ type Controller struct {
 	scyllaImage    string
 	operatorImage  string
 
+	// imagePullSecrets come from a flag, not from this Pod's spec, where ServiceAccount admission can add the
+	// ServiceAccount's pull secrets.
+	imagePullSecrets []corev1.LocalObjectReference
+
 	cachesToSync []cache.InformerSynced
 
 	eventRecorder record.EventRecorder
@@ -103,6 +107,7 @@ func NewController(
 	nodeConfigUID types.UID,
 	scyllaImage string,
 	operatorImage string,
+	imagePullSecretNames []string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -129,6 +134,8 @@ func NewController(
 		nodeConfigUID:  nodeConfigUID,
 		scyllaImage:    scyllaImage,
 		operatorImage:  operatorImage,
+
+		imagePullSecrets: makeImagePullSecrets(imagePullSecretNames),
 
 		cachesToSync: []cache.InformerSynced{
 			nodeConfigInformer.Informer().HasSynced,

@@ -9,6 +9,8 @@ import (
 	"github.com/blang/semver/v4"
 	imgreference "github.com/containers/image/v5/docker/reference"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
+	apimachineryvalidation "k8s.io/apimachinery/pkg/api/validation"
+	apimachineryutilsets "k8s.io/apimachinery/pkg/util/sets"
 	apimachineryutilvalidation "k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 )
@@ -69,6 +71,31 @@ func ValidateScyllaOperatorConfigSpec(spec *scyllav1alpha1.ScyllaOperatorConfigS
 		for _, msg := range apimachineryutilvalidation.IsValidLabelValue(*spec.ConfiguredClusterDomain) {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("configuredClusterDomain"), *spec.ConfiguredClusterDomain, msg))
 		}
+	}
+
+	allErrs = append(allErrs, validateImagePullSecrets(spec.NodeTuningImagePullSecrets, fldPath.Child("nodeTuningImagePullSecrets"))...)
+
+	return allErrs
+}
+
+func validateImagePullSecrets(imagePullSecrets []scyllav1alpha1.LocalObjectReference, fldPath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+
+	names := apimachineryutilsets.New[string]()
+	for i, s := range imagePullSecrets {
+		if len(s.Name) == 0 {
+			allErrs = append(allErrs, field.Required(fldPath.Index(i).Child("name"), ""))
+			continue
+		}
+
+		for _, msg := range apimachineryvalidation.NameIsDNSSubdomain(s.Name, false) {
+			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("name"), s.Name, msg))
+		}
+
+		if names.Has(s.Name) {
+			allErrs = append(allErrs, field.Duplicate(fldPath.Index(i).Child("name"), s.Name))
+		}
+		names.Insert(s.Name)
 	}
 
 	return allErrs

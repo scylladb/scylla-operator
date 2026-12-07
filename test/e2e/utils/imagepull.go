@@ -18,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	apimachineryutilwait "k8s.io/apimachinery/pkg/util/wait"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
+	"k8s.io/klog/v2"
 )
 
 // imagePullFailureReasons are the reasons of a waiting container that can't pull its image.
@@ -42,6 +43,72 @@ func CreatePrivateRegistryPullSecret(ctx context.Context, client corev1client.Se
 			corev1.DockerConfigJsonKey: framework.TestContext.PrivateRegistry.DockerConfigJSON,
 		},
 	}, metav1.CreateOptions{})
+}
+
+// WaitForPodsToPullImages waits until there are expectedPods Pods matching the selector and every container of each
+// has its image pulled. The Pods don't have to become ready. It fails as soon as a container can't pull its image.
+func WaitForPodsToPullImages(ctx context.Context, client corev1client.PodInterface, selector labels.Selector, expectedPods int) ([]*corev1.Pod, error) {
+	var pods []*corev1.Pod
+	err := apimachineryutilwait.PollUntilContextCancel(ctx, time.Second, true, func(ctx context.Context) (bool, error) {
+		podList, err := client.List(ctx, metav1.ListOptions{
+			LabelSelector: selector.String(),
+		})
+		if err != nil {
+			return false, fmt.Errorf("can't list Pods: %w", err)
+		}
+
+		if len(podList.Items) != expectedPods {
+			framework.Infof("Waiting for %d Pods matching %q, found %d", expectedPods, selector.String(), len(podList.Items))
+			return false, nil
+		}
+
+		pods = make([]*corev1.Pod, 0, len(podList.Items))
+		allPulled := true
+		for i := range podList.Items {
+			pod := &podList.Items[i]
+			pods = append(pods, pod)
+
+			pulled, err := podImagesPulled(pod)
+			if err != nil {
+				return false, err
+			}
+			if !pulled {
+				allPulled = false
+			}
+		}
+
+		return allPulled, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return pods, nil
+}
+
+// podImagesPulled returns whether all containers of the Pod have their images pulled, and an error if a container
+// can't pull its image.
+func podImagesPulled(pod *corev1.Pod) (bool, error) {
+	containerStatuses := map[string]corev1.ContainerStatus{}
+	for _, cs := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
+		containerStatuses[cs.Name] = cs
+	}
+
+	pulled := true
+	for _, c := range slices.Concat(pod.Spec.InitContainers, pod.Spec.Containers) {
+		cs, ok := containerStatuses[c.Name]
+		if ok && cs.State.Waiting != nil && slices.Contains(imagePullFailureReasons, cs.State.Waiting.Reason) {
+			return false, fmt.Errorf("container %q of Pod %q can't pull image %q: %s: %s", c.Name, naming.ObjRef(pod), c.Image, cs.State.Waiting.Reason, cs.State.Waiting.Message)
+		}
+
+		// The image ID is only set once the image is pulled and the container is created.
+		if !ok || len(cs.ImageID) == 0 {
+			klog.V(4).InfoS("Waiting for container image to be pulled", "Pod", klog.KObj(pod), "Container", c.Name, "Image", c.Image)
+			pulled = false
+		}
+	}
+
+	return pulled, nil
 }
 
 // WaitForPodImagePullFailure waits until a container of a Pod matching the selector fails to pull its image with a

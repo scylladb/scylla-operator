@@ -14,10 +14,6 @@
   "schedule": [
     "before 5am on monday"
   ],
-  "labels": [
-    "kind/dependency-bump",
-    "priority/important-longterm"
-  ],
   "packageRules": [
     {
       "description": "Container image references should be updated every weekday",
@@ -35,9 +31,6 @@
         "scylla-manager-agent"
       ],
       "groupName": "scylla-manager",
-      "addLabels": [
-        "do-not-merge/hold"
-      ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
         "Renovate has bumped the scylla-manager dependency, but cannot automatically regenerate the manifests.",
@@ -49,8 +42,7 @@
         "   make update",
         "   git add deploy examples helm",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```",
-        "3. Remove the `do-not-merge/hold` label."
+        "   ```"
       ]
     },
     {
@@ -109,9 +101,6 @@
       "schedule": [
         "before 5am every weekday"
       ],
-      "addLabels": [
-        "do-not-merge/hold"
-      ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
         "Renovate has bumped the cert-manager dependency, but cannot automatically regenerate the manifests.",
@@ -123,8 +112,7 @@
         "   make update",
         "   git add examples/third-party/cert-manager.yaml",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```",
-        "3. Remove the `do-not-merge/hold` label."
+        "   ```"
       ]
     },
     {
@@ -134,9 +122,6 @@
       ],
       "schedule": [
         "before 5am every weekday"
-      ],
-      "addLabels": [
-        "do-not-merge/hold"
       ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
@@ -149,8 +134,7 @@
         "   make update",
         "   git add pkg/thirdparty/github.com/prometheus-operator/ examples/third-party/prometheus-operator.yaml",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```",
-        "3. Remove the `do-not-merge/hold` label."
+        "   ```"
       ]
     },
     {
@@ -160,9 +144,6 @@
       ],
       "matchFileNames": [
         "assets/config/config.yaml"
-      ],
-      "addLabels": [
-        "do-not-merge/hold"
       ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
@@ -175,8 +156,7 @@
         "   make update",
         "   git add .",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```",
-        "4. Remove the `do-not-merge/hold` label."
+        "   ```"
       ]
     },
     {
@@ -189,9 +169,6 @@
       ],
       "schedule": [
         "before 5am every weekday"
-      ],
-      "addLabels": [
-        "do-not-merge/hold"
       ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
@@ -210,8 +187,7 @@
         "   make update",
         "   git add assets/config/config.yaml assets/monitoring/",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```",
-        "3. Remove the `do-not-merge/hold` label."
+        "   ```"
       ]
     },
     {
@@ -221,9 +197,6 @@
       ],
       "matchFileNames": [
         "assets/config/config.yaml"
-      ],
-      "addLabels": [
-        "do-not-merge/hold"
       ],
       "prBodyNotes": [
         "### ⚠️ Manual Action Required",
@@ -237,8 +210,7 @@
         "   git add examples/common/local-volume-provisioner/local-csi-driver",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
         "   ```",
-        "3. Review the regenerated manifests. A driver release may change the sidecar images, the provisioner flags or the RBAC rules, and those changes land in this PR.",
-        "4. Remove the `do-not-merge/hold` label."
+        "3. Review the regenerated manifests. A driver release may change the sidecar images, the provisioner flags or the RBAC rules, and those changes land in this PR."
       ]
     },
     {

@@ -1,6 +1,5 @@
 name: CI Flake
 description: Report CI jobs that flaked
-labels: kind/flake
 body:
 - type: textarea
   id: jobref

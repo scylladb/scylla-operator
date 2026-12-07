@@ -1,6 +1,5 @@
 name: Feature request
 description: Create a feature request
-labels: kind/feature
 body:
 - type: textarea
   id: expected

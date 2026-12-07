@@ -3,7 +3,7 @@ kind: ScyllaCluster
 metadata:
   name: scylla
 spec:
-  agentVersion: 3.13.0@sha256:30e676b83782e946b349a2677473a75eee2a8a2bd959ad4845322f87167ee1d4
+  agentVersion: 3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373
   version: 2026.3.5
   developerMode: true
   automaticOrphanedNodeCleanup: true

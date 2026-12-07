@@ -11,6 +11,36 @@ KIND_REGISTRY_NAME="kind-registry"
 KIND_REGISTRY_PORT="${KIND_REGISTRY_PORT:-5001}"
 KIND_REGISTRY_HOST="localhost"
 
+# start-kind-node-dbus installs and starts the system D-Bus daemon on every node of the KinD cluster.
+# The node setup DaemonSet of a NodeConfig talks to the node's systemd over the system bus, which the kindest/node
+# image doesn't ship. Nodes that already run it are left as they are.
+# Usage: start-kind-node-dbus <cluster_name>
+function start-kind-node-dbus {
+  local cluster_name="${1:?Missing cluster name}"
+
+  local nodes
+  nodes="$( kind get nodes --name="${cluster_name}" )"
+
+  local pids=()
+  local node
+  for node in ${nodes}; do
+    podman exec "${node}" bash -euEo pipefail -O inherit_errexit -c '
+if ! command -v dbus-daemon >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get -o Acquire::Retries=5 update -qq
+  apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends dbus >/dev/null
+fi
+systemctl start dbus.service
+' &
+    pids+=( "$!" )
+  done
+
+  local pid
+  for pid in "${pids[@]}"; do
+    wait "${pid}"
+  done
+}
+
 # build-and-push-operator-image builds the operator image and pushes it to the local registry, storing (and exporting)
 # the reference in the variable named by $2. If that variable already names an image, the image is copied to the local
 # registry instead of built. The Helm install composes the operator image as

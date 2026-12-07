@@ -57,7 +57,7 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 	type CT = *scyllav1alpha1.NodeConfig
 	var objectErrs []error
 
-	namespaces, err := ncc.getNamespaces()
+	tuningNamespace, err := ncc.getNamespace()
 	if err != nil {
 		objectErrs = append(objectErrs, err)
 	}
@@ -142,11 +142,21 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		namespaceControllerDegradedCondition,
 		nc.Generation,
 		func() ([]metav1.Condition, error) {
-			return ncc.syncNamespaces(ctx, nc, namespaces)
+			return checkNamespace(tuningNamespace, nc.Generation), nil
 		},
 	)
 	if err != nil {
-		errs = append(errs, fmt.Errorf("can't sync Namespace(s): %w", err))
+		errs = append(errs, fmt.Errorf("can't check Namespace: %w", err))
+	}
+
+	// The namespaced objects wait for the node tuning Namespace, which NamespaceControllerProgressing reports. Their
+	// conditions keep the values of the last sync that ran.
+	runNamespacedSync := func(progressingConditionType, degradedConditionType string, syncFn func() ([]metav1.Condition, error)) error {
+		if !isNamespaceUsable(tuningNamespace) {
+			return nil
+		}
+
+		return controllerhelpers.RunSync(&statusConditions, progressingConditionType, degradedConditionType, nc.Generation, syncFn)
 	}
 
 	err = controllerhelpers.RunSync(
@@ -162,11 +172,9 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		errs = append(errs, fmt.Errorf("can't sync ClusterRole(s): %w", err))
 	}
 
-	err = controllerhelpers.RunSync(
-		&statusConditions,
+	err = runNamespacedSync(
 		roleControllerProgressingCondition,
 		roleControllerDegradedCondition,
-		nc.Generation,
 		func() ([]metav1.Condition, error) {
 			return ncc.syncRoles(ctx, nc, roles)
 		},
@@ -175,11 +183,9 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		errs = append(errs, fmt.Errorf("can't sync Role(s): %w", err))
 	}
 
-	err = controllerhelpers.RunSync(
-		&statusConditions,
+	err = runNamespacedSync(
 		serviceAccountControllerProgressingCondition,
 		serviceAccountControllerDegradedCondition,
-		nc.Generation,
 		func() ([]metav1.Condition, error) {
 			return ncc.syncServiceAccounts(ctx, nc, serviceAccounts)
 		},
@@ -201,11 +207,9 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		errs = append(errs, fmt.Errorf("can't sync ClusterRoleBinding(s): %w", err))
 	}
 
-	err = controllerhelpers.RunSync(
-		&statusConditions,
+	err = runNamespacedSync(
 		roleBindingControllerProgressingCondition,
 		roleBindingControllerDegradedCondition,
-		nc.Generation,
 		func() ([]metav1.Condition, error) {
 			return ncc.syncRoleBindings(ctx, nc, roleBindings)
 		},
@@ -214,11 +218,9 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		errs = append(errs, fmt.Errorf("can't sync RoleBinding(s): %w", err))
 	}
 
-	err = controllerhelpers.RunSync(
-		&statusConditions,
+	err = runNamespacedSync(
 		daemonSetControllerProgressingCondition,
 		daemonSetControllerDegradedCondition,
-		nc.Generation,
 		func() ([]metav1.Condition, error) {
 			return ncc.syncDaemonSet(ctx, nc, soc, daemonSets)
 		},
@@ -227,11 +229,9 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		errs = append(errs, fmt.Errorf("can't sync DaemonSet(s): %w", err))
 	}
 
-	err = controllerhelpers.RunSync(
-		&statusConditions,
+	err = runNamespacedSync(
 		configMapControllerProgressingCondition,
 		configMapControllerDegradedCondition,
-		nc.Generation,
 		func() ([]metav1.Condition, error) {
 			return ncc.syncConfigMaps(ctx, nc, configMaps)
 		},
@@ -414,20 +414,17 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 	return apimachineryutilerrors.NewAggregate(errs)
 }
 
-func (ncc *Controller) getNamespaces() (map[string]*corev1.Namespace, error) {
-	nss, err := ncc.namespaceLister.List(labels.SelectorFromSet(map[string]string{
-		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
-	}))
+// getNamespace returns the node tuning Namespace, or nil if it doesn't exist.
+func (ncc *Controller) getNamespace() (*corev1.Namespace, error) {
+	ns, err := ncc.namespaceLister.Get(naming.ScyllaOperatorNodeTuningNamespace)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil, fmt.Errorf("list namespaces: %w", err)
+		return nil, fmt.Errorf("can't get Namespace %q: %w", naming.ScyllaOperatorNodeTuningNamespace, err)
 	}
 
-	nsMap := map[string]*corev1.Namespace{}
-	for i := range nss {
-		nsMap[nss[i].Name] = nss[i]
-	}
-
-	return nsMap, nil
+	return ns, nil
 }
 
 func (ncc *Controller) getClusterRoles() (map[string]*rbacv1.ClusterRole, error) {

@@ -23,7 +23,6 @@ import (
 	"github.com/scylladb/scylla-operator/test/e2e/utils"
 	scyllaclusterverification "github.com/scylladb/scylla-operator/test/e2e/utils/verification/scyllacluster"
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
@@ -215,21 +214,22 @@ var _ = g.Describe("NodeConfig Optimizations", framework.SuiteSerial, func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
-		g.By("Blocking node tuning")
-		// We have to make sure the namespace exists.
-		_, err := f.KubeAdminClient().CoreV1().Namespaces().Create(
-			ctx,
-			&corev1.Namespace{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: naming.ScyllaOperatorNodeTuningNamespace,
-				},
+		g.By("Waiting for the node tuning namespace to be active")
+		// The operator creates the node tuning namespace when it starts.
+		nsCtx, nsCtxCancel := context.WithTimeout(ctx, 30*time.Second)
+		defer nsCtxCancel()
+		_, err := controllerhelpers.WaitForObjectState[*corev1.Namespace, *corev1.NamespaceList](
+			nsCtx,
+			f.KubeAdminClient().CoreV1().Namespaces(),
+			naming.ScyllaOperatorNodeTuningNamespace,
+			controllerhelpers.WaitForStateOptions{},
+			func(ns *corev1.Namespace) (bool, error) {
+				return ns.Status.Phase == corev1.NamespaceActive, nil
 			},
-			metav1.CreateOptions{},
 		)
-		if err != nil && !apierrors.IsAlreadyExists(err) {
-			o.Expect(err).NotTo(o.HaveOccurred())
-		}
+		o.Expect(err).NotTo(o.HaveOccurred())
 
+		g.By("Blocking node tuning")
 		rq := &corev1.ResourceQuota{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      resourceQuotaName,

@@ -80,6 +80,10 @@ func isManagedByNodeConfigController(obj kubeinterfaces.ObjectInterface) bool {
 	return obj.GetLabels()[naming.NodeConfigNameLabel] == naming.NodeConfigAppName
 }
 
+func isNodeTuningNamespace(obj kubeinterfaces.ObjectInterface) bool {
+	return obj.GetName() == naming.ScyllaOperatorNodeTuningNamespace
+}
+
 func NewController(
 	kubeClient kubernetes.Interface,
 	scyllaClient scyllav1alpha1client.ScyllaV1alpha1Interface,
@@ -257,7 +261,7 @@ func (ncc *Controller) deleteDaemonSet(obj interface{}) {
 func (ncc *Controller) addNamespace(obj interface{}) {
 	ncc.handlers.HandleAdd(
 		obj.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
 	)
 }
 
@@ -265,7 +269,7 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 	ncc.handlers.HandleUpdate(
 		old.(*corev1.Namespace),
 		cur.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
 		ncc.deleteNamespace,
 	)
 }
@@ -273,7 +277,7 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 func (ncc *Controller) deleteNamespace(obj interface{}) {
 	ncc.handlers.HandleDelete(
 		obj,
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isManagedByNodeConfigController),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
 	)
 }
 

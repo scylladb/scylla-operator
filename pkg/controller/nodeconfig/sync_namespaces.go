@@ -3,82 +3,46 @@
 package nodeconfig
 
 import (
-	"context"
 	"fmt"
 
-	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
-	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
-	"github.com/scylladb/scylla-operator/pkg/resourceapply"
+	"github.com/scylladb/scylla-operator/pkg/naming"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	apimachineryutilerrors "k8s.io/apimachinery/pkg/util/errors"
 )
 
-func (ncc *Controller) makeNamespaces() []*corev1.Namespace {
-	namespaces := []*corev1.Namespace{
-		makeScyllaOperatorNodeTuningNamespace(),
-	}
-
-	return namespaces
+// isNamespaceUsable reports whether the node tuning Namespace can hold the NodeConfig's namespaced objects.
+func isNamespaceUsable(ns *corev1.Namespace) bool {
+	return ns != nil && ns.DeletionTimestamp == nil
 }
 
-func (ncc *Controller) pruneNamespaces(ctx context.Context, requiredNamespaces []*corev1.Namespace, namespaces map[string]*corev1.Namespace) error {
-	var errs []error
-	for _, ns := range namespaces {
-		if ns.DeletionTimestamp != nil {
-			continue
-		}
-
-		isRequired := false
-		for _, req := range requiredNamespaces {
-			if ns.Name == req.Name {
-				isRequired = true
-				break
-			}
-		}
-		if isRequired {
-			continue
-		}
-
-		propagationPolicy := metav1.DeletePropagationBackground
-		err := ncc.kubeClient.CoreV1().Namespaces().Delete(ctx, ns.Name, metav1.DeleteOptions{
-			Preconditions: &metav1.Preconditions{
-				UID: &ns.UID,
+// checkNamespace returns the progressing conditions for the node tuning Namespace ns, which is nil when the Namespace
+// doesn't exist. The NodeConfig controller only waits for the Namespace: the operator creates it, and recreates it
+// after it's deleted.
+func checkNamespace(ns *corev1.Namespace, generation int64) []metav1.Condition {
+	switch {
+	case ns == nil:
+		return []metav1.Condition{
+			{
+				Type:               namespaceControllerProgressingCondition,
+				Status:             metav1.ConditionTrue,
+				Reason:             "WaitingForNamespace",
+				Message:            fmt.Sprintf("Waiting for Namespace %q to be created.", naming.ScyllaOperatorNodeTuningNamespace),
+				ObservedGeneration: generation,
 			},
-			PropagationPolicy: &propagationPolicy,
-		})
-		if err != nil {
-			errs = append(errs, err)
-			continue
 		}
-	}
-	return apimachineryutilerrors.NewAggregate(errs)
-}
 
-func (ncc *Controller) syncNamespaces(ctx context.Context, nc *scyllav1alpha1.NodeConfig, namespaces map[string]*corev1.Namespace) ([]metav1.Condition, error) {
-	var progressingConditions []metav1.Condition
-
-	requiredNamespaces := ncc.makeNamespaces()
-
-	// Delete any excessive Namespaces.
-	// Delete has to be the first action to avoid getting stuck on quota.
-	err := ncc.pruneNamespaces(ctx, requiredNamespaces, namespaces)
-	if err != nil {
-		return progressingConditions, fmt.Errorf("can't delete Namespace(s): %w", err)
-	}
-
-	var errs []error
-	for _, ns := range requiredNamespaces {
-		_, changed, err := resourceapply.ApplyNamespace(ctx, ncc.kubeClient.CoreV1(), ncc.namespaceLister, ncc.eventRecorder, ns, resourceapply.ApplyOptions{
-			AllowMissingControllerRef: true,
-		})
-		if changed {
-			controllerhelpers.AddGenericProgressingStatusCondition(&progressingConditions, namespaceControllerProgressingCondition, ns, "apply", nc.Generation)
+	case ns.DeletionTimestamp != nil:
+		return []metav1.Condition{
+			{
+				Type:               namespaceControllerProgressingCondition,
+				Status:             metav1.ConditionTrue,
+				Reason:             "WaitingForNamespace",
+				Message:            fmt.Sprintf("Waiting for Namespace %q to finish terminating and to be recreated.", ns.Name),
+				ObservedGeneration: generation,
+			},
 		}
-		if err != nil {
-			errs = append(errs, fmt.Errorf("can't create missing Namespace: %w", err))
-			continue
-		}
+
+	default:
+		return nil
 	}
-	return progressingConditions, apimachineryutilerrors.NewAggregate(errs)
 }

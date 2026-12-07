@@ -110,6 +110,8 @@ The controller manager runs the following controllers:
   - Deploys privileged DaemonSets and Jobs that set up RAID, filesystems, mount points, sysctls, and performance tuning on Kubernetes nodes.
 * - NodeConfigPod
   - Watches ScyllaDB pods and creates per-pod tuning ConfigMaps that tie container-level tuning to a specific container instance.
+* - NodeTuningNamespace
+  - Creates the `scylla-operator-node-tuning` namespace whenever it doesn't exist.
 * - ScyllaOperatorConfig
   - Reconciles the global Operator configuration, discovers cluster domain, and resolves auxiliary images.
 * - ScyllaDBMonitoring

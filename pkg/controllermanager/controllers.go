@@ -15,6 +15,7 @@ import (
 	"github.com/scylladb/scylla-operator/pkg/controller/globalscylladbmanager"
 	"github.com/scylladb/scylla-operator/pkg/controller/nodeconfig"
 	"github.com/scylladb/scylla-operator/pkg/controller/nodeconfigpod"
+	"github.com/scylladb/scylla-operator/pkg/controller/nodetuningnamespace"
 	"github.com/scylladb/scylla-operator/pkg/controller/orphanedpv"
 	"github.com/scylladb/scylla-operator/pkg/controller/scyllacluster"
 	"github.com/scylladb/scylla-operator/pkg/controller/scylladbdatacenter"
@@ -94,6 +95,15 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 	})
 	if err != nil {
 		return fmt.Errorf("can't set up scylladbdatacenter controller: %w", err)
+	}
+
+	ntnc := nodetuningnamespace.NewController(
+		m.client,
+		m.mgr.GetEventRecorderFor("nodetuningnamespace-controller"),
+	)
+	err = ntnc.SetupWithManager(m.mgr, controller.Options{})
+	if err != nil {
+		return fmt.Errorf("can't set up node tuning namespace controller: %w", err)
 	}
 
 	scc, err := scyllacluster.NewController(

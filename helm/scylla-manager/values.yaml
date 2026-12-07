@@ -6,7 +6,7 @@ fullnameOverride: ""
 image:
   repository: scylladb
   pullPolicy: IfNotPresent
-  tag: 3.13.0@sha256:ff9242eb1bbb82ddddbefd20a3d41af8a0bb29419d38e5ad4538f075452cd17e
+  tag: 3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70
 # Scylla Manager log level, allowed values are: error, warn, info, debug, trace
 logLevel: info
 # Resources allocated to Scylla Manager pods
@@ -38,7 +38,7 @@ scylla:
   scyllaImage:
     tag: 2026.3.5
   agentImage:
-    tag: 3.13.0@sha256:30e676b83782e946b349a2677473a75eee2a8a2bd959ad4845322f87167ee1d4
+    tag: 3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373
   datacenter: manager-dc
   racks:
     - name: manager-rack

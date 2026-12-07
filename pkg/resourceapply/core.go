@@ -148,38 +148,6 @@ func ApplyServiceAccount(
 	)
 }
 
-func ApplyNamespaceWithControl(
-	ctx context.Context,
-	control ApplyControlInterface[*corev1.Namespace],
-	recorder record.EventRecorder,
-	required *corev1.Namespace,
-	options ApplyOptions,
-) (*corev1.Namespace, bool, error) {
-	return ApplyGeneric[*corev1.Namespace](ctx, control, recorder, required, options)
-}
-
-func ApplyNamespace(
-	ctx context.Context,
-	client corev1client.NamespacesGetter,
-	lister corev1listers.NamespaceLister,
-	recorder record.EventRecorder,
-	required *corev1.Namespace,
-	options ApplyOptions,
-) (*corev1.Namespace, bool, error) {
-	return ApplyNamespaceWithControl(
-		ctx,
-		ApplyControlFuncs[*corev1.Namespace]{
-			GetCachedFunc: lister.Get,
-			CreateFunc:    client.Namespaces().Create,
-			UpdateFunc:    client.Namespaces().Update,
-			DeleteFunc:    client.Namespaces().Delete,
-		},
-		recorder,
-		required,
-		options,
-	)
-}
-
 func ApplyEndpointsWithControl(
 	ctx context.Context,
 	control ApplyControlInterface[*corev1.Endpoints],

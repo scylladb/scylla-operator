@@ -104,6 +104,16 @@ var Suites = ginkgotest.TestSuites{
 		LabelFilter:        framework.SuiteKindSmokeLabelName,
 		DefaultParallelism: defaultParallelParallelism,
 	},
+	{
+		Name: "kind-private-registry",
+		Description: templates.LongDesc(`
+		Tests verifying that workloads the operator creates pull their images from a private registry that requires
+		credentials, possible to be run on kind clusters. They expect the operator and everything it runs to be
+		installed from that registry and its credentials to be passed with --private-registry-docker-config-path.
+		`),
+		LabelFilter:        framework.SuiteKindPrivateRegistryLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
 }
 
 func NewTestsCommand(streams genericclioptions.IOStreams) *cobra.Command {

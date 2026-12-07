@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -70,6 +71,7 @@ type TestFrameworkOptions struct {
 	ScyllaDBManagerAgentImageRef string
 	ScyllaDBUpdateFromImageRef   string
 	ScyllaDBUpgradeFromImageRef  string
+	PrivateRegistryDockerConfig  string
 	DryRun                       bool
 }
 
@@ -139,6 +141,7 @@ func (o *TestFrameworkOptions) AddFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBImageRef, "scylladb-image-ref", "", o.ScyllaDBImageRef, "Image reference of ScyllaDB to use.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBManagerAgentImageRef, "scylladb-manager-agent-image-ref", "", o.ScyllaDBManagerAgentImageRef, "Image reference of ScyllaDB Manager Agent to use.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBUpdateFromImageRef, scyllaDBUpdateFromImageRefFlagKey, "", o.ScyllaDBUpdateFromImageRef, "Image reference of ScyllaDB to update from. Empty finds the highest lower version of the same minor in the default repository, and skips the update tests when there is none.")
+	cmd.PersistentFlags().StringVarP(&o.PrivateRegistryDockerConfig, "private-registry-docker-config-path", "", o.PrivateRegistryDockerConfig, "Path to a Docker config JSON file with the credentials for the private image registry the operator and its workloads are installed from. It must have credentials for exactly one registry.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBUpgradeFromImageRef, scyllaDBUpgradeFromImageRefFlagKey, "", o.ScyllaDBUpgradeFromImageRef, "Image reference of ScyllaDB to upgrade from. Empty finds the highest version of the nearest lower minor in the default repository, and skips the upgrade tests when there is none.")
 }
 
@@ -259,6 +262,14 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 		return fmt.Errorf("can't parse ScyllaDB Manager Agent image ref %q: %w", o.ScyllaDBManagerAgentImageRef, err)
 	}
 
+	var privateRegistry *framework.PrivateRegistry
+	if len(o.PrivateRegistryDockerConfig) > 0 {
+		privateRegistry, err = readPrivateRegistry(o.PrivateRegistryDockerConfig)
+		if err != nil {
+			return fmt.Errorf("can't read private registry credentials: %w", err)
+		}
+	}
+
 	framework.TestContext = &framework.TestContextType{
 		RestConfig:                         o.ClientConfig.RestConfig,
 		WorkerRestConfigs:                  workerRestConfigs,
@@ -275,6 +286,7 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 		ScyllaDBManagerAgentVersion:        scyllaDBManagerAgentVersion,
 		ClusterObjectStorageSettings:       o.ClusterObjectStorageSettings,
 		WorkerClusterObjectStorageSettings: o.WorkerClusterObjectStorageSettings,
+		PrivateRegistry:                    privateRegistry,
 	}
 
 	if o.IngressController != nil {
@@ -286,4 +298,37 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 	}
 
 	return nil
+}
+
+// readPrivateRegistry reads a Docker config JSON file with the credentials for a single registry.
+func readPrivateRegistry(path string) (*framework.PrivateRegistry, error) {
+	dockerConfigJSON, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("can't read file %q: %w", path, err)
+	}
+
+	dockerConfig := struct {
+		Auths map[string]json.RawMessage `json:"auths"`
+	}{}
+	err = json.Unmarshal(dockerConfigJSON, &dockerConfig)
+	if err != nil {
+		return nil, fmt.Errorf("can't parse file %q: %w", path, err)
+	}
+
+	if len(dockerConfig.Auths) != 1 {
+		return nil, fmt.Errorf("file %q has credentials for %d registries, expected exactly 1", path, len(dockerConfig.Auths))
+	}
+
+	var host string
+	for h := range dockerConfig.Auths {
+		host = h
+	}
+	// A key can also be a URL, e.g. https://registry.example.com/v1/, while image references only name the host.
+	host = strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://")
+	host, _, _ = strings.Cut(host, "/")
+
+	return &framework.PrivateRegistry{
+		Host:             host,
+		DockerConfigJSON: dockerConfigJSON,
+	}, nil
 }

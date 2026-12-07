@@ -8,6 +8,8 @@ shopt -s inherit_errexit
 # It sets up a local container registry and connects it to the KinD cluster, builds and pushes the operator image
 # (unless SO_IMAGE is already set), and deploys the full operator stack (cert-manager, prometheus-operator,
 # haproxy-ingress, the operator, and scylla-manager).
+# With SO_KIND_PRIVATE_REGISTRY set to "true", it also sets up a private registry that requires credentials and
+# installs the operator and ScyllaDB Manager, with the images they run, from it.
 
 readonly repo_root="$( dirname "${BASH_SOURCE[0]}" )/../.."
 
@@ -18,6 +20,8 @@ kind_node_image="$( get-config '.operatorTests.kindNodeImage' )"
 
 # Ensure all kind calls use podman.
 export KIND_EXPERIMENTAL_PROVIDER=podman
+
+SO_KIND_PRIVATE_REGISTRY="${SO_KIND_PRIVATE_REGISTRY:-false}"
 
 if [ -z "${CLUSTER_NAME}" ]; then
   echo "CLUSTER_NAME must be set" > /dev/stderr
@@ -43,6 +47,15 @@ mkdir -p "${containerd_reg_dir}"
 cat > "${containerd_reg_dir}/hosts.toml" <<EOF
 [host."http://${KIND_REGISTRY_NAME}:${internal_reg_port}"]
 EOF
+
+if [[ "${SO_KIND_PRIVATE_REGISTRY}" == "true" ]]; then
+  # The nodes get no credentials for the private registry, only the address.
+  private_containerd_reg_dir="${repo_root}/hack/kind/containerd-registries/localhost:${KIND_PRIVATE_REGISTRY_PORT}"
+  mkdir -p "${private_containerd_reg_dir}"
+  cat > "${private_containerd_reg_dir}/hosts.toml" <<EOF
+[host."http://${KIND_PRIVATE_REGISTRY_NAME}:${internal_reg_port}"]
+EOF
+fi
 
 # Ensure KinD cluster exists.
 if ! kind get clusters | grep -q "^${CLUSTER_NAME}$"; then
@@ -75,6 +88,10 @@ fi
 # Connect registry to KinD network.
 if [ "$(podman inspect -f='{{json .NetworkSettings.Networks.kind}}' "${KIND_REGISTRY_NAME}")" = 'null' ]; then
   podman network connect "kind" "${KIND_REGISTRY_NAME}"
+fi
+
+if [[ "${SO_KIND_PRIVATE_REGISTRY}" == "true" ]]; then
+  start-kind-private-registry "${repo_root}"
 fi
 
 # Set up KUBECONFIG for kubectl commands during deployment.
@@ -113,8 +130,18 @@ build-and-push-operator-image "${repo_root}" SO_IMAGE
 ARTIFACTS="${ARTIFACTS:-$( mktemp -d )}"
 export ARTIFACTS
 
+operator_image_ref="${SO_IMAGE}"
+if [[ "${SO_KIND_PRIVATE_REGISTRY}" == "true" ]]; then
+  push-images-to-kind-private-registry "${repo_root}" "${SO_IMAGE}" operator_image_ref
+
+  SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH="$( mktemp --suffix ".json" )"
+  export SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH
+  trap 'rm -f "${KUBECONFIG}" "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH}"' EXIT
+  write-kind-private-registry-docker-config "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH}"
+fi
+
 # Deploy the full operator stack (cert-manager, prometheus, haproxy-ingress, operator, scylla-manager).
-"${repo_root}/hack/ci-deploy.sh" "${SO_IMAGE}"
+"${repo_root}/hack/ci-deploy.sh" "${operator_image_ref}"
 
 # Deploy MinIO as the object storage for backup/restore e2e tests.
 minio_deploy_dir="${ARTIFACTS}/deploy/minio"

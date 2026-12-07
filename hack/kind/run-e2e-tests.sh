@@ -118,10 +118,26 @@ source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 # In the multi-datacenter suite every worker entry points at this very cluster through the internal kubeconfig, which
 # is not resolvable from the host. The artifacts are gathered once, for the only cluster there is, instead of through
 # gather-artifacts-on-exit, which would also run a must-gather per worker entry and fail on each.
-trap 'ec=$?; gather-artifacts "${ARTIFACTS}/must-gather/cluster"; cleanup-bg-jobs "${ec}"; rm -rf "${KUBECONFIG}" "${IN_CLUSTER_KUBECONFIG}" ${worker_assets_dir:+"${worker_assets_dir}"}' EXIT
+trap 'ec=$?; gather-artifacts "${ARTIFACTS}/must-gather/cluster"; cleanup-bg-jobs "${ec}"; rm -rf "${KUBECONFIG}" "${IN_CLUSTER_KUBECONFIG}" ${worker_assets_dir:+"${worker_assets_dir}"} ${private_registry_docker_config_path:+"${private_registry_docker_config_path}"}' EXIT
 trap gracefully-shutdown-e2es INT
 
 build-and-push-operator-image "${repo_root}" SO_IMAGE
+
+# The e2e and must-gather Pods keep pulling the operator image from the anonymous registry, so that artifacts are
+# gathered even when pulling from the private registry fails. The tests use the images cluster-setup.sh copied to the
+# private registry, pinned to the digests the ScyllaDB Manager's ScyllaCluster runs.
+if [[ "${SO_KIND_PRIVATE_REGISTRY:-false}" == "true" ]]; then
+  manager_scyllacluster="$( kubectl -n=scylla-manager get scyllaclusters.scylla.scylladb.com/scylla-manager-cluster -o=json )"
+  SCYLLADB_IMAGE_REF="$( jq -er '"\(.spec.repository):\(.spec.version)"' <<< "${manager_scyllacluster}" )"
+  export SCYLLADB_IMAGE_REF
+  SCYLLADB_MANAGER_AGENT_IMAGE_REF="$( jq -er '"\(.spec.agentRepository):\(.spec.agentVersion)"' <<< "${manager_scyllacluster}" )"
+  export SCYLLADB_MANAGER_AGENT_IMAGE_REF
+
+  private_registry_docker_config_path="$( mktemp --suffix ".json" )"
+  write-kind-private-registry-docker-config "${private_registry_docker_config_path}"
+  SO_PRIVATE_REGISTRY_DOCKER_CONFIG_PATH="${private_registry_docker_config_path}"
+  export SO_PRIVATE_REGISTRY_DOCKER_CONFIG_PATH
+fi
 
 # Use 'standard' storage class that comes with KinD by default.
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="standard"

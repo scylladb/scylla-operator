@@ -43,3 +43,115 @@ function build-and-push-operator-image {
   export "${2}"
   echo "Operator image reference: ${image_ref}"
 }
+
+# Private registry backing KIND clusters, for the jobs that install the operator and everything it runs from a registry
+# that requires credentials (SO_KIND_PRIVATE_REGISTRY=true). The nodes get no credentials for it, so a Pod can only
+# pull from it with the pull secrets it's given. The credentials are for testing only; the htpasswd file is generated
+# from them with `htpasswd -Bbn`.
+KIND_PRIVATE_REGISTRY_NAME="kind-private-registry"
+KIND_PRIVATE_REGISTRY_PORT="${KIND_PRIVATE_REGISTRY_PORT:-5002}"
+KIND_PRIVATE_REGISTRY_HOST="localhost"
+KIND_PRIVATE_REGISTRY_USERNAME="scylla-operator-e2e"
+KIND_PRIVATE_REGISTRY_PASSWORD="scylla-operator-e2e"
+
+# start-kind-private-registry starts the private registry, unless it's already running, and connects it to the KIND
+# network. The containerd configuration making the nodes reach it has to be in place before the cluster is created.
+# Usage: start-kind-private-registry <root_dir>
+function start-kind-private-registry {
+  local root_dir="${1:?Missing root dir}"
+
+  if [ "$( podman inspect -f '{{.State.Running}}' "${KIND_PRIVATE_REGISTRY_NAME}" 2>/dev/null || true )" != 'true' ]; then
+    podman run \
+      -d --restart=always -p "127.0.0.1:${KIND_PRIVATE_REGISTRY_PORT}:5000" --replace --network bridge --name "${KIND_PRIVATE_REGISTRY_NAME}" \
+      --security-opt=label=disable \
+      -v "$( realpath "${root_dir}/hack/kind/private-registry/htpasswd" ):/auth/htpasswd:ro" \
+      -e REGISTRY_AUTH=htpasswd \
+      -e REGISTRY_AUTH_HTPASSWD_REALM=kind-private-registry \
+      -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd \
+      registry:2
+  fi
+
+  if [ "$( podman inspect -f='{{json .NetworkSettings.Networks.kind}}' "${KIND_PRIVATE_REGISTRY_NAME}" )" = 'null' ]; then
+    podman network connect "kind" "${KIND_PRIVATE_REGISTRY_NAME}"
+  fi
+}
+
+# write-kind-private-registry-docker-config writes a Docker config JSON file with the credentials for the private
+# registry.
+# Usage: write-kind-private-registry-docker-config <path>
+function write-kind-private-registry-docker-config {
+  local path="${1:?Missing path}"
+
+  local auth
+  auth="$( printf '%s:%s' "${KIND_PRIVATE_REGISTRY_USERNAME}" "${KIND_PRIVATE_REGISTRY_PASSWORD}" | base64 -w0 )"
+  printf '{"auths":{"%s:%s":{"auth":"%s"}}}\n' "${KIND_PRIVATE_REGISTRY_HOST}" "${KIND_PRIVATE_REGISTRY_PORT}" "${auth}" > "${path}"
+}
+
+# push-image-to-kind-private-registry copies an image to the private registry, keeping its repository path and tag,
+# and stores (and exports) the reference of the copy in the variable named by $2. Only the image for the host's
+# platform is copied, so the reference is pinned by the digest of the copy. The ScyllaDB version is read from the tag,
+# so the copy keeps one: "latest" if the image ref has none.
+# Usage: push-image-to-kind-private-registry <image_ref> <image_var_name>
+# $1 - image ref with a tag, a digest or both, e.g. docker.io/scylladb/scylla:2026.1.0@sha256:...
+function push-image-to-kind-private-registry {
+  local source_ref="${1:?Missing image ref}"
+  local -n image_ref="${2:?Missing image variable name}"
+
+  if [[ ! "${source_ref}" =~ ^([^/]+)/([^:@]+)(:([^@]+))?(@sha256:[0-9a-f]{64})?$ ]] || [[ -z "${BASH_REMATCH[3]}${BASH_REMATCH[5]}" ]]; then
+    echo "Invalid image ref '${source_ref}', expected <registry>/<repository>[:<tag>][@sha256:<digest>] with a tag or a digest" > /dev/stderr
+    exit 1
+  fi
+  local source_registry="${BASH_REMATCH[1]}"
+  local repository="${BASH_REMATCH[2]}"
+  local tag="${BASH_REMATCH[4]:-latest}"
+  local digest="${BASH_REMATCH[5]}"
+
+  # Pull by the digest when there is one, as a reference can't have both.
+  local pull_ref="${source_registry}/${repository}:${tag}"
+  if [[ -n "${digest}" ]]; then
+    pull_ref="${source_registry}/${repository}${digest}"
+  fi
+
+  local tag_ref="${KIND_PRIVATE_REGISTRY_HOST}:${KIND_PRIVATE_REGISTRY_PORT}/${repository}:${tag}"
+  # The anonymous local registry is served without TLS too.
+  local tls_verify="true"
+  if [[ "${source_registry}" == "${KIND_REGISTRY_HOST}:${KIND_REGISTRY_PORT}" ]]; then
+    tls_verify="false"
+  fi
+  podman pull --tls-verify="${tls_verify}" "${pull_ref}"
+  podman tag "${pull_ref}" "${tag_ref}"
+
+  local digestfile
+  digestfile="$( mktemp )"
+  podman push --tls-verify=false --creds="${KIND_PRIVATE_REGISTRY_USERNAME}:${KIND_PRIVATE_REGISTRY_PASSWORD}" --digestfile="${digestfile}" "${tag_ref}"
+
+  image_ref="${tag_ref}@$( cat "${digestfile}" )"
+  rm -f "${digestfile}"
+  export "${2}"
+  echo "Private registry image reference: ${image_ref}"
+}
+
+# push-images-to-kind-private-registry copies the images of the operator and of the workloads the private registry
+# jobs run to the private registry, and points the variables the install and the tests read them from at the copies.
+# The images are the defaults, unless the variables already name others.
+# Usage: push-images-to-kind-private-registry <root_dir> <operator_image_ref> <operator_image_var_name>
+function push-images-to-kind-private-registry {
+  local root_dir="${1:?Missing root dir}"
+  local source_operator_image_ref="${2:?Missing operator image ref}"
+  local project_config_file="${root_dir}/assets/config/config.yaml"
+
+  push-image-to-kind-private-registry "${source_operator_image_ref}" "${3:?Missing operator image variable name}"
+
+  push-image-to-kind-private-registry \
+    "${SCYLLADB_IMAGE_REF:-docker.io/scylladb/scylla:$( yq -e '.operator.scyllaDBVersion' "${project_config_file}" )}" \
+    SCYLLADB_IMAGE_REF
+  push-image-to-kind-private-registry \
+    "${SCYLLADB_MANAGER_IMAGE_REF:-docker.io/scylladb/scylla-manager:$( yq -e '.operator.scyllaDBManagerVersion' "${project_config_file}" )}" \
+    SCYLLADB_MANAGER_IMAGE_REF
+  push-image-to-kind-private-registry \
+    "${SCYLLADB_MANAGER_AGENT_IMAGE_REF:-docker.io/scylladb/scylla-manager-agent:$( yq -e '.operator.scyllaDBManagerAgentVersion' "${project_config_file}" )}" \
+    SCYLLADB_MANAGER_AGENT_IMAGE_REF
+  push-image-to-kind-private-registry \
+    "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-$( yq -e '.operator.scyllaDBNodeExporterImage' "${project_config_file}" )}" \
+    SCYLLADB_NODE_EXPORTER_IMAGE_REF
+}

@@ -349,6 +349,14 @@ function run-e2e {
     agent_config_in_container_path=""
   fi
 
+  private_registry_docker_config_in_container_path=""
+  if [[ -n "${SO_PRIVATE_REGISTRY_DOCKER_CONFIG_PATH:-}" ]]; then
+    private_registry_docker_config_in_container_path=/var/run/secrets/private-registry/config.json
+    kubectl create -n=e2e secret generic private-registry --from-file=config.json="${SO_PRIVATE_REGISTRY_DOCKER_CONFIG_PATH}" --dry-run=client -o=yaml | kubectl_create -f=-
+  else
+    kubectl create -n=e2e secret generic private-registry --dry-run=client -o=yaml | kubectl_create -f=-
+  fi
+
   # Build a comma-separated string following a `<cluster_identifier>=<bucket_name>` format expected by `--worker-object-storage-buckets` flag.
   worker_object_storage_buckets_arg=$(
     res=()
@@ -428,6 +436,10 @@ function run-e2e {
     "--s3-credentials-file-path=${s3_credentials_in_container_path}"
     "--s3-agent-config-path=${agent_config_in_container_path}"
   )
+
+  if [[ -n "${private_registry_docker_config_in_container_path}" ]]; then
+    e2e_command_args+=( "--private-registry-docker-config-path=${private_registry_docker_config_in_container_path}" )
+  fi
 
   if [[ -n "${worker_kubeconfigs_in_container_paths}" ]]; then
     e2e_command_args+=( "--worker-kubeconfigs=${worker_kubeconfigs_in_container_paths}" )
@@ -509,6 +521,9 @@ $(printf '    - "%s"\n' "${e2e_command_args[@]}")
       mountPath: /var/run/secrets/s3-credentials
     - name: agent-config
       mountPath: /var/run/secrets/agent-config
+    - name: private-registry
+      mountPath: /var/run/secrets/private-registry
+      readOnly: true
     - name: kubeconfig
       mountPath: /var/run/secrets/kubeconfig
       subPath: kubeconfig
@@ -537,6 +552,9 @@ $(printf '    - "%s"\n' "${e2e_command_args[@]}")
   - name: agent-config
     secret:
       secretName: agent-config
+  - name: private-registry
+    secret:
+      secretName: private-registry
   - name: kubeconfig
     secret:
       secretName: kubeconfig

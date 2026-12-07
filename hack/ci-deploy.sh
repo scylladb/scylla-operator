@@ -20,7 +20,7 @@ fi
 OPERATOR_IMAGE_REF="${1}"
 export OPERATOR_IMAGE_REF
 
-for image_ref in "${SCYLLADB_IMAGE_REF:-}" "${SCYLLADB_MANAGER_IMAGE_REF:-}" "${SCYLLADB_MANAGER_AGENT_IMAGE_REF:-}"; do
+for image_ref in "${SCYLLADB_IMAGE_REF:-}" "${SCYLLADB_MANAGER_IMAGE_REF:-}" "${SCYLLADB_MANAGER_AGENT_IMAGE_REF:-}" "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}"; do
   if [[ -n "${image_ref}" ]]; then
     validate-image-ref "${image_ref}"
   fi
@@ -87,9 +87,15 @@ cp ./hack/.ci/manifests/cluster/scyllaoperatorconfig.yaml "${ARTIFACTS_DEPLOY_DI
 if [[ -n "${SCYLLADB_IMAGE_REF:-}" ]]; then
   yq e --inplace '.spec.scyllaUtilsImage = strenv(SCYLLADB_IMAGE_REF)' "${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
 fi
+if [[ -n "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}" ]]; then
+  yq e --inplace '.spec.scyllaDBNodeExporterImage = strenv(SCYLLADB_NODE_EXPORTER_IMAGE_REF)' "${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
+fi
 kubectl_apply -f="${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
 if [[ -n "${SCYLLADB_IMAGE_REF:-}" ]]; then
   kubectl wait --for=jsonpath='{.status.scyllaDBUtilsImage}'="${SCYLLADB_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
+fi
+if [[ -n "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}" ]]; then
+  kubectl wait --for=jsonpath='{.status.scyllaDBNodeExporterImage}'="${SCYLLADB_NODE_EXPORTER_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
 fi
 
 if [[ -z "${SO_NODECONFIG_PATH:-}" ]]; then

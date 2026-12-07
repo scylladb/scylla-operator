@@ -92,6 +92,17 @@ SO_FOCUS=".*repair task.*" make test-e2e-kind-multi-datacenter
 Note that a local run cannot cover the control plane versus worker topology itself, so changes to these tests should
 also be verified on a real multi-cluster setup.
 
+#### Running the private registry E2E tests locally
+
+The `kind-private-registry` suite checks that the workloads the operator creates pull their images with the pull secrets
+they're given. It needs the operator and ScyllaDB Manager, with the images they run, installed from a private registry
+that requires credentials. With `SO_KIND_PRIVATE_REGISTRY=true`, the setup starts one next to the Kind cluster, copies
+the images to it and installs from it:
+
+```bash
+SO_KIND_PRIVATE_REGISTRY=true SO_SUITE=kind-private-registry make test-e2e-kind
+```
+
 If you ever need to start from a clean state, you can delete the Kind cluster with:
 
 ```bash

@@ -33,6 +33,8 @@ To install Manager into a custom namespace, you must configure the Operator with
 
 When installing the Manager chart into a custom namespace, also set its `scyllaOperatorNamespace` value to the namespace the Operator runs in (default: `scylla-operator`), so the bundled NetworkPolicy admits the Operator's traffic.
 Installing the Operator and Manager into a single shared namespace is also supported.
+Don't run your own ScyllaDB clusters in the Manager namespace: its NetworkPolicy admits traffic to them only from the Manager and Operator namespaces.
+The Manager namespace can't be changed after installation.
 :::
 
 ::::{tabs}

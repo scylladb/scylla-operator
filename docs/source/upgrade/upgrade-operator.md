@@ -64,6 +64,32 @@ The below instructions are **supplementary** to the standard upgrade procedure a
 Make sure to familiarize yourself with both the standard upgrade procedure and the additional steps for the specific version you are upgrading to, if applicable, and follow them accordingly.
 :::
 
+### 1.23 to 1.24
+
+#### Check where your Helm release is recorded
+
+Starting with 1.24, the `scylla-operator` Helm chart installs into the namespace of its Helm release.
+Earlier charts always installed into `scylla-operator`, whatever the release namespace.
+If your release is recorded in another namespace, for example because you installed it without `--namespace`, upgrading it moves the Operator into that namespace.
+
+Before you upgrade with Helm, check where the release is recorded:
+
+```
+kubectl -n scylla-operator get deployment/scylla-operator -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}{"\n"}'
+```
+
+- `scylla-operator`, `NotFound` or an empty line: upgrade as usual.
+- Any other namespace: instead of upgrading, uninstall the release and install the new chart into `scylla-operator`:
+  ```
+  helm uninstall <release_name> --namespace <release_namespace>
+  helm install --version <version> scylla-operator scylla/scylla-operator --namespace scylla-operator
+  ```
+  Helm keeps the CustomResourceDefinitions, so your custom resources stay.
+  While no Operator runs, your ScyllaDB clusters keep serving traffic, but changes to them aren't reconciled.
+
+If you deploy the chart with Argo CD, the command prints an empty line.
+Argo CD uses the Application's `spec.source.helm.namespace` as the release namespace, or its destination namespace when that's unset; make sure it's `scylla-operator`.
+
 ### 1.22 to 1.23
 
 #### Ensure no healthy node carries a leftover decommissioned label

@@ -25,7 +25,7 @@ Choose the installation method that matches your environment:
 - **[Helm](install-with-helm.md)** — install using Helm charts.
 - **[OpenShift](install-on-openshift.md)** — install via the Operator Lifecycle Manager (OLM) software catalog on Red Hat OpenShift.
 
-To move an existing installation to other namespaces, see [Change installation namespaces](change-namespaces.md).
+Namespaces are chosen at installation. To change the node tuning namespace later, see [Change installation namespaces](change-namespaces.md).
 
 :::{toctree}
 :hidden:

@@ -108,7 +108,7 @@ The namespace must allow privileged Pods and should only be accessible to cluste
 
 The Operator creates the namespace when it's missing.
 You can create it yourself beforehand, for example to set Pod Security labels: the Operator never modifies or deletes an existing namespace.
-When you change the node tuning namespace, the Operator removes its tuning objects from the previous namespace and leaves the namespace in place.
+To change the node tuning namespace later, see [Change installation namespaces](../install-operator/change-namespaces.md).
 
 The tuning system uses four dedicated ServiceAccounts with minimal privileges:
 - `scylla-node-config` — for the DaemonSet pods.

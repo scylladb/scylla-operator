@@ -22,7 +22,7 @@
 
 ### Bug fixes
 
-- Deleting a `ScyllaCluster` no longer hangs after ScyllaDB Manager is uninstalled while its namespace is kept.
+- Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is uninstalled while its namespace is kept.
   `ScyllaDBManagerClusterRegistration`s for the global ScyllaDB Manager instance now exist only while its
   `scylla-manager` Service does. [#3660](https://github.com/scylladb/scylla-operator/pull/3660)
 - `ScyllaDBManagerTask`s no longer stay degraded with a `task name ... is already used` error after the global

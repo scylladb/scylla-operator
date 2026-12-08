@@ -6,7 +6,7 @@ shopt -s inherit_errexit
 # This script makes sure that a KinD cluster is set up with the operator and its dependencies deployed.
 # If a cluster already exists, it will be reused unless the RECREATE environment variable is set to "true".
 # It sets up a local container registry and connects it to the KinD cluster, builds and pushes the operator image
-# (unless SO_IMAGE is already set), and deploys the full operator stack (cert-manager, prometheus-operator,
+# (or copies the one SO_IMAGE names), and deploys the full operator stack (cert-manager, prometheus-operator,
 # haproxy-ingress, the operator, and scylla-manager).
 # With SO_KIND_PRIVATE_REGISTRY set to "true", it also sets up a private registry that requires credentials and
 # installs the operator and ScyllaDB Manager, with the images they run, from it.
@@ -123,7 +123,7 @@ export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 
-# Build and push operator image to the local registry (skips if SO_IMAGE is already set).
+# Build the operator image, or copy the one SO_IMAGE names, and push it to the local registry.
 build-and-push-operator-image "${repo_root}" SO_IMAGE
 
 # Set up ARTIFACTS directory to store manifests that are used to deploy the operator stack for inspection.

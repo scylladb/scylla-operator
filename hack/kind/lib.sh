@@ -12,7 +12,10 @@ KIND_REGISTRY_PORT="${KIND_REGISTRY_PORT:-5001}"
 KIND_REGISTRY_HOST="localhost"
 
 # build-and-push-operator-image builds the operator image and pushes it to the local registry, storing (and exporting)
-# the reference in the variable named by $2. No-op if that variable is already set.
+# the reference in the variable named by $2. If that variable already names an image, the image is copied to the local
+# registry instead of built. The Helm install composes the operator image as
+# "<repository>/scylla-operator:<tag>", which an image elsewhere, e.g. one built by CI, may not fit. Only the image for
+# the host's platform is copied.
 # The image is pushed with tag $3 (defaults to "latest").
 # Usage: build-and-push-operator-image <root_dir> <image_var_name> [<tag>]
 function build-and-push-operator-image {
@@ -20,15 +23,21 @@ function build-and-push-operator-image {
   local -n image_ref="${2:?Missing image variable name}"
   local tag="${3:-latest}"
 
-  if [ -n "${image_ref:-}" ]; then
-    echo "Using existing operator image: ${image_ref}"
-    return
-  fi
-
   local tag_ref="${KIND_REGISTRY_HOST}:${KIND_REGISTRY_PORT}/scylladb/scylla-operator:${tag}"
 
-  echo "Building operator image: ${tag_ref}"
-  podman build --format docker -t "${tag_ref}" -f "${root_dir}/Dockerfile" "${root_dir}"
+  if [[ -n "${image_ref:-}" ]]; then
+    echo "Copying operator image ${image_ref} to ${tag_ref}"
+    # The local registry is served without TLS.
+    local tls_verify="true"
+    if [[ "${image_ref}" == "${KIND_REGISTRY_HOST}:${KIND_REGISTRY_PORT}/"* ]]; then
+      tls_verify="false"
+    fi
+    podman pull --tls-verify="${tls_verify}" "${image_ref}"
+    podman tag "${image_ref}" "${tag_ref}"
+  else
+    echo "Building operator image: ${tag_ref}"
+    podman build --format docker -t "${tag_ref}" -f "${root_dir}/Dockerfile" "${root_dir}"
+  fi
 
   # Push the image to the local registry. Use --tls-verify=false as we're running local registry without TLS.
   echo "Pushing operator image to local registry: ${tag_ref}"

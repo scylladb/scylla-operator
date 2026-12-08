@@ -19,6 +19,18 @@
                 }
             }
         },
+        "imagePullSecrets": {
+            "description": "imagePullSecrets is an optional list of references to secrets in the scylla-operator namespace used for pulling the image of Scylla Operator and webhook server pods.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "logLevel": {
             "type": "integer"
         },

@@ -17,6 +17,9 @@
 - The operator creates the node tuning namespace when it starts and recreates it if it's deleted. A namespace it creates
   has the `pod-security.kubernetes.io/enforce: privileged` label. The operator doesn't change an existing namespace.
   [#3866](https://github.com/scylladb/scylla-operator/pull/3866)
+- `ScyllaDBMonitoring` has a new `spec.imagePullSecrets` field. The secrets are used by Grafana and by the managed
+  Prometheus, so they can pull their images from a registry that requires credentials.
+  [#3870](https://github.com/scylladb/scylla-operator/pull/3870)
 
 ### Bug fixes
 

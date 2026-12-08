@@ -16,6 +16,10 @@ spec:
         scylla-operator.scylladb.com/deployment-name: "{{ .grafanaName }}"
     spec:
       serviceAccountName: "{{ .grafanaName }}"
+      {{- if .imagePullSecrets }}
+      imagePullSecrets:
+        {{- .imagePullSecrets | toYAML | nindent 8 }}
+      {{- end }}
       affinity:
         {{- .affinity | toYAML | nindent 8 }}
       tolerations:

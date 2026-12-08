@@ -5,6 +5,10 @@ metadata:
 spec:
   version: "{{ .prometheusVersion }}"
   serviceAccountName: "{{ .scyllaDBMonitoringName }}-prometheus"
+  {{- if .imagePullSecrets }}
+  imagePullSecrets:
+    {{- .imagePullSecrets | toYAML | nindent 4 }}
+  {{- end }}
   securityContext:
     runAsNonRoot: true
     runAsUser: 65534

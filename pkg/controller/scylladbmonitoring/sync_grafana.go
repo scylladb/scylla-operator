@@ -132,6 +132,7 @@ func makeGrafanaDeployment(sm *scyllav1alpha1.ScyllaDBMonitoring, soc *scyllav1a
 		"dashboardsCMs":          dashboardsCMs,
 		"prometheusTLSSpec":      prometheusDatasourceSpec.TLS,
 		"prometheusAuthSpec":     prometheusDatasourceSpec.Auth,
+		"imagePullSecrets":       makeImagePullSecrets(sm),
 	})
 }
 

@@ -2,8 +2,10 @@ package framework
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"time"
 
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
@@ -15,6 +17,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
+	apimachineryutilwait "k8s.io/apimachinery/pkg/util/wait"
 	cacheddiscovery "k8s.io/client-go/discovery/cached/memory"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
@@ -31,6 +35,8 @@ type Collector interface {
 	CollectToLog(ctx context.Context)
 	Collect(ctx context.Context, artifactsDir string, ginkgoNamespace string)
 }
+
+const namespaceDeletionRequeueAnnotation = "e2e.scylla-operator.scylladb.com/namespace-deletion-requeue"
 
 type namespaceCleaner struct {
 	Client        kubernetes.Interface
@@ -52,6 +58,49 @@ func (nc *namespaceCleaner) Cleanup(ctx context.Context) {
 		},
 	)
 	o.Expect(err).NotTo(o.HaveOccurred())
+
+	// The namespace controller requeues a namespace based on the terminationGracePeriodSeconds of the non-terminal pods
+	// that remain in it (900s for ScyllaDB Pods) and doesn't watch pods, so after they're gone the namespace isn't
+	// revisited until the controller's next resync (5 minutes by default).
+	// To avoid that, we wait for the pods to terminate and update the namespace, which makes the controller requeue it.
+	By("Waiting for pods in namespace %q to terminate.", nc.NS.Name)
+	err = apimachineryutilwait.PollUntilContextCancel(ctx, 2*time.Second, true, func(ctx context.Context) (bool, error) {
+		podList, err := nc.Client.CoreV1().Pods(nc.NS.Name).List(ctx, metav1.ListOptions{})
+		if err != nil {
+			klog.ErrorS(err, "Can't list pods, retrying.", "Namespace", nc.NS.Name)
+			return false, nil
+		}
+
+		// Match the namespace controller, which disregards terminal pods in its estimate.
+		var nonTerminalPods []string
+		for _, pod := range podList.Items {
+			if pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed {
+				nonTerminalPods = append(nonTerminalPods, pod.Name)
+			}
+		}
+		if len(nonTerminalPods) != 0 {
+			klog.V(2).InfoS("Waiting for pods to terminate.", "Namespace", nc.NS.Name, "Pods", nonTerminalPods)
+			return false, nil
+		}
+
+		return true, nil
+	})
+	o.Expect(err).NotTo(o.HaveOccurred())
+
+	// The requeue only speeds up the removal, so we don't fail the cleanup if it doesn't go through.
+	By("Requeuing namespace %q in the namespace controller.", nc.NS.Name)
+	patch, err := json.Marshal(map[string]any{
+		"metadata": map[string]any{
+			"annotations": map[string]string{
+				namespaceDeletionRequeueAnnotation: time.Now().UTC().Format(time.RFC3339Nano),
+			},
+		},
+	})
+	o.Expect(err).NotTo(o.HaveOccurred())
+	_, err = nc.Client.CoreV1().Namespaces().Patch(ctx, nc.NS.Name, types.MergePatchType, patch, metav1.PatchOptions{})
+	if err != nil && !apierrors.IsNotFound(err) {
+		klog.ErrorS(err, "Can't requeue namespace, its removal may take until the namespace controller's next resync.", "Namespace", nc.NS.Name)
+	}
 
 	// We have deleted only the namespace object, but it can still be there with deletionTimestamp set.
 	By("Waiting for namespace %q to be removed.", nc.NS.Name)

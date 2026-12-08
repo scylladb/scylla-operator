@@ -114,6 +114,14 @@ var Suites = ginkgotest.TestSuites{
 		LabelFilter:        framework.SuiteKindPrivateRegistryLabelName,
 		DefaultParallelism: defaultParallelParallelism,
 	},
+	{
+		Name: "kind-experiment",
+		Description: templates.LongDesc(`
+		Temporary suite for trying the parallel specs that don't run on kind yet (OPERATOR-582). Not to be merged.
+		`),
+		LabelFilter:        framework.SuiteKindExperimentLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
 }
 
 func NewTestsCommand(streams genericclioptions.IOStreams) *cobra.Command {

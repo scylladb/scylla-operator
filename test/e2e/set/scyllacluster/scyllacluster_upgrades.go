@@ -153,7 +153,7 @@ var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.
 			rackSize:                  3,
 			initialVersionDescription: "previous patch",
 			initialImageRef:           func() string { return framework.TestContext.ScyllaDBUpdateFromImageRef },
-		}, g.NodeTimeout(testTimeout)),
+		}, framework.SuiteKindExperiment, g.NodeTimeout(testTimeout)),
 		g.Entry(describeEntry, &entry{
 			rackCount:                 1,
 			rackSize:                  1,
@@ -165,12 +165,12 @@ var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.
 			rackSize:                  3,
 			initialVersionDescription: "previous minor",
 			initialImageRef:           func() string { return framework.TestContext.ScyllaDBUpgradeFromImageRef },
-		}, g.NodeTimeout(testTimeout)),
+		}, framework.SuiteKindExperiment, g.NodeTimeout(testTimeout)),
 		g.Entry(describeEntry, &entry{
 			rackCount:                 2,
 			rackSize:                  3,
 			initialVersionDescription: "previous minor",
 			initialImageRef:           func() string { return framework.TestContext.ScyllaDBUpgradeFromImageRef },
-		}, g.NodeTimeout(testTimeout)),
+		}, framework.SuiteKindExperiment, g.NodeTimeout(testTimeout)),
 	)
 })

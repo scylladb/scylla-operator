@@ -19,6 +19,7 @@ const (
 	SuiteKindClusterTopologyLabelName     = "SuiteKindClusterTopology"
 	SuiteKindSmokeLabelName               = "SuiteKindSmoke"
 	SuiteKindPrivateRegistryLabelName     = "SuiteKindPrivateRegistry"
+	SuiteKindExperimentLabelName          = "SuiteKindExperiment"
 )
 
 var (
@@ -31,6 +32,7 @@ var (
 	SuiteKindClusterTopology     = g.Label(SuiteKindClusterTopologyLabelName)
 	SuiteKindSmoke               = g.Label(SuiteKindSmokeLabelName)
 	SuiteKindPrivateRegistry     = g.Label(SuiteKindPrivateRegistryLabelName)
+	SuiteKindExperiment          = g.Label(SuiteKindExperimentLabelName)
 
 	// SuiteSerial bundles the Ginkgo serial-execution decorator with the
 	// suite label, so a single value is enough to mark a spec as part of the

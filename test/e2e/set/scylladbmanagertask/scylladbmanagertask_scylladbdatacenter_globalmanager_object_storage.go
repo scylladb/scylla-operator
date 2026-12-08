@@ -27,7 +27,7 @@ import (
 )
 
 // Not part of SuiteKindFast: requires external object storage configured on the cluster.
-var _ = g.Describe("ScyllaDBManagerTask and ScyllaDBDatacenter integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, func() {
+var _ = g.Describe("ScyllaDBManagerTask and ScyllaDBDatacenter integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindExperiment, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

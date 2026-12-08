@@ -1952,9 +1952,10 @@ func MakeJobs(ctx context.Context, c client.Reader, sdc *scyllav1alpha1.ScyllaDB
 							Annotations: annotations,
 						},
 						Spec: corev1.PodSpec{
-							Tolerations:   tolerations,
-							Affinity:      affinity,
-							RestartPolicy: corev1.RestartPolicyOnFailure,
+							Tolerations:      tolerations,
+							Affinity:         affinity,
+							ImagePullSecrets: sdc.Spec.ImagePullSecrets,
+							RestartPolicy:    corev1.RestartPolicyOnFailure,
 							Containers: []corev1.Container{
 								{
 									Name:            naming.CleanupContainerName,

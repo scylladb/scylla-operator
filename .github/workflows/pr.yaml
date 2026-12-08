@@ -60,6 +60,9 @@ jobs:
           install-mode: helm
         - id: multi-datacenter
           suite: scylla-operator/conformance/multi-datacenter-parallel
+        - id: private-registry
+          suite: kind-private-registry
+          private-registry: true
     uses: ./.github/workflows/_e2e-kind.yaml
     with:
       name: ${{ matrix.id }}
@@ -67,6 +70,7 @@ jobs:
       scylladb-image-ref: ${{ matrix.scylladb-image-ref }}
       enable-parallel-node-operations: ${{ matrix.enable-parallel-node-operations }}
       install-mode: ${{ matrix.install-mode }}
+      private-registry: ${{ matrix.private-registry == true }}
 
   image:
     needs: detect-source-changes

@@ -75,4 +75,16 @@ type TestContextType struct {
 	ScyllaDBManagerAgentVersion        string
 	WorkerClusterObjectStorageSettings map[string]ClusterObjectStorageSettings
 	ClusterObjectStorageSettings       *ClusterObjectStorageSettings
+	// PrivateRegistry is the private image registry the operator and its workloads were installed from. It's nil
+	// unless its credentials are configured.
+	PrivateRegistry *PrivateRegistry
+}
+
+// PrivateRegistry is a private image registry that requires credentials.
+type PrivateRegistry struct {
+	// Host is the registry host, as images refer to it.
+	Host string
+	// DockerConfigJSON holds the credentials for the registry in the format of a kubernetes.io/dockerconfigjson
+	// Secret.
+	DockerConfigJSON []byte
 }

@@ -38,6 +38,13 @@ on:
         required: false
         default: ""
         type: string
+      private-registry:
+        description: >-
+          Installs the operator and ScyllaDB Manager, with the images they run, from a private registry that requires
+          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`. Only works with the `manifests` install mode.
+        required: false
+        default: false
+        type: boolean
   # The dispatch runs a single suite with the parameters below. The triggers keep separate input blocks by design,
   # so the workflow_call inputs above are mirrored here, except `name` is optional: a dispatch is otherwise named after
   # its suite. Both feed the same `inputs` context.
@@ -81,6 +88,13 @@ on:
         required: false
         default: ""
         type: string
+      private-registry:
+        description: >-
+          Installs the operator and ScyllaDB Manager, with the images they run, from a private registry that requires
+          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`. Only works with the `manifests` install mode.
+        required: false
+        default: false
+        type: boolean
 
 run-name: "E2E: KinD ${{ inputs.suite }}${{ inputs.name && format(' ({0})', inputs.name) || '' }} on ${{ github.ref_name }}"
 
@@ -160,6 +174,7 @@ jobs:
         SO_SCYLLACLUSTER_ENABLE_PARALLEL_NODE_OPERATIONS: ${{ inputs.enable-parallel-node-operations }}
         SO_E2E_TIMEOUT: 90m
         SO_INSTALL_MODE: ${{ inputs.install-mode }}
+        SO_KIND_PRIVATE_REGISTRY: ${{ inputs.private-registry }}
       run: |
         set -euExo pipefail
         shopt -s inherit_errexit

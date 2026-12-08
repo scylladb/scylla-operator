@@ -39,8 +39,16 @@ jobs:
     secrets:
       ci-provisioners-kubeconfig: ${{ secrets.CI_PROVISIONERS_KUBECONFIG }}
 
+  e2e-kind:
+    needs: image
+    uses: ./.github/workflows/_e2e-kind-jobs.yaml
+    with:
+      image-ref: ${{ needs.image.outputs.image-ref }}
+
   report-failure:
-    needs: e2e
+    needs:
+    - e2e
+    - e2e-kind
     if: ${{ failure() && github.event_name == 'schedule' }}
     runs-on: hosted-runners-standard-pool
     timeout-minutes: 5

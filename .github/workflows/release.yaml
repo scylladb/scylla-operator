@@ -119,6 +119,12 @@ jobs:
     secrets:
       ci-provisioners-kubeconfig: ${{ secrets.CI_PROVISIONERS_KUBECONFIG }}
 
+  e2e-kind:
+    needs: image
+    uses: ./.github/workflows/_e2e-kind-jobs.yaml
+    with:
+      image-ref: ${{ needs.image.outputs.image-ref }}
+
   # Checks the bundle against Red Hat's certification requirements ahead of a release, without submitting the results.
   openshift-preflight:
     needs: olm
@@ -147,6 +153,7 @@ jobs:
     - plan-release
     - image
     - e2e
+    - e2e-kind
     - image-preflight
     - openshift-preflight
     runs-on: ubuntu-latest

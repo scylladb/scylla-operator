@@ -4,9 +4,6 @@ package scylladbdatacenter
 
 import (
 	"context"
-	"fmt"
-	"slices"
-	"strings"
 
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
@@ -37,7 +34,7 @@ var _ = g.Describe("ScyllaDBDatacenter with a private registry", framework.Suite
 
 		sdc := f.GetDefaultScyllaDBDatacenter()
 		sdc.Spec.ImagePullSecrets = imagePullSecrets
-		expectImagesInPrivateRegistry(sdc.Spec.ScyllaDB.Image, *sdc.Spec.ScyllaDBManagerAgent.Image)
+		utils.ExpectImagesInPrivateRegistry(sdc.Spec.ScyllaDB.Image, *sdc.Spec.ScyllaDBManagerAgent.Image)
 
 		sdc, err := f.ScyllaClient().ScyllaV1alpha1().ScyllaDBDatacenters(f.Namespace()).Create(ctx, sdc, metav1.CreateOptions{})
 		o.Expect(err).NotTo(o.HaveOccurred())
@@ -80,7 +77,7 @@ var _ = g.Describe("ScyllaDBDatacenter with a private registry", framework.Suite
 		for i := range pods.Items {
 			pod := &pods.Items[i]
 			o.Expect(pod.Spec.ImagePullSecrets).To(o.Equal(imagePullSecrets))
-			expectImagesInPrivateRegistry(podImages(pod)...)
+			utils.ExpectImagesInPrivateRegistry(utils.PodImages(pod)...)
 		}
 
 		framework.By("Verifying every node has been cleaned up")
@@ -114,24 +111,3 @@ var _ = g.Describe("ScyllaDBDatacenter with a private registry", framework.Suite
 		o.Expect(err).NotTo(o.HaveOccurred())
 	})
 })
-
-// podImages returns the images of all containers of the Pod.
-func podImages(pod *corev1.Pod) []string {
-	var images []string
-	for _, c := range slices.Concat(pod.Spec.InitContainers, pod.Spec.Containers) {
-		images = append(images, c.Image)
-	}
-	return images
-}
-
-// expectImagesInPrivateRegistry fails unless every image is in the private registry. An image from anywhere else
-// could be pulled without the pull secrets.
-func expectImagesInPrivateRegistry(images ...string) {
-	g.GinkgoHelper()
-
-	o.Expect(framework.TestContext.PrivateRegistry).NotTo(o.BeNil(), "private registry credentials aren't configured")
-	prefix := fmt.Sprintf("%s/", framework.TestContext.PrivateRegistry.Host)
-	for _, image := range images {
-		o.Expect(strings.HasPrefix(image, prefix)).To(o.BeTrue(), "image %q isn't in the private registry %q", image, framework.TestContext.PrivateRegistry.Host)
-	}
-}

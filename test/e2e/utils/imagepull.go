@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	g "github.com/onsi/ginkgo/v2"
+	o "github.com/onsi/gomega"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/test/e2e/framework"
 	corev1 "k8s.io/api/core/v1"
@@ -75,4 +77,25 @@ func WaitForPodImagePullFailure(ctx context.Context, client corev1client.PodInte
 	}
 
 	return failed, nil
+}
+
+// PodImages returns the images of all init and regular containers of the Pod.
+func PodImages(pod *corev1.Pod) []string {
+	var images []string
+	for _, c := range slices.Concat(pod.Spec.InitContainers, pod.Spec.Containers) {
+		images = append(images, c.Image)
+	}
+	return images
+}
+
+// ExpectImagesInPrivateRegistry fails unless every image is in the private registry. An image from anywhere else
+// could be pulled without the pull secrets.
+func ExpectImagesInPrivateRegistry(images ...string) {
+	g.GinkgoHelper()
+
+	o.Expect(framework.TestContext.PrivateRegistry).NotTo(o.BeNil(), "private registry credentials aren't configured")
+	prefix := fmt.Sprintf("%s/", framework.TestContext.PrivateRegistry.Host)
+	for _, image := range images {
+		o.Expect(strings.HasPrefix(image, prefix)).To(o.BeTrue(), "image %q isn't in the private registry %q", image, framework.TestContext.PrivateRegistry.Host)
+	}
 }

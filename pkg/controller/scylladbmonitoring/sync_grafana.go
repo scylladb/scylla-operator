@@ -123,6 +123,7 @@ func makeGrafanaDeployment(sm *scyllav1alpha1.ScyllaDBMonitoring, soc *scyllav1a
 		"grafanaImage":           grafanaImage,
 		"bashToolsImage":         bashToolsImage,
 		"scyllaDBMonitoringName": sm.Name,
+		"grafanaName":            naming.GrafanaName(sm.Name),
 		"servingCertSecretName":  grafanaServingCertSecretName,
 		"affinity":               affinity,
 		"tolerations":            tolerations,
@@ -155,15 +156,15 @@ func makeGrafanaAdminCredentials(sm *scyllav1alpha1.ScyllaDBMonitoring, secrets 
 
 func makeGrafanaSA(sm *scyllav1alpha1.ScyllaDBMonitoring) (*corev1.ServiceAccount, string, error) {
 	return grafanav1alpha1assets.GrafanaSATemplate.Get().RenderObject(map[string]any{
-		"namespace":              sm.Namespace,
-		"scyllaDBMonitoringName": sm.Name,
+		"namespace":   sm.Namespace,
+		"grafanaName": naming.GrafanaName(sm.Name),
 	})
 }
 
 func makeGrafanaRoleBinding(sm *scyllav1alpha1.ScyllaDBMonitoring) (*rbacv1.RoleBinding, string, error) {
 	return grafanav1alpha1assets.GrafanaRoleBindingTemplate.Get().RenderObject(map[string]any{
-		"namespace":              sm.Namespace,
-		"scyllaDBMonitoringName": sm.Name,
+		"namespace":   sm.Namespace,
+		"grafanaName": naming.GrafanaName(sm.Name),
 	})
 }
 
@@ -239,7 +240,7 @@ func makeGrafanaProvisionings(sm *scyllav1alpha1.ScyllaDBMonitoring) (*corev1.Co
 
 func makeGrafanaService(sm *scyllav1alpha1.ScyllaDBMonitoring) (*corev1.Service, string, error) {
 	return grafanav1alpha1assets.GrafanaServiceTemplate.Get().RenderObject(map[string]any{
-		"scyllaDBMonitoringName": sm.Name,
+		"grafanaName": naming.GrafanaName(sm.Name),
 	})
 }
 
@@ -258,10 +259,10 @@ func makeGrafanaIngress(sm *scyllav1alpha1.ScyllaDBMonitoring) (*networkingv1.In
 	}
 
 	return grafanav1alpha1assets.GrafanaIngressTemplate.Get().RenderObject(map[string]any{
-		"scyllaDBMonitoringName": sm.Name,
-		"dnsDomains":             ingressOptions.DNSDomains,
-		"ingressAnnotations":     ingressOptions.Annotations,
-		"ingressClassName":       ingressOptions.IngressClassName,
+		"grafanaName":        naming.GrafanaName(sm.Name),
+		"dnsDomains":         ingressOptions.DNSDomains,
+		"ingressAnnotations": ingressOptions.Annotations,
+		"ingressClassName":   ingressOptions.IngressClassName,
 	})
 }
 
@@ -315,7 +316,7 @@ func (smc *Controller) syncGrafana(
 					IPAddresses: nil,
 					DNSNames: append(
 						[]string{
-							sm.Name + "-grafana",
+							naming.GrafanaName(sm.Name),
 						},
 						getGrafanaIngressDomains(sm)...,
 					),
@@ -696,7 +697,7 @@ func (smc *Controller) setGrafanaStatusConditions(
 	status *scyllav1alpha1.ScyllaDBMonitoringStatus,
 	deployments map[string]*appsv1.Deployment,
 ) {
-	deploymentName := fmt.Sprintf("%s-grafana", sm.Name)
+	deploymentName := naming.GrafanaName(sm.Name)
 	deployment, found := deployments[deploymentName]
 	if !found {
 		apimeta.SetStatusCondition(&status.Conditions, metav1.Condition{

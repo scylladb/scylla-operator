@@ -1,11 +1,11 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: "{{ .scyllaDBMonitoringName }}-grafana"
+  name: "{{ .grafanaName }}"
 spec:
   selector:
     matchLabels:
-      scylla-operator.scylladb.com/deployment-name: "{{ .scyllaDBMonitoringName }}-grafana"
+      scylla-operator.scylladb.com/deployment-name: "{{ .grafanaName }}"
   strategy:
     type: RollingUpdate
   template:
@@ -13,9 +13,9 @@ spec:
       annotations:
         scylla-operator.scylladb.com/inputs-hash: "{{ .restartTriggerHash }}"
       labels:
-        scylla-operator.scylladb.com/deployment-name: "{{ .scyllaDBMonitoringName }}-grafana"
+        scylla-operator.scylladb.com/deployment-name: "{{ .grafanaName }}"
     spec:
-      serviceAccountName: "{{ .scyllaDBMonitoringName }}-grafana"
+      serviceAccountName: "{{ .grafanaName }}"
       affinity:
         {{- .affinity | toYAML | nindent 8 }}
       tolerations:

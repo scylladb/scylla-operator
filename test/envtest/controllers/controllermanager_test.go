@@ -4,7 +4,6 @@ package controllers
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
@@ -41,7 +40,7 @@ var _ = g.Describe("Controller manager", func() {
 		g.By("Expecting the ScyllaDBMonitoring controller to run, as the Prometheus Operator CRDs are installed")
 		sm := createScyllaDBMonitoring(ctx, env, newBasicScyllaDBMonitoring("shared-cache", env.Namespace()))
 		o.Eventually(func(eo o.Gomega) {
-			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eo.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 	})

@@ -46,7 +46,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 
 		g.By("Waiting for controller to create the Grafana Deployment")
 		o.Eventually(func(eg o.Gomega) {
-			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -80,7 +80,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -117,7 +117,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -154,7 +154,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -200,7 +200,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -237,7 +237,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 

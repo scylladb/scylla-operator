@@ -103,7 +103,10 @@ For a step-by-step guide on configuring CPU pinning, see [CPU Pinning](../deploy
 ## Tuning namespace and security
 
 All node-level and container-level tuning Jobs run in the `scylla-operator-node-tuning` namespace.
-This namespace is created and managed entirely by the Operator and is only accessible to cluster administrators.
+The Operator creates this namespace when it starts, before any NodeConfig exists, and recreates it if it's deleted.
+Tuning pods are privileged, so the Operator creates the namespace with the `pod-security.kubernetes.io/enforce: privileged` label.
+The Operator never changes or deletes an existing namespace, so a Pod Security level set on it by an administrator is kept.
+The namespace is only accessible to cluster administrators.
 
 The tuning system uses four dedicated ServiceAccounts with minimal privileges:
 - `scylla-node-config` — for the DaemonSet pods.

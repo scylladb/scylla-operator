@@ -12,6 +12,12 @@
 
 ## Unreleased
 
+### Features & Enhancements
+
+- The operator creates the node tuning namespace when it starts and recreates it if it's deleted. A namespace it creates
+  has the `pod-security.kubernetes.io/enforce: privileged` label. The operator doesn't change an existing namespace.
+  [#3866](https://github.com/scylladb/scylla-operator/pull/3866)
+
 ### Bug fixes
 
 - `ScyllaDBDatacenter` now mounts the ScyllaDB Manager Agent config Secret referenced in

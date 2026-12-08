@@ -17,17 +17,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func makeScyllaOperatorNodeTuningNamespace() *corev1.Namespace {
-	return &corev1.Namespace{
-		ObjectMeta: metav1.ObjectMeta{
-			Name: naming.ScyllaOperatorNodeTuningNamespace,
-			Labels: map[string]string{
-				naming.NodeConfigNameLabel: naming.NodeConfigAppName,
-			},
-		},
-	}
-}
-
 func makeNodeConfigServiceAccount() *corev1.ServiceAccount {
 	return &corev1.ServiceAccount{
 		ObjectMeta: metav1.ObjectMeta{

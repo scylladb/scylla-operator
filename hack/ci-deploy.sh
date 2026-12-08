@@ -20,7 +20,7 @@ fi
 OPERATOR_IMAGE_REF="${1}"
 export OPERATOR_IMAGE_REF
 
-for image_ref in "${SCYLLADB_IMAGE_REF:-}" "${SCYLLADB_MANAGER_IMAGE_REF:-}" "${SCYLLADB_MANAGER_AGENT_IMAGE_REF:-}" "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}"; do
+for image_ref in "${SCYLLADB_IMAGE_REF:-}" "${SCYLLADB_MANAGER_IMAGE_REF:-}" "${SCYLLADB_MANAGER_AGENT_IMAGE_REF:-}" "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}" "${GRAFANA_IMAGE_REF:-}" "${BASH_TOOLS_IMAGE_REF:-}" "${PROMETHEUS_CONFIG_RELOADER_IMAGE_REF:-}"; do
   if [[ -n "${image_ref}" ]]; then
     validate-image-ref "${image_ref}"
   fi
@@ -42,6 +42,16 @@ if [[ -n "${SO_DISABLE_PROMETHEUS_OPERATOR:-}" ]]; then
   echo "Skipping copying prometheus-operator manifests to ${ARTIFACTS_DEPLOY_DIR}"
 else
   cp ./examples/third-party/prometheus-operator.yaml "${ARTIFACTS_DEPLOY_DIR}/prometheus-operator.yaml"
+
+  # The Prometheus Pods run images prometheus-operator picks, not the ScyllaDBMonitoring, so pointing them elsewhere
+  # takes prometheus-operator's flags.
+  prometheus_operator_args='select(.kind == "Deployment" and .metadata.name == "prometheus-operator") | .spec.template.spec.containers[] | select(.name == "prometheus-operator") | .args'
+  if [[ -n "${PROMETHEUS_CONFIG_RELOADER_IMAGE_REF:-}" ]]; then
+    yq e --inplace "(${prometheus_operator_args}) |= map(select(test(\"^--prometheus-config-reloader=\") | not)) + [\"--prometheus-config-reloader=\" + strenv(PROMETHEUS_CONFIG_RELOADER_IMAGE_REF)]" "${ARTIFACTS_DEPLOY_DIR}/prometheus-operator.yaml"
+  fi
+  if [[ -n "${PROMETHEUS_DEFAULT_BASE_IMAGE:-}" ]]; then
+    yq e --inplace "(${prometheus_operator_args}) |= map(select(test(\"^--prometheus-default-base-image=\") | not)) + [\"--prometheus-default-base-image=\" + strenv(PROMETHEUS_DEFAULT_BASE_IMAGE)]" "${ARTIFACTS_DEPLOY_DIR}/prometheus-operator.yaml"
+  fi
 fi
 
 if [[ "${SO_ENABLE_OPENSHIFT_USER_WORKLOAD_MONITORING:-}" == "true" ]]; then
@@ -90,12 +100,24 @@ fi
 if [[ -n "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}" ]]; then
   yq e --inplace '.spec.scyllaDBNodeExporterImage = strenv(SCYLLADB_NODE_EXPORTER_IMAGE_REF)' "${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
 fi
+if [[ -n "${GRAFANA_IMAGE_REF:-}" ]]; then
+  yq e --inplace '.spec.unsupportedGrafanaImageOverride = strenv(GRAFANA_IMAGE_REF)' "${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
+fi
+if [[ -n "${BASH_TOOLS_IMAGE_REF:-}" ]]; then
+  yq e --inplace '.spec.unsupportedBashToolsImageOverride = strenv(BASH_TOOLS_IMAGE_REF)' "${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
+fi
 kubectl_apply -f="${ARTIFACTS_DEPLOY_DIR}/scyllaoperatorconfig.yaml"
 if [[ -n "${SCYLLADB_IMAGE_REF:-}" ]]; then
   kubectl wait --for=jsonpath='{.status.scyllaDBUtilsImage}'="${SCYLLADB_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
 fi
 if [[ -n "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-}" ]]; then
   kubectl wait --for=jsonpath='{.status.scyllaDBNodeExporterImage}'="${SCYLLADB_NODE_EXPORTER_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
+fi
+if [[ -n "${GRAFANA_IMAGE_REF:-}" ]]; then
+  kubectl wait --for=jsonpath='{.status.grafanaImage}'="${GRAFANA_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
+fi
+if [[ -n "${BASH_TOOLS_IMAGE_REF:-}" ]]; then
+  kubectl wait --for=jsonpath='{.status.bashToolsImage}'="${BASH_TOOLS_IMAGE_REF}" --timeout=1m scyllaoperatorconfig/cluster
 fi
 
 if [[ -z "${SO_NODECONFIG_PATH:-}" ]]; then

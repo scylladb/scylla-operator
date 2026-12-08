@@ -132,7 +132,9 @@ function push-image-to-kind-private-registry {
 
   local digestfile
   digestfile="$( mktemp )"
-  podman push --tls-verify=false --creds="${KIND_PRIVATE_REGISTRY_USERNAME}:${KIND_PRIVATE_REGISTRY_PASSWORD}" --digestfile="${digestfile}" "${tag_ref}"
+  # Signed images, like the UBI one, can't be pushed with their signatures, because the push recompresses the layers.
+  # Nothing verifies signatures of the copies.
+  podman push --tls-verify=false --remove-signatures --creds="${KIND_PRIVATE_REGISTRY_USERNAME}:${KIND_PRIVATE_REGISTRY_PASSWORD}" --digestfile="${digestfile}" "${tag_ref}"
 
   image_ref="${tag_ref}@$( cat "${digestfile}" )"
   rm -f "${digestfile}"
@@ -163,4 +165,26 @@ function push-images-to-kind-private-registry {
   push-image-to-kind-private-registry \
     "${SCYLLADB_NODE_EXPORTER_IMAGE_REF:-$( yq -e '.operator.scyllaDBNodeExporterImage' "${project_config_file}" )}" \
     SCYLLADB_NODE_EXPORTER_IMAGE_REF
+  push-image-to-kind-private-registry \
+    "${GRAFANA_IMAGE_REF:-$( yq -e '.operator.grafanaImage' "${project_config_file}" )}" \
+    GRAFANA_IMAGE_REF
+  push-image-to-kind-private-registry \
+    "${BASH_TOOLS_IMAGE_REF:-$( yq -e '.operator.bashToolsImage' "${project_config_file}" )}" \
+    BASH_TOOLS_IMAGE_REF
+  # The config reloader runs in the Prometheus Pods, so it's taken from the prometheus-operator manifest the jobs
+  # install.
+  push-image-to-kind-private-registry \
+    "${PROMETHEUS_CONFIG_RELOADER_IMAGE_REF:-$( yq -e 'select(.kind == "Deployment" and .metadata.name == "prometheus-operator") | .spec.template.spec.containers[] | select(.name == "prometheus-operator") | .args[] | select(test("^--prometheus-config-reloader=")) | sub("^--prometheus-config-reloader="; "")' "${root_dir}/examples/third-party/prometheus-operator.yaml" )}" \
+    PROMETHEUS_CONFIG_RELOADER_IMAGE_REF
+
+  # prometheus-operator runs Prometheus from the default base image tagged with the version, so the copy is referenced
+  # by its repository alone.
+  local prometheus_image_ref
+  push-image-to-kind-private-registry \
+    "quay.io/prometheus/prometheus:$( yq -e '.operator.prometheusVersion' "${project_config_file}" )" \
+    prometheus_image_ref
+  PROMETHEUS_DEFAULT_BASE_IMAGE="${prometheus_image_ref%@*}"
+  PROMETHEUS_DEFAULT_BASE_IMAGE="${PROMETHEUS_DEFAULT_BASE_IMAGE%:*}"
+  export PROMETHEUS_DEFAULT_BASE_IMAGE
+  echo "Prometheus default base image: ${PROMETHEUS_DEFAULT_BASE_IMAGE}"
 }

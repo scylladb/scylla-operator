@@ -102,6 +102,9 @@ the images to it and installs from it:
 SO_KIND_PRIVATE_REGISTRY=true SO_SUITE=kind-private-registry make test-e2e-kind
 ```
 
+The setup also points prometheus-operator's default Prometheus and config reloader images at the private registry, so
+on such a cluster any Prometheus without the pull secrets fails to pull. Use a separate cluster for the other suites.
+
 If you ever need to start from a clean state, you can delete the Kind cluster with:
 
 ```bash

@@ -47,7 +47,7 @@ on:
       private-registry:
         description: >-
           Installs the operator and ScyllaDB Manager, with the images they run, from a private registry that requires
-          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`. Only works with the `manifests` install mode.
+          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`.
         required: false
         default: false
         type: boolean
@@ -103,7 +103,7 @@ on:
       private-registry:
         description: >-
           Installs the operator and ScyllaDB Manager, with the images they run, from a private registry that requires
-          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`. Only works with the `manifests` install mode.
+          credentials, i.e. `SO_KIND_PRIVATE_REGISTRY`.
         required: false
         default: false
         type: boolean

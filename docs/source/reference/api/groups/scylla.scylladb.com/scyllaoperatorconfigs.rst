@@ -78,6 +78,9 @@ object
    * - configuredClusterDomain
      - string
      - configuredClusterDomain allows users to set the configured Kubernetes cluster domain explicitly, instead of letting Scylla Operator automatically discover it.
+   * - :ref:`nodeTuningImagePullSecrets<api-scylla.scylladb.com-scyllaoperatorconfigs-v1alpha1-.spec.nodeTuningImagePullSecrets[]>`
+     - array (object)
+     - nodeTuningImagePullSecrets is an optional list of references to Secrets used for pulling the images of node tuning Pods. These are the Pods of the node setup DaemonSet that the operator creates for a NodeConfig, and the Pods of the Jobs that those Pods create to tune their node and the ScyllaDB containers running on it. The Secrets have to be in the namespace where node tuning runs. It doesn't apply to any other Pods the operator creates. ScyllaDB Pods use the image pull secrets of their ScyllaDBDatacenter.
    * - scyllaDBNodeExporterImage
      - string
      - scyllaDBNodeExporterImage is the node-exporter image used by the operator to collect node metrics from ScyllaDB Pods.
@@ -93,6 +96,31 @@ object
    * - unsupportedPrometheusVersionOverride
      - string
      - unsupportedPrometheusVersionOverride allows to adjust Prometheus version used by the operator for testing, dev or emergencies. Setting this field renders your cluster unsupported. Use at your own risk.
+
+.. _api-scylla.scylladb.com-scyllaoperatorconfigs-v1alpha1-.spec.nodeTuningImagePullSecrets[]:
+
+.spec.nodeTuningImagePullSecrets[]
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+LocalObjectReference contains a reference to an object in the same namespace. It can be used to reference a Secret, ConfigMap, or any other namespaced resource.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
 
 .. _api-scylla.scylladb.com-scyllaoperatorconfigs-v1alpha1-.status:
 

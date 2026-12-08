@@ -2329,6 +2329,11 @@ func (in *ScyllaOperatorConfigSpec) DeepCopyInto(out *ScyllaOperatorConfigSpec) 
 		*out = new(string)
 		**out = **in
 	}
+	if in.NodeTuningImagePullSecrets != nil {
+		in, out := &in.NodeTuningImagePullSecrets, &out.NodeTuningImagePullSecrets
+		*out = make([]LocalObjectReference, len(*in))
+		copy(*out, *in)
+	}
 	return
 }
 

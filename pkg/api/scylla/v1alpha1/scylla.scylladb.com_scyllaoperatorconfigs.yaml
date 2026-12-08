@@ -46,6 +46,24 @@ spec:
                 configuredClusterDomain:
                   description: configuredClusterDomain allows users to set the configured Kubernetes cluster domain explicitly, instead of letting Scylla Operator automatically discover it.
                   type: string
+                nodeTuningImagePullSecrets:
+                  description: |-
+                    nodeTuningImagePullSecrets is an optional list of references to Secrets used for pulling the images of node tuning
+                    Pods. These are the Pods of the node setup DaemonSet that the operator creates for a NodeConfig, and the Pods of
+                    the Jobs that those Pods create to tune their node and the ScyllaDB containers running on it.
+                    The Secrets have to be in the namespace where node tuning runs.
+                    It doesn't apply to any other Pods the operator creates. ScyllaDB Pods use the image pull secrets of their
+                    ScyllaDBDatacenter.
+                  items:
+                    description: |-
+                      LocalObjectReference contains a reference to an object in the same namespace.
+                      It can be used to reference a Secret, ConfigMap, or any other namespaced resource.
+                    properties:
+                      name:
+                        description: Name of the referent.
+                        type: string
+                    type: object
+                  type: array
                 scyllaDBNodeExporterImage:
                   description: scyllaDBNodeExporterImage is the node-exporter image used by the operator to collect node metrics from ScyllaDB Pods.
                   type: string

@@ -60,6 +60,7 @@ type Controller struct {
 
 	criClient                 cri.Client
 	kubeletPodResourcesClient kubelet.PodResourcesClient
+	host                      Host
 
 	nodeConfigLister          scyllav1alpha1listers.NodeConfigLister
 	localScyllaPodsLister     corev1listers.PodLister
@@ -93,6 +94,7 @@ func NewController(
 	scyllaClient scyllaclient.Interface,
 	criClient cri.Client,
 	kubeletPodResourcesClient kubelet.PodResourcesClient,
+	host Host,
 	nodeConfigInformer scyllav1alpha1informers.NodeConfigInformer,
 	localScyllaPodsInformer corev1informers.PodInformer,
 	namespacedDaemonSetInformer appsv1informers.DaemonSetInformer,
@@ -118,6 +120,7 @@ func NewController(
 		scyllaClient:              scyllaClient,
 		criClient:                 criClient,
 		kubeletPodResourcesClient: kubeletPodResourcesClient,
+		host:                      host,
 
 		nodeConfigLister:          nodeConfigInformer.Lister(),
 		localScyllaPodsLister:     localScyllaPodsInformer.Lister(),

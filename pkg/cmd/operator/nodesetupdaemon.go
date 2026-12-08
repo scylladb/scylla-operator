@@ -243,6 +243,7 @@ func (o *NodeSetupDaemonOptions) Run(streams genericclioptions.IOStreams, cmd *c
 		o.scyllaClient,
 		criClient,
 		kubeletPodResourcesClient,
+		nodetune.NewLocalHost(),
 		scyllaInformers.Scylla().V1alpha1().NodeConfigs(),
 		localNodeScyllaCoreInformers.Core().V1().Pods(),
 		namespacedKubeInformers.Apps().V1().DaemonSets(),

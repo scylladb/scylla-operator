@@ -54,9 +54,8 @@ You can skip building the operator image by setting the `SO_IMAGE` environment v
 SO_IMAGE="quay.io/scylladb/scylla-operator:latest" make kind-setup
 ```
 
-When you define `SO_IMAGE` explicitly, please note that the image must be accessible from within the Kind cluster:
- - If you're using a public image, make sure it's pushed to a public registry and that the cluster has access to it (it should work out of the box for `quay.io`).
- - If you're using a locally built image, you should tag it with `localhost:5001/your-image-name:tag` and push it to the local registry: `podman push --tls-verify=false localhost:5001/your-image-name:tag`.
+When you define `SO_IMAGE` explicitly, the image is copied to the local registry, so podman on your machine has to be able to pull it.
+To use an image you built locally, push it to the local registry first and set `SO_IMAGE` to it, e.g. `podman push --tls-verify=false localhost:5001/your-image-name:tag`.
 If you don't define `SO_IMAGE`, the image built from local code will be automatically loaded into the Kind cluster, so you don't need to worry about pushing it.
 
 You can then run the E2E tests (`kind-fast` suite) with:

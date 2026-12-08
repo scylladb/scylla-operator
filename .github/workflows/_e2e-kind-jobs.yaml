@@ -1,0 +1,160 @@
+name: E2E kind jobs
+
+# Every kind e2e job, defined once for all the workflows that run them. The callers select the jobs by their ids. Unlike
+# the jobs in `_e2e-jobs.yaml`, they don't need the caller to build an operator image: without one, they build it from
+# the checked-out source.
+on:
+  workflow_call:
+    inputs:
+      jobs:
+        description: >-
+          JSON list of glob patterns matching the ids of the jobs to run, e.g. `["fast"]`, or `["!multi-datacenter"]` for
+          every job but that one, as the `select-jobs` action matches them. Runs every job when omitted.
+        required: false
+        type: string
+      image-ref:
+        description: >-
+          Operator image to test, e.g. as `_image.yaml` outputs it. Empty builds the image from the checked-out source.
+        required: false
+        default: ""
+        type: string
+      scylladb-image-ref:
+        description: >-
+          ScyllaDB image the suites run against. Empty leaves the suites on their default version. Selecting a job that
+          pins its own fails the run.
+        required: false
+        default: ""
+        type: string
+      scylladb-manager-image-ref:
+        description: ScyllaDB Manager image the suites run against. Empty leaves the suites on their default version.
+        required: false
+        default: ""
+        type: string
+      scylladb-manager-agent-image-ref:
+        description: ScyllaDB Manager Agent image the suites run against. Empty leaves the suites on their default version.
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # A matrix creates checks only for the jobs selected, where jobs gated by `if` would all show up, the unselected ones
+  # as skipped. Every entry carries every input of the workflow it calls, because a key missing from an entry passes an
+  # empty value rather than the input's default, so the defaults below have to match those of `_e2e-kind.yaml`.
+  plan:
+    runs-on: hosted-runners-standard-pool
+    outputs:
+      kind: ${{ steps.plan.outputs.kind }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - id: list-jobs
+      shell: bash
+      run: |
+        set -euExo pipefail
+        shopt -s inherit_errexit
+
+        defaults='{
+          "scylladb-image-ref": "",
+          "enable-parallel-node-operations": "",
+          "install-mode": "",
+          "private-registry": false
+        }'
+        # scylladb-monitoring-old-node-exporter checks that the node exporter bundled in the ScyllaDB container before
+        # 2026.3 still works, for as long as we support those versions.
+        kind='[
+          {
+            "id": "fast",
+            "suite": "kind-fast"
+          },
+          {
+            "id": "scylladb-monitoring-old-node-exporter",
+            "suite": "kind-scylladb-monitoring",
+            "scylladb-image-ref": "docker.io/scylladb/scylla:2026.2.6"
+          },
+          {
+            "id": "cluster-topology-sequential",
+            "suite": "kind-cluster-topology",
+            "enable-parallel-node-operations": "false"
+          },
+          {
+            "id": "helm-smoke",
+            "suite": "kind-smoke",
+            "install-mode": "helm"
+          },
+          {
+            "id": "multi-datacenter",
+            "suite": "scylla-operator/conformance/multi-datacenter-parallel"
+          },
+          {
+            "id": "private-registry",
+            "suite": "kind-private-registry",
+            "private-registry": true
+          }
+        ]'
+
+        {
+          echo "ids=$( jq -c 'map(.id)' <<< "${kind}" )"
+          echo "kind=$( jq -c --argjson defaults "${defaults}" 'map($defaults + .)' <<< "${kind}" )"
+        } >> "${GITHUB_OUTPUT}"
+
+    - id: select
+      uses: ./.github/actions/select-jobs
+      with:
+        patterns: ${{ inputs.jobs || '["*"]' }}
+        ids: ${{ steps.list-jobs.outputs.ids }}
+
+    - id: plan
+      shell: bash
+      env:
+        SELECTED: ${{ steps.select.outputs.selected }}
+        KIND: ${{ steps.list-jobs.outputs.kind }}
+        # The caller's inputs that a job may also set.
+        OVERRIDES: >-
+          {
+            "scylladb-image-ref": ${{ toJSON(inputs.scylladb-image-ref) }}
+          }
+      run: |
+        set -euExo pipefail
+        shopt -s inherit_errexit
+
+        kind="$( jq -c '(env.SELECTED | fromjson) as $jobs | map(select(.id | IN($jobs[])))' <<< "${KIND}" )"
+
+        # A job that sets one of these inputs exists to test that value, so running it with the caller's would only
+        # look like it tested the caller's.
+        conflicts="$( jq -c '
+          (env.OVERRIDES | fromjson | with_entries(select(.value != ""))) as $overrides
+          | map(select(to_entries | any(.key as $key | .value != "" and ($overrides | has($key)))) | .id)
+        ' <<< "${kind}" )"
+        if [[ "${conflicts}" != "[]" ]]; then
+          echo "Jobs ${conflicts} set inputs the caller overrides ($( jq -c 'with_entries(select(.value != "")) | keys' <<< "${OVERRIDES}" )). Exclude them, e.g. with \"!<id>\"." >&2
+          exit 1
+        fi
+
+        echo "kind=${kind}" >> "${GITHUB_OUTPUT}"
+
+  kind:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.kind) }}
+    # Referencing the matrix keeps GitHub from appending its values to the name.
+    name: ${{ format('kind', matrix.id) }}
+    uses: ./.github/workflows/_e2e-kind.yaml
+    with:
+      name: ${{ matrix.id }}
+      image-ref: ${{ inputs.image-ref }}
+      suite: ${{ matrix.suite }}
+      # The plan rejects a job that pins a ScyllaDB image when the caller sets one, so at most one side of this is set.
+      scylladb-image-ref: ${{ matrix.scylladb-image-ref || inputs.scylladb-image-ref }}
+      scylladb-manager-image-ref: ${{ inputs.scylladb-manager-image-ref }}
+      scylladb-manager-agent-image-ref: ${{ inputs.scylladb-manager-agent-image-ref }}
+      enable-parallel-node-operations: ${{ matrix.enable-parallel-node-operations }}
+      install-mode: ${{ matrix.install-mode }}
+      private-registry: ${{ matrix.private-registry }}

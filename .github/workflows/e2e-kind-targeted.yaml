@@ -1,0 +1,113 @@
+name: "E2E kind (targeted)"
+
+# Runs the selected kind e2e jobs against the dispatched ref, e.g. a PR's head branch:
+# `gh workflow run e2e-kind-targeted.yaml --ref <branch> -f jobs='["multi-datacenter"]'`. The jobs build the operator
+# image from the dispatched ref themselves. A dispatched run's checks don't show on a PR, so the run reports its result
+# as a commit status, named after the workflow and the `name` input, on the commit it tests.
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: >-
+          JSON list of glob patterns matching the ids of the kind e2e jobs to run, e.g. `["private-registry-*"]`.
+        required: true
+        type: string
+      name:
+        description: >-
+          Short slug telling this run apart from others on the same ref, e.g. `rc0`. Used for the run name, the commit
+          status and the concurrency group. Leave it empty unless the run should run alongside another one on the ref.
+        required: false
+        default: ""
+        type: string
+      scylladb-image-ref:
+        description: ScyllaDB image the suite runs against. Empty leaves the suite on its default version.
+        required: false
+        default: ""
+        type: string
+      scylladb-manager-image-ref:
+        description: ScyllaDB Manager image the suite runs against. Empty leaves the suite on its default version.
+        required: false
+        default: ""
+        type: string
+      scylladb-manager-agent-image-ref:
+        description: ScyllaDB Manager Agent image the suite runs against. Empty leaves the suite on its default version.
+        required: false
+        default: ""
+        type: string
+
+run-name: "E2E kind (targeted) ${{ inputs.jobs }}${{ inputs.name && format(' ({0})', inputs.name) || '' }} on ${{ github.ref_name }}"
+
+# There is a single status per commit and name, so a new run cancels the one before it on the same ref with the same
+# name rather than racing it. Runs with different inputs only run alongside each other when they have different names.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.name }}
+  cancel-in-progress: true
+
+env:
+  STATUS_CONTEXT: ${{ github.workflow }}${{ inputs.name && format(' ({0})', inputs.name) || '' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  report-pending:
+    runs-on: hosted-runners-standard-pool
+    # The runners don't have gh, which set-commit-status calls.
+    container:
+      image: quay.io/scylladb/scylla-operator-images:kube-tools
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Report the run as pending
+      uses: ./.github/actions/set-commit-status
+      with:
+        context: ${{ env.STATUS_CONTEXT }}
+        state: pending
+        description: Running ${{ inputs.jobs }}
+
+  e2e-kind:
+    uses: ./.github/workflows/_e2e-kind-jobs.yaml
+    with:
+      jobs: ${{ inputs.jobs }}
+      scylladb-image-ref: ${{ inputs.scylladb-image-ref }}
+      scylladb-manager-image-ref: ${{ inputs.scylladb-manager-image-ref }}
+      scylladb-manager-agent-image-ref: ${{ inputs.scylladb-manager-agent-image-ref }}
+
+  # A run cancelled by the next one on the same ref with the same name leaves the status to that run. A run cancelled
+  # by hand stays pending until it's dispatched again.
+  report-result:
+    needs:
+    - report-pending
+    - e2e-kind
+    if: ${{ !cancelled() }}
+    runs-on: hosted-runners-standard-pool
+    # The runners don't have gh, which set-commit-status calls.
+    container:
+      image: quay.io/scylladb/scylla-operator-images:kube-tools
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Report the result of the run
+      uses: ./.github/actions/set-commit-status
+      with:
+        context: ${{ env.STATUS_CONTEXT }}
+        needs: ${{ toJSON(needs) }}
+        description: ${{ inputs.jobs }}

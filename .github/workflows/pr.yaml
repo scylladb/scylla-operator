@@ -37,40 +37,19 @@ jobs:
               - '!renovate.json'
 
   e2e-kind:
-    # Referencing the matrix keeps GitHub from appending its values to the name.
-    name: ${{ format('e2e-kind', matrix.id) }}
-    needs: detect-source-changes
-    if: needs.detect-source-changes.outputs.source-changed == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - id: fast
-          suite: kind-fast
-        # Verify that the old node-exporter bundling within the ScyllaDB container (before 2026.3) is not broken
-        # (for as long as we support <2026.3).
-        - id: scylladb-monitoring-old-node-exporter
-          suite: kind-scylladb-monitoring
-          scylladb-image-ref: docker.io/scylladb/scylla:2026.2.6
-        - id: cluster-topology-sequential
-          suite: kind-cluster-topology
-          enable-parallel-node-operations: "false"
-        - id: helm-smoke
-          suite: kind-smoke
-          install-mode: helm
-        - id: multi-datacenter
-          suite: scylla-operator/conformance/multi-datacenter-parallel
-        - id: private-registry
-          suite: kind-private-registry
-          private-registry: true
-    uses: ./.github/workflows/_e2e-kind.yaml
+    needs: image
+    uses: ./.github/workflows/_e2e-kind-jobs.yaml
     with:
-      name: ${{ matrix.id }}
-      suite: ${{ matrix.suite }}
-      scylladb-image-ref: ${{ matrix.scylladb-image-ref }}
-      enable-parallel-node-operations: ${{ matrix.enable-parallel-node-operations }}
-      install-mode: ${{ matrix.install-mode }}
-      private-registry: ${{ matrix.private-registry == true }}
+      image-ref: ${{ needs.image.outputs.image-ref }}
+      jobs: >-
+        [
+          "fast",
+          "scylladb-monitoring-old-node-exporter",
+          "cluster-topology-sequential",
+          "helm-smoke",
+          "multi-datacenter",
+          "private-registry"
+        ]
 
   image:
     needs: detect-source-changes

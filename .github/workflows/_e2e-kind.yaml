@@ -11,6 +11,12 @@ on:
         description: Name of the `scylla-operator-tests` suite to run, e.g. `kind-fast`.
         required: true
         type: string
+      image-ref:
+        description: >-
+          Operator image to test, e.g. as `_image.yaml` outputs it. Empty builds the image from the checked-out source.
+        required: false
+        default: ""
+        type: string
       scylladb-image-ref:
         description: ScyllaDB image the suite runs against. Empty leaves the suite on its default version.
         required: false
@@ -60,6 +66,12 @@ on:
       suite:
         description: Name of the `scylla-operator-tests` suite to run, e.g. `kind-fast`.
         required: true
+        type: string
+      image-ref:
+        description: >-
+          Operator image to test, e.g. as `_image.yaml` outputs it. Empty builds the image from the checked-out source.
+        required: false
+        default: ""
         type: string
       scylladb-image-ref:
         description: ScyllaDB image the suite runs against. Empty leaves the suite on its default version.
@@ -168,6 +180,7 @@ jobs:
     - name: Run the e2e suite
       env:
         SO_SUITE: ${{ inputs.suite }}
+        SO_IMAGE: ${{ inputs.image-ref }}
         SCYLLADB_IMAGE_REF: ${{ inputs.scylladb-image-ref }}
         SCYLLADB_MANAGER_IMAGE_REF: ${{ inputs.scylladb-manager-image-ref }}
         SCYLLADB_MANAGER_AGENT_IMAGE_REF: ${{ inputs.scylladb-manager-agent-image-ref }}

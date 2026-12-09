@@ -17,6 +17,7 @@ import (
 	scyllav1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
+	"github.com/scylladb/scylla-operator/pkg/pointer"
 	scyllafixture "github.com/scylladb/scylla-operator/test/e2e/fixture/scylla"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
@@ -230,6 +231,18 @@ func (f *Framework) GetNonDevModeScyllaCluster() *scyllav1.ScyllaCluster {
 	return sc
 }
 
+// GetGuaranteedScyllaCluster returns the default ScyllaCluster with requests equal to limits, so its Pods get the
+// Guaranteed QoS class.
+func (f *Framework) GetGuaranteedScyllaCluster() *scyllav1.ScyllaCluster {
+	sc := f.GetDefaultScyllaCluster()
+	for i := range sc.Spec.Datacenter.Racks {
+		sc.Spec.Datacenter.Racks[i].Resources = makeGuaranteedResources("1", "1Gi")
+		sc.Spec.Datacenter.Racks[i].AgentResources = makeGuaranteedResources("50m", "50Mi")
+	}
+
+	return sc
+}
+
 func (f *Framework) GetDefaultZonalScyllaClusterWithThreeRacks() *scyllav1.ScyllaCluster {
 	renderArgs := map[string]any{
 		"scyllaDBRepository":             TestContext.ScyllaDBRepository,
@@ -267,6 +280,28 @@ func (f *Framework) GetDefaultScyllaDBDatacenter() *scyllav1alpha1.ScyllaDBDatac
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	return sdc
+}
+
+// GetGuaranteedScyllaDBDatacenter returns the default ScyllaDBDatacenter with requests equal to limits, so its Pods get
+// the Guaranteed QoS class.
+func (f *Framework) GetGuaranteedScyllaDBDatacenter() *scyllav1alpha1.ScyllaDBDatacenter {
+	sdc := f.GetDefaultScyllaDBDatacenter()
+	sdc.Spec.RackTemplate.ScyllaDB.Resources = pointer.Ptr(makeGuaranteedResources("1", "1Gi"))
+	sdc.Spec.RackTemplate.ScyllaDBManagerAgent.Resources = pointer.Ptr(makeGuaranteedResources("50m", "50Mi"))
+
+	return sdc
+}
+
+func makeGuaranteedResources(cpu, memory string) corev1.ResourceRequirements {
+	resources := corev1.ResourceList{
+		corev1.ResourceCPU:    resource.MustParse(cpu),
+		corev1.ResourceMemory: resource.MustParse(memory),
+	}
+
+	return corev1.ResourceRequirements{
+		Requests: resources,
+		Limits:   resources.DeepCopy(),
+	}
 }
 
 func (f *Framework) AddCleaners(cleaners ...Cleaner) {

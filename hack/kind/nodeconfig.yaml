@@ -5,6 +5,8 @@
 # so every node needs its own NodeConfig with its own image path. The node names assume the CI cluster name.
 # udev doesn't run on KinD nodes, so node setup can't tell that a device already has a filesystem and would format it
 # again on every sync. cluster-setup.sh formats the images instead, and node setup only attaches and mounts them.
+# LOOP_SUFFIX is replaced by cluster-setup.sh with a random value, so that clusters sharing a host don't match each
+# other's loop devices.
 apiVersion: scylla.scylladb.com/v1alpha1
 kind: NodeConfig
 metadata:
@@ -14,7 +16,7 @@ spec:
   localDiskSetup:
     loopDevices:
     - name: persistent-volumes
-      imagePath: /var/lib/cluster-worker-persistent-volumes.img
+      imagePath: /var/lib/so-e2e-LOOP_SUFFIX-worker-persistent-volumes.img
       size: 40Gi
     mounts:
     - device: /dev/loops/persistent-volumes
@@ -39,7 +41,7 @@ spec:
   localDiskSetup:
     loopDevices:
     - name: persistent-volumes
-      imagePath: /var/lib/cluster-worker2-persistent-volumes.img
+      imagePath: /var/lib/so-e2e-LOOP_SUFFIX-worker2-persistent-volumes.img
       size: 40Gi
     mounts:
     - device: /dev/loops/persistent-volumes

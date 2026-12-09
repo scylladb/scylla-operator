@@ -81,10 +81,24 @@ fi
 # NodeConfig's node setup needs the system D-Bus and xfsprogs on every node.
 start-kind-node-dbus "${CLUSTER_NAME}"
 
+# Loop devices are attached on the host's kernel and outlive the KinD cluster that attached them, so on a reused host
+# detach the ones whose image went away with an earlier cluster.
+podman exec "${CLUSTER_NAME}-control-plane" bash -euEo pipefail -c '
+losetup --list --noheadings --output=NAME,BACK-FILE | while read -r name file; do
+  case "${file}" in
+    *persistent-volumes*.img" (deleted)")
+      echo "Detaching stale loop device ${name} (${file})"
+      losetup --detach "${name}"
+      ;;
+  esac
+done
+'
+
 # Format the loop device images of hack/kind/nodeconfig.yaml up front, see the comment there.
+loop_suffix="$( head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n' )"
 for worker in worker worker2; do
   podman exec "${CLUSTER_NAME}-${worker}" bash -euEo pipefail -c "
-image=/var/lib/cluster-${worker}-persistent-volumes.img
+image=/var/lib/so-e2e-${loop_suffix}-${worker}-persistent-volumes.img
 if [[ ! -e \"\${image}\" ]]; then
   truncate -s 40G \"\${image}\"
   mkfs.xfs -q \"\${image}\"
@@ -137,7 +151,8 @@ export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
 # The ScyllaDB nodes get an XFS filesystem on a loop device from a NodeConfig, served by the local CSI driver as the
 # scylladb-local-xfs storage class.
-SO_NODECONFIG_PATH="${SO_NODECONFIG_PATH-${repo_root}/hack/kind/nodeconfig.yaml}"
+SO_NODECONFIG_PATH="$( mktemp --suffix=.yaml )"
+sed "s/LOOP_SUFFIX/${loop_suffix}/g" "${repo_root}/hack/kind/nodeconfig.yaml" > "${SO_NODECONFIG_PATH}"
 export SO_NODECONFIG_PATH
 SO_CSI_DRIVER_PATH="${SO_CSI_DRIVER_PATH-${repo_root}/examples/common/local-volume-provisioner/local-csi-driver/}"
 export SO_CSI_DRIVER_PATH

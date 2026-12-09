@@ -64,6 +64,10 @@ spec:
       regex:  '(.+)'
       targetLabel: dc
       replacement: '${1}'
+    - sourceLabels: [__meta_kubernetes_pod_label_scylla_rack]
+      regex:  '(.+)'
+      targetLabel: rack
+      replacement: '${1}'
     # Scylla Monitoring OS Metrics dashboard expect node exporter metrics to have 'job=node_exporter'
     - sourceLabels: [__meta_kubernetes_endpoint_port_name]
       regex: '(.+)'
@@ -110,6 +114,10 @@ spec:
     - sourceLabels: [__meta_kubernetes_pod_label_scylla_datacenter]
       regex:  '(.+)'
       targetLabel: dc
+      replacement: '${1}'
+    - sourceLabels: [__meta_kubernetes_pod_label_scylla_rack]
+      regex:  '(.+)'
+      targetLabel: rack
       replacement: '${1}'
 `, "\n"),
 			expectedErr: nil,
@@ -175,6 +183,10 @@ spec:
       regex:  '(.+)'
       targetLabel: dc
       replacement: '${1}'
+    - sourceLabels: [__meta_kubernetes_pod_label_scylla_rack]
+      regex:  '(.+)'
+      targetLabel: rack
+      replacement: '${1}'
     # Scylla Monitoring OS Metrics dashboard expect node exporter metrics to have 'job=node_exporter'
     - sourceLabels: [__meta_kubernetes_endpoint_port_name]
       regex: '(.+)'
@@ -221,6 +233,10 @@ spec:
     - sourceLabels: [__meta_kubernetes_pod_label_scylla_datacenter]
       regex:  '(.+)'
       targetLabel: dc
+      replacement: '${1}'
+    - sourceLabels: [__meta_kubernetes_pod_label_scylla_rack]
+      regex:  '(.+)'
+      targetLabel: rack
       replacement: '${1}'
 `, "\n"),
 			expectedErr: nil,

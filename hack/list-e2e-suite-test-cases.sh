@@ -2,10 +2,12 @@
 
 # list-e2e-suite-test-cases.sh prints the test cases (Ginkgo spec FullTexts)
 # selected by a given scylla-operator test suite, one per line, sorted and
-# deduplicated.
+# deduplicated. If a label is given, only the test cases carrying it are printed.
+# With WITH_LOCATION=true, each test case is prefixed with the repository-relative
+# location of its leaf node and a tab, which tells apart test cases with the same text.
 #
 # Usage:
-#   hack/list-e2e-suite-test-cases.sh <exact-suite-name>
+#   hack/list-e2e-suite-test-cases.sh <exact-suite-name> [<label>]
 #
 # The suite name must match an entry in pkg/cmd/tests/tests.go exactly; no
 # aliases are accepted.
@@ -13,12 +15,14 @@
 set -euEo pipefail
 shopt -s inherit_errexit
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 <exact-suite-name>" >&2
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+    echo "Usage: $0 <exact-suite-name> [<label>]" >&2
     exit 2
 fi
 
 suite="$1"
+label="${2:-}"
+with_location="${WITH_LOCATION:-false}"
 
 for dep in go jq; do
     if ! command -v "${dep}" >/dev/null 2>&1; then
@@ -48,9 +52,15 @@ if ! (
 fi
 
 # Extract FullText: ContainerHierarchyTexts joined by " " + " " + LeafNodeText.
-jq -r '
+jq -r --arg filter_label "${label}" --arg with_location "${with_location}" --arg repo_root "${repo_root}/" '
     .[0].SpecReports[]
     | select(.LeafNodeType == "It" and .State == "passed")
-    | (((.ContainerHierarchyTexts // []) + [.LeafNodeText]) | join(" "))
+    | select($filter_label == "" or ([(.ContainerHierarchyLabels // [])[][], (.LeafNodeLabels // [])[]] | index($filter_label)))
+    | (((.ContainerHierarchyTexts // []) + [.LeafNodeText]) | join(" ")) as $text
+    | if $with_location == "true" then
+        "\(.LeafNodeLocation.FileName | ltrimstr($repo_root)):\(.LeafNodeLocation.LineNumber)\t\($text)"
+      else
+        $text
+      end
 ' "${tmp_dir}/e2e.json" \
     | sort -u

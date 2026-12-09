@@ -3,6 +3,8 @@
 package framework
 
 import (
+	"strings"
+
 	g "github.com/onsi/ginkgo/v2"
 )
 
@@ -46,3 +48,18 @@ var (
 		g.Label(SuiteSerialLabelName),
 	}
 )
+
+// KindUnsupportedLabelName marks a spec that deliberately doesn't run in any kind suite.
+// hack/verify-e2e-kind-coverage.sh refers to it by value, so it has to be renamed there too.
+const KindUnsupportedLabelName = "KindUnsupported"
+
+// KindUnsupported excludes a spec from the kind coverage check (hack/verify-e2e-kind-coverage.sh), which otherwise
+// fails for every spec of the suites it covers that no kind suite runs. The reason isn't used at runtime: it documents
+// the exclusion next to the spec, so it has to be given.
+func KindUnsupported(reason string) g.Labels {
+	if len(strings.TrimSpace(reason)) == 0 {
+		panic("KindUnsupported needs a reason")
+	}
+
+	return g.Label(KindUnsupportedLabelName)
+}

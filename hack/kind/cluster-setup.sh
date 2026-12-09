@@ -78,6 +78,9 @@ else
     echo "Reusing existing KinD cluster: ${CLUSTER_NAME}"
 fi
 
+# NodeConfig's node setup needs the system D-Bus and xfsprogs on every node.
+start-kind-node-dbus "${CLUSTER_NAME}"
+
 # Set up a local registry for the KinD cluster following https://kind.sigs.k8s.io/docs/user/local-registry/.
 if [ "$(podman inspect -f '{{.State.Running}}' "${KIND_REGISTRY_NAME}" 2>/dev/null || true)" != 'true' ]; then
   podman run \
@@ -120,6 +123,13 @@ export REENTRANT
 # This must be set before sourcing run-e2e-shared.env.sh, which would otherwise default to 'scylladb-local-xfs'.
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-standard}"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
+
+# The ScyllaDB nodes get an XFS filesystem on a loop device from a NodeConfig, served by the local CSI driver as the
+# scylladb-local-xfs storage class.
+SO_NODECONFIG_PATH="${SO_NODECONFIG_PATH-${repo_root}/hack/kind/nodeconfig.yaml}"
+export SO_NODECONFIG_PATH
+SO_CSI_DRIVER_PATH="${SO_CSI_DRIVER_PATH-${repo_root}/examples/common/local-volume-provisioner/local-csi-driver/}"
+export SO_CSI_DRIVER_PATH
 
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 

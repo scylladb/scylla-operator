@@ -11,6 +11,36 @@ KIND_REGISTRY_NAME="kind-registry"
 KIND_REGISTRY_PORT="${KIND_REGISTRY_PORT:-5001}"
 KIND_REGISTRY_HOST="localhost"
 
+# start-kind-node-dbus installs and starts the system D-Bus daemon on every node of the KinD cluster, and installs
+# xfsprogs. The node setup DaemonSet of a NodeConfig talks to the node's systemd over the system bus and formats its
+# disks with the node's mkfs, neither of which the kindest/node image ships. Taken from #3873, plus xfsprogs.
+# Usage: start-kind-node-dbus <cluster_name>
+function start-kind-node-dbus {
+  local cluster_name="${1:?Missing cluster name}"
+
+  local nodes
+  nodes="$( kind get nodes --name="${cluster_name}" )"
+
+  local pids=()
+  local node
+  for node in ${nodes}; do
+    podman exec "${node}" bash -euEo pipefail -O inherit_errexit -c '
+if ! command -v dbus-daemon >/dev/null || ! command -v mkfs.xfs >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get -o Acquire::Retries=5 update -qq
+  apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends dbus xfsprogs >/dev/null
+fi
+systemctl start dbus.service
+' &
+    pids+=( "$!" )
+  done
+
+  local pid
+  for pid in "${pids[@]}"; do
+    wait "${pid}"
+  done
+}
+
 # build-and-push-operator-image builds the operator image and pushes it to the local registry, storing (and exporting)
 # the reference in the variable named by $2. No-op if that variable is already set.
 # The image is pushed with tag $3 (defaults to "latest").

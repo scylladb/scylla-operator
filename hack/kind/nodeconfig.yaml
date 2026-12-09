@@ -1,0 +1,30 @@
+# NodeConfig for the ScyllaDB nodes of the KinD cluster: an XFS filesystem on a sparse loop device, mounted where the
+# local CSI driver keeps its volumes. Optimizations and sysctls are left out, as on KinD they would apply to the
+# kernel of the host running the cluster.
+apiVersion: scylla.scylladb.com/v1alpha1
+kind: NodeConfig
+metadata:
+  name: cluster
+spec:
+  disableOptimizations: true
+  localDiskSetup:
+    loopDevices:
+    - name: persistent-volumes
+      imagePath: /var/lib/scylla-operator-loop-devices/persistent-volumes.img
+      size: 40Gi
+    filesystems:
+    - device: /dev/loops/persistent-volumes
+      type: xfs
+    mounts:
+    - device: /dev/loops/persistent-volumes
+      mountPoint: /var/lib/persistent-volumes
+      unsupportedOptions:
+      - prjquota
+  placement:
+    nodeSelector:
+      scylla.scylladb.com/node-type: scylla
+    tolerations:
+    - effect: NoSchedule
+      key: scylla-operator.scylladb.com/dedicated
+      operator: Equal
+      value: scyllaclusters

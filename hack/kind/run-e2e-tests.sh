@@ -140,7 +140,7 @@ if [[ "${SO_KIND_PRIVATE_REGISTRY:-false}" == "true" ]]; then
 fi
 
 # Use 'standard' storage class that comes with KinD by default.
-SO_SCYLLACLUSTER_STORAGECLASS_NAME="standard"
+SO_SCYLLACLUSTER_STORAGECLASS_NAME="scylladb-local-xfs"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
 # Use 'io_uring' reactor backend which does not need as high fs.aio-max-nr sysctl setting as the default reactor.

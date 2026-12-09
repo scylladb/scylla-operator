@@ -20,7 +20,7 @@ scylla:
   fullnameOverride: scylla-manager-cluster
   scyllaImage:
     repository: docker.io/scylladb/scylla
-    tag: 2026.3.5
+    tag: 2026.4.1
   agentImage:
     tag: 3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373
     repository: docker.io/scylladb/scylla-manager-agent

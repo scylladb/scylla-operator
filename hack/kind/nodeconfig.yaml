@@ -10,7 +10,7 @@ spec:
   localDiskSetup:
     loopDevices:
     - name: persistent-volumes
-      imagePath: /var/lib/scylla-operator-loop-devices/persistent-volumes.img
+      imagePath: /var/lib/persistent-volumes.img
       size: 40Gi
     filesystems:
     - device: /dev/loops/persistent-volumes

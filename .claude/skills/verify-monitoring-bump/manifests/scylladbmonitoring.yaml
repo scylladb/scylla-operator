@@ -1,0 +1,21 @@
+# The operator renders the same ServiceMonitor and PrometheusRules in the Managed and External Prometheus modes, so
+# the managed Prometheus covers both.
+apiVersion: scylla.scylladb.com/v1alpha1
+kind: ScyllaDBMonitoring
+metadata:
+  name: monitoring
+spec:
+  endpointsSelector:
+    matchLabels:
+      app.kubernetes.io/name: scylla
+      scylla-operator.scylladb.com/scylla-service-type: member
+      scylla/cluster: scylla
+  components:
+    prometheus:
+      storage:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: standard
+            resources:
+              requests:
+                storage: 1Gi

@@ -59,6 +59,22 @@ func (nc *namespaceCleaner) Cleanup(ctx context.Context) {
 	)
 	o.Expect(err).NotTo(o.HaveOccurred())
 
+	// The namespace controller deletes the pods with their own terminationGracePeriodSeconds, which ScyllaDB Pods spend
+	// draining and sleeping in their preStop hook. The test is over, so we don't need them to shut down gracefully.
+	// The namespace controller only processes the namespace 5s after its deletion, so this delete comes first.
+	// Like the requeue below, it only speeds up the removal, so we don't fail the cleanup if it doesn't go through.
+	By("Deleting pods in namespace %q with a 1s grace period.", nc.NS.Name)
+	err = nc.Client.CoreV1().Pods(nc.NS.Name).DeleteCollection(
+		ctx,
+		metav1.DeleteOptions{
+			GracePeriodSeconds: pointer.Ptr[int64](1),
+		},
+		metav1.ListOptions{},
+	)
+	if err != nil {
+		klog.ErrorS(err, "Can't delete pods, they will terminate with their own grace period.", "Namespace", nc.NS.Name)
+	}
+
 	// The namespace controller requeues a namespace based on the terminationGracePeriodSeconds of the non-terminal pods
 	// that remain in it (900s for ScyllaDB Pods) and doesn't watch pods, so after they're gone the namespace isn't
 	// revisited until the controller's next resync (5 minutes by default).

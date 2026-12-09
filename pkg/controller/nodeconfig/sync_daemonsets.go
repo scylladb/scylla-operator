@@ -32,7 +32,7 @@ func (ncc *Controller) syncDaemonSet(
 	scyllaDBUtilsImage := *soc.Status.ScyllaDBUtilsImage
 
 	requiredDaemonSets := []*appsv1.DaemonSet{
-		makeNodeSetupDaemonSet(nc, ncc.operatorImage, scyllaDBUtilsImage),
+		makeNodeSetupDaemonSet(nc, ncc.operatorImage, scyllaDBUtilsImage, soc.Spec.NodeTuningImagePullSecrets),
 	}
 
 	err := controllerhelpers.Prune(

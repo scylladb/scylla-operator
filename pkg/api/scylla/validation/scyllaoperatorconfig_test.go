@@ -249,6 +249,75 @@ func TestValidateScyllaOperatorConfig(t *testing.T) {
 			},
 			expectedErrorString: `[spec.configuredClusterDomain: Invalid value: "-foo": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*'), spec.configuredClusterDomain: Invalid value: "-foo": a valid label must be an empty string or consist of alphanumeric characters, '-', '_' or '.', and must start and end with an alphanumeric character (e.g. 'MyValue',  or 'my_value',  or '12345', regex used for validation is '(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?')]`,
 		},
+		{
+			name: "NodeTuningImagePullSecrets with valid names is valid",
+			ScyllaOperatorConfig: &scyllav1alpha1.ScyllaOperatorConfig{
+				Spec: scyllav1alpha1.ScyllaOperatorConfigSpec{
+					NodeTuningImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{Name: "registry-a"},
+						{Name: "registry.b"},
+					},
+				},
+			},
+			expectedErrorList:   nil,
+			expectedErrorString: "",
+		},
+		{
+			name: "NodeTuningImagePullSecrets name can't be empty",
+			ScyllaOperatorConfig: &scyllav1alpha1.ScyllaOperatorConfig{
+				Spec: scyllav1alpha1.ScyllaOperatorConfigSpec{
+					NodeTuningImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{Name: ""},
+					},
+				},
+			},
+			expectedErrorList: field.ErrorList{
+				&field.Error{
+					Type:     field.ErrorTypeRequired,
+					Field:    "spec.nodeTuningImagePullSecrets[0].name",
+					BadValue: "",
+				},
+			},
+			expectedErrorString: `spec.nodeTuningImagePullSecrets[0].name: Required value`,
+		},
+		{
+			name: "NodeTuningImagePullSecrets name must be a valid Secret name",
+			ScyllaOperatorConfig: &scyllav1alpha1.ScyllaOperatorConfig{
+				Spec: scyllav1alpha1.ScyllaOperatorConfigSpec{
+					NodeTuningImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{Name: "Registry$1"},
+					},
+				},
+			},
+			expectedErrorList: field.ErrorList{
+				&field.Error{
+					Type:     field.ErrorTypeInvalid,
+					Field:    "spec.nodeTuningImagePullSecrets[0].name",
+					BadValue: "Registry$1",
+					Detail:   `a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`,
+				},
+			},
+			expectedErrorString: `spec.nodeTuningImagePullSecrets[0].name: Invalid value: "Registry$1": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`,
+		},
+		{
+			name: "NodeTuningImagePullSecrets names must be unique",
+			ScyllaOperatorConfig: &scyllav1alpha1.ScyllaOperatorConfig{
+				Spec: scyllav1alpha1.ScyllaOperatorConfigSpec{
+					NodeTuningImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{Name: "registry"},
+						{Name: "registry"},
+					},
+				},
+			},
+			expectedErrorList: field.ErrorList{
+				&field.Error{
+					Type:     field.ErrorTypeDuplicate,
+					Field:    "spec.nodeTuningImagePullSecrets[1].name",
+					BadValue: "registry",
+				},
+			},
+			expectedErrorString: `spec.nodeTuningImagePullSecrets[1].name: Duplicate value: "registry"`,
+		},
 	}
 
 	for _, tc := range tt {

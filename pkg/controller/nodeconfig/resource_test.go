@@ -220,3 +220,80 @@ vm.vfs_cache_pressure = 2000
 
 	}
 }
+
+func Test_makeNodeSetupDaemonSet(t *testing.T) {
+	t.Parallel()
+
+	nc := &scyllav1alpha1.NodeConfig{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "test",
+			UID:  "uid",
+		},
+	}
+
+	tt := []struct {
+		name                     string
+		imagePullSecrets         []scyllav1alpha1.LocalObjectReference
+		expectedImagePullSecrets []corev1.LocalObjectReference
+		expectedExec             string
+	}{
+		{
+			name:                     "no image pull secrets",
+			imagePullSecrets:         nil,
+			expectedImagePullSecrets: nil,
+			expectedExec: `exec chroot ./ /scylla-operator/usr/bin/scylla-operator node-setup-daemon \
+--kubeconfig=/scylla-operator/run/secrets/kubernetes.io/serviceaccount.kubeconfig \
+--namespace="$(NAMESPACE)" \
+--pod-name="$(POD_NAME)" \
+--node-name="$(NODE_NAME)" \
+--node-config-name="test" \
+--node-config-uid="uid" \
+--scylla-image="docker.io/scylladb/scylla:2025.1.5" \
+--operator-image="docker.io/scylladb/scylla-operator:latest" \
+--loglevel=0`,
+		},
+		{
+			name: "image pull secrets",
+			imagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+				{Name: "registry-a"},
+				{Name: "registry-b"},
+			},
+			expectedImagePullSecrets: []corev1.LocalObjectReference{
+				{Name: "registry-a"},
+				{Name: "registry-b"},
+			},
+			expectedExec: `exec chroot ./ /scylla-operator/usr/bin/scylla-operator node-setup-daemon \
+--kubeconfig=/scylla-operator/run/secrets/kubernetes.io/serviceaccount.kubeconfig \
+--namespace="$(NAMESPACE)" \
+--pod-name="$(POD_NAME)" \
+--node-name="$(NODE_NAME)" \
+--node-config-name="test" \
+--node-config-uid="uid" \
+--scylla-image="docker.io/scylladb/scylla:2025.1.5" \
+--operator-image="docker.io/scylladb/scylla-operator:latest" \
+--image-pull-secret="registry-a" \
+--image-pull-secret="registry-b" \
+--loglevel=0`,
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ds := makeNodeSetupDaemonSet(nc, "docker.io/scylladb/scylla-operator:latest", "docker.io/scylladb/scylla:2025.1.5", tc.imagePullSecrets)
+
+			if diff := cmp.Diff(tc.expectedImagePullSecrets, ds.Spec.Template.Spec.ImagePullSecrets); diff != "" {
+				t.Errorf("expected and actual image pull secrets differ: %s", diff)
+			}
+
+			_, exec, found := strings.Cut(ds.Spec.Template.Spec.Containers[0].Args[0], "exec chroot ")
+			if !found {
+				t.Fatalf("expected the script to exec the node setup daemon, got %q", ds.Spec.Template.Spec.Containers[0].Args[0])
+			}
+			if diff := cmp.Diff(tc.expectedExec, "exec chroot "+strings.TrimSpace(exec)); diff != "" {
+				t.Errorf("expected and actual node setup daemon invocations differ: %s", diff)
+			}
+		})
+	}
+}

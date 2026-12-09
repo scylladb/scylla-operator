@@ -5,6 +5,7 @@ package nodeconfig
 import (
 	"bytes"
 	"fmt"
+	"strings"
 
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/cmdutil"
@@ -286,9 +287,19 @@ func makeRlimitsRoleBinding() *rbacv1.RoleBinding {
 	}
 }
 
-func makeNodeSetupDaemonSet(nc *scyllav1alpha1.NodeConfig, operatorImage, scyllaImage string) *appsv1.DaemonSet {
+func makeNodeSetupDaemonSet(nc *scyllav1alpha1.NodeConfig, operatorImage, scyllaImage string, imagePullSecrets []scyllav1alpha1.LocalObjectReference) *appsv1.DaemonSet {
 	if nc.Spec.LocalDiskSetup == nil && nc.Spec.DisableOptimizations {
 		return nil
+	}
+
+	// Validation only admits DNS subdomains as Secret names, so they can be quoted into the script.
+	var imagePullSecretArgs strings.Builder
+	var podImagePullSecrets []corev1.LocalObjectReference
+	for _, s := range imagePullSecrets {
+		imagePullSecretArgs.WriteString(fmt.Sprintf("--image-pull-secret=%q \\\n", s.Name))
+		podImagePullSecrets = append(podImagePullSecrets, corev1.LocalObjectReference{
+			Name: s.Name,
+		})
 	}
 
 	labels := map[string]string{
@@ -316,6 +327,7 @@ func makeNodeSetupDaemonSet(nc *scyllav1alpha1.NodeConfig, operatorImage, scylla
 				Spec: corev1.PodSpec{
 					ServiceAccountName:           naming.NodeConfigAppName,
 					AutomountServiceAccountToken: pointer.Ptr(false),
+					ImagePullSecrets:             podImagePullSecrets,
 					// Required for getting the right iface name to tune
 					HostNetwork:  true,
 					NodeSelector: nc.Spec.Placement.NodeSelector,
@@ -441,7 +453,7 @@ exec chroot ./ /scylla-operator/usr/bin/scylla-operator node-setup-daemon \
 --node-config-uid=` + fmt.Sprintf("%q", nc.UID) + ` \
 --scylla-image=` + fmt.Sprintf("%q", scyllaImage) + ` \
 --operator-image=` + fmt.Sprintf("%q", operatorImage) + ` \
-` + fmt.Sprintf("--loglevel=%d", cmdutil.GetLoglevelOrDefaultOrDie()) + `
+` + imagePullSecretArgs.String() + fmt.Sprintf("--loglevel=%d", cmdutil.GetLoglevelOrDefaultOrDie()) + `
 							`},
 							Env: []corev1.EnvVar{
 								{

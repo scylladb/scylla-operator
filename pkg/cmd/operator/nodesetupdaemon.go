@@ -42,6 +42,8 @@ type NodeSetupDaemonOptions struct {
 	ScyllaImage    string
 	OperatorImage  string
 
+	ImagePullSecrets []string
+
 	CRIEndpoints                []string
 	KubeletPodResourcesEndpoint string
 
@@ -103,6 +105,7 @@ func NewNodeSetupCmd(streams genericclioptions.IOStreams) *cobra.Command {
 	cmd.Flags().StringArrayVarP(&o.CRIEndpoints, "cri-endpoint", "", o.CRIEndpoints, "CRI endpoint to connect to. It will try to connect to any of them, in the given order.")
 	cmd.Flags().StringVarP(&o.KubeletPodResourcesEndpoint, "kubelet-pod-resources-endpoint", "", o.KubeletPodResourcesEndpoint, "Endpoint to kubelet PodResources API server")
 	cmd.Flags().StringVarP(&o.OperatorImage, "operator-image", "", o.OperatorImage, "Operator image used for running tuning.")
+	cmd.Flags().StringArrayVarP(&o.ImagePullSecrets, "image-pull-secret", "", o.ImagePullSecrets, "Name of a Secret in the namespace of this Pod used for pulling images of tuning Jobs.")
 
 	return cmd
 }
@@ -240,6 +243,7 @@ func (o *NodeSetupDaemonOptions) Run(streams genericclioptions.IOStreams, cmd *c
 		o.scyllaClient,
 		criClient,
 		kubeletPodResourcesClient,
+		nodetune.NewLocalHost(),
 		scyllaInformers.Scylla().V1alpha1().NodeConfigs(),
 		localNodeScyllaCoreInformers.Core().V1().Pods(),
 		namespacedKubeInformers.Apps().V1().DaemonSets(),
@@ -254,6 +258,7 @@ func (o *NodeSetupDaemonOptions) Run(streams genericclioptions.IOStreams, cmd *c
 		types.UID(o.NodeConfigUID),
 		o.ScyllaImage,
 		o.OperatorImage,
+		o.ImagePullSecrets,
 	)
 	if err != nil {
 		return fmt.Errorf("can't create node config instance controller: %w", err)

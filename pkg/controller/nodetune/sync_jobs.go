@@ -7,20 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 
-	"github.com/c9s/goprocinfo/linux"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
 	oslices "github.com/scylladb/scylla-operator/pkg/helpers/slices"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/resourceapply"
 	"github.com/scylladb/scylla-operator/pkg/semver"
-	"github.com/scylladb/scylla-operator/pkg/util/cloud"
 	"github.com/scylladb/scylla-operator/pkg/util/cpuset"
-	"github.com/scylladb/scylla-operator/pkg/util/network"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -35,12 +30,12 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 		return nil, nil
 	}
 
-	cpuInfo, err := linux.ReadCPUInfo("/proc/cpuinfo")
+	numCPU, err := ncdc.host.NumCPU()
 	if err != nil {
 		return nil, fmt.Errorf("can't parse cpuinfo from %q: %w", "/proc/cpuinfo", err)
 	}
 
-	hostFullCpuset, err := cpuset.Parse(fmt.Sprintf("0-%d", cpuInfo.NumCPU()-1))
+	hostFullCpuset, err := cpuset.Parse(fmt.Sprintf("0-%d", numCPU-1))
 	if err != nil {
 		return nil, fmt.Errorf("can't parse full mask: %w", err)
 	}
@@ -60,7 +55,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 	}
 
 	disableWritebackCache := false
-	if cloud.OnGKE() {
+	if ncdc.host.OnGKE() {
 		scyllaVersion, err := naming.ImageToVersion(ncdc.scyllaImage)
 		if err != nil {
 			return nil, fmt.Errorf("can't determine scylla image version %q: %w", ncdc.scyllaImage, err)
@@ -75,7 +70,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 	// Because perftune is not running in chroot we need to resolve any absolute symlinks in these paths.
 	dataHostPaths := make([]string, 0, len(rawDataHostPaths))
 	for _, rp := range rawDataHostPaths {
-		p, err := filepath.EvalSymlinks(rp)
+		p, err := ncdc.host.EvalSymlinks(rp)
 		if err != nil {
 			return nil, fmt.Errorf("can't resolve symlink %q: %w", rp, err)
 		}
@@ -91,7 +86,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 		return nil, fmt.Errorf("can't get controller ref: %w", err)
 	}
 
-	ifaces, err := network.FindEthernetInterfaces()
+	ifaces, err := ncdc.host.FindEthernetInterfaces()
 	if err != nil {
 		return nil, fmt.Errorf("can't find local interface")
 	}
@@ -101,10 +96,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 	}
 
 	// Host node might not be running irqbalance. Mount config only when it's present on the host.
-	hasIrqBalance := false
-	if _, irqBalance := os.Stat("/etc/sysconfig/irqbalance"); irqBalance == nil {
-		hasIrqBalance = true
-	}
+	hasIrqBalance := ncdc.host.HasIrqBalanceConfig()
 
 	// Sort interface names to have stable representation for the same set of interfaces.
 	slices.Sort(ifaceNames)
@@ -118,6 +110,7 @@ func (ncdc *Controller) makePerftuneJobForContainers(ctx context.Context, podSpe
 		NodeName:              ncdc.nodeName,
 		NodeUID:               ncdc.nodeUID,
 		Image:                 ncdc.scyllaImage,
+		ImagePullSecrets:      ncdc.imagePullSecrets,
 		IrqMask:               irqCPUs.FormatMask(),
 		DataHostPaths:         dataHostPaths,
 		DisableWritebackCache: disableWritebackCache,
@@ -152,7 +145,7 @@ func (ncdc *Controller) makeResourceLimitJobsForContainers(ctx context.Context, 
 			continue
 		}
 
-		rlimitsJob, err := makeRlimitsJobForContainer(cr, ncdc.namespace, ncdc.nodeConfigName, ncdc.nodeName, ncdc.nodeUID, ncdc.operatorImage, podSpec, scyllaPod, *containerStatus.Info.PID)
+		rlimitsJob, err := makeRlimitsJobForContainer(cr, ncdc.namespace, ncdc.nodeConfigName, ncdc.nodeName, ncdc.nodeUID, ncdc.operatorImage, ncdc.imagePullSecrets, podSpec, scyllaPod, *containerStatus.Info.PID)
 		if err != nil {
 			return nil, fmt.Errorf("can't make rlimits jobs: %w", err)
 		}
@@ -266,7 +259,7 @@ func (ncdc *Controller) syncJobs(ctx context.Context, nc *scyllav1alpha1.NodeCon
 		return nil, fmt.Errorf("can't get sysctl config map %q: %w", naming.ManualRef(ncdc.namespace, sysctlConfigMapName), err)
 	}
 
-	requiredForNode, err := makeJobsForNode(ctx, nc, cr, ncdc.namespace, ncdc.nodeName, ncdc.nodeUID, ncdc.scyllaImage, ncdc.operatorImage, selfPod, systlConfigMap)
+	requiredForNode, err := makeJobsForNode(ctx, nc, cr, ncdc.namespace, ncdc.nodeName, ncdc.nodeUID, ncdc.scyllaImage, ncdc.operatorImage, ncdc.imagePullSecrets, selfPod, systlConfigMap)
 	if err != nil {
 		return progressingConditions, fmt.Errorf("can't make Jobs for node: %w", err)
 	}

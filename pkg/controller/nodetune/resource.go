@@ -29,6 +29,23 @@ const (
 
 // TODO: set anti affinities so config jobs don't run on the same node at the same time
 
+// makeImagePullSecrets makes the image pull secrets of tuning Jobs from Secret names. It returns nil for no names, so
+// Jobs stay unchanged when none are configured.
+func makeImagePullSecrets(names []string) []corev1.LocalObjectReference {
+	if len(names) == 0 {
+		return nil
+	}
+
+	imagePullSecrets := make([]corev1.LocalObjectReference, 0, len(names))
+	for _, name := range names {
+		imagePullSecrets = append(imagePullSecrets, corev1.LocalObjectReference{
+			Name: name,
+		})
+	}
+
+	return imagePullSecrets
+}
+
 func makeJobsForNode(
 	ctx context.Context,
 	nc *scyllav1alpha1.NodeConfig,
@@ -38,6 +55,7 @@ func makeJobsForNode(
 	nodeUID types.UID,
 	scyllaImage string,
 	operatorImage string,
+	imagePullSecrets []corev1.LocalObjectReference,
 	selfPod *corev1.Pod,
 	sysctlConfigMap *corev1.ConfigMap,
 ) ([]*batchv1.Job, error) {
@@ -50,6 +68,7 @@ func makeJobsForNode(
 		nodeName,
 		nodeUID,
 		operatorImage,
+		imagePullSecrets,
 		&selfPod.Spec,
 		sysctlConfigMap,
 	)
@@ -65,6 +84,7 @@ func makeJobsForNode(
 		nodeName,
 		nodeUID,
 		scyllaImage,
+		imagePullSecrets,
 		&selfPod.Spec,
 	)
 	if ok {
@@ -74,7 +94,7 @@ func makeJobsForNode(
 	return jobs, nil
 }
 
-func makePerftuneJobForNode(nc *scyllav1alpha1.NodeConfig, controllerRef *metav1.OwnerReference, namespace, nodeName string, nodeUID types.UID, image string, podSpec *corev1.PodSpec) (*batchv1.Job, bool) {
+func makePerftuneJobForNode(nc *scyllav1alpha1.NodeConfig, controllerRef *metav1.OwnerReference, namespace, nodeName string, nodeUID types.UID, image string, imagePullSecrets []corev1.LocalObjectReference, podSpec *corev1.PodSpec) (*batchv1.Job, bool) {
 	if nc.Spec.DisableOptimizations {
 		klog.V(2).InfoS("NodeConfig's optimizations are disabled, skipping perftune Job for node")
 		return nil, false
@@ -117,6 +137,7 @@ func makePerftuneJobForNode(nc *scyllav1alpha1.NodeConfig, controllerRef *metav1
 					HostPID:            true,
 					HostNetwork:        true,
 					ServiceAccountName: naming.PerftuneServiceAccountName,
+					ImagePullSecrets:   imagePullSecrets,
 					Containers: []corev1.Container{
 						{
 							Name:            naming.PerftuneContainerName,
@@ -166,6 +187,7 @@ func makeSysctlsJobForNode(
 	nodeName string,
 	nodeUID types.UID,
 	image string,
+	imagePullSecrets []corev1.LocalObjectReference,
 	podSpec *corev1.PodSpec,
 	sysctlConfigMap *corev1.ConfigMap,
 ) (*batchv1.Job, error) {
@@ -210,6 +232,7 @@ func makeSysctlsJobForNode(
 					NodeName:           nodeName,
 					RestartPolicy:      corev1.RestartPolicyOnFailure,
 					ServiceAccountName: naming.SysctlsServiceAccountName,
+					ImagePullSecrets:   imagePullSecrets,
 					Containers: []corev1.Container{
 						{
 							Name:            naming.SysctlsContainerName,
@@ -282,7 +305,7 @@ sysctl --load ` + hostSysctlConfPath + `
 	return job, nil
 }
 
-func makeRlimitsJobForContainer(controllerRef *metav1.OwnerReference, namespace, nodeConfigName, nodeName string, nodeUID types.UID, image string, podSpec *corev1.PodSpec, scyllaPod *corev1.Pod, scyllaHostPID int) (*batchv1.Job, error) {
+func makeRlimitsJobForContainer(controllerRef *metav1.OwnerReference, namespace, nodeConfigName, nodeName string, nodeUID types.UID, image string, imagePullSecrets []corev1.LocalObjectReference, podSpec *corev1.PodSpec, scyllaPod *corev1.Pod, scyllaHostPID int) (*batchv1.Job, error) {
 	scyllaContainerID, err := controllerhelpers.GetScyllaContainerID(scyllaPod)
 	if err != nil {
 		return nil, fmt.Errorf("can't get scylla container id: %w", err)
@@ -331,6 +354,7 @@ func makeRlimitsJobForContainer(controllerRef *metav1.OwnerReference, namespace,
 					RestartPolicy:      corev1.RestartPolicyOnFailure,
 					HostPID:            true,
 					ServiceAccountName: naming.RlimitsJobServiceAccountName,
+					ImagePullSecrets:   imagePullSecrets,
 					SecurityContext: &corev1.PodSecurityContext{
 						RunAsUser:  pointer.Ptr(rootUID),
 						RunAsGroup: pointer.Ptr(rootGID),
@@ -374,6 +398,7 @@ type makePerftuneJobForContainersOptions struct {
 	NodeName              string
 	NodeUID               types.UID
 	Image                 string
+	ImagePullSecrets      []corev1.LocalObjectReference
 	IrqMask               string
 	DataHostPaths         []string
 	DisableWritebackCache bool
@@ -450,6 +475,7 @@ func makePerftuneJobForContainers(opts makePerftuneJobForContainersOptions) (*ba
 					HostPID:            true,
 					HostNetwork:        true,
 					ServiceAccountName: naming.PerftuneServiceAccountName,
+					ImagePullSecrets:   opts.ImagePullSecrets,
 					SecurityContext: &corev1.PodSecurityContext{
 						RunAsUser:  pointer.Ptr(rootUID),
 						RunAsGroup: pointer.Ptr(rootGID),

@@ -5,6 +5,8 @@
 # Each node has:
 # - the KubeletInUserNamespace feature gate enabled to allow running containers in user namespaces
 # - a mount for a local containerd registry configuration
+# The kubelets of the worker nodes run the static CPU manager, which node tuning needs to tune the containers of
+# Guaranteed Pods. The policy requires reserved CPUs, so CPU 0 is reserved.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 networking:
@@ -35,6 +37,8 @@ nodes:
         nodeRegistration:
           kubeletExtraArgs:
             feature-gates: KubeletInUserNamespace=true
+            cpu-manager-policy: static
+            reserved-cpus: "0"
             register-with-taints: "scylla-operator.scylladb.com/dedicated=scyllaclusters:NoSchedule"
     extraMounts:
       - hostPath: ./hack/kind/containerd-registries
@@ -49,6 +53,8 @@ nodes:
         nodeRegistration:
           kubeletExtraArgs:
             feature-gates: KubeletInUserNamespace=true
+            cpu-manager-policy: static
+            reserved-cpus: "0"
             register-with-taints: "scylla-operator.scylladb.com/dedicated=scyllaclusters:NoSchedule"
     extraMounts:
       - hostPath: ./hack/kind/containerd-registries
@@ -64,6 +70,8 @@ nodes:
         nodeRegistration:
           kubeletExtraArgs:
             feature-gates: KubeletInUserNamespace=true
+            cpu-manager-policy: static
+            reserved-cpus: "0"
     extraMounts:
       - hostPath: ./hack/kind/containerd-registries
         containerPath: /etc/containerd/certs.d

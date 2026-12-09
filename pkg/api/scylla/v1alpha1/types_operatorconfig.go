@@ -2,7 +2,9 @@
 
 package v1alpha1
 
-import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
 
 type ScyllaOperatorConfigSpec struct {
 	// scyllaUtilsImage is a ScyllaDB image used for running ScyllaDB utilities.
@@ -33,6 +35,15 @@ type ScyllaOperatorConfigSpec struct {
 	// scyllaDBNodeExporterImage is the node-exporter image used by the operator to collect node metrics from ScyllaDB Pods.
 	// +optional
 	ScyllaDBNodeExporterImage *string `json:"scyllaDBNodeExporterImage,omitempty"`
+
+	// nodeTuningImagePullSecrets is an optional list of references to Secrets used for pulling the images of node tuning
+	// Pods. These are the Pods of the node setup DaemonSet that the operator creates for a NodeConfig, and the Pods of
+	// the Jobs that those Pods create to tune their node and the ScyllaDB containers running on it.
+	// The Secrets have to be in the namespace where node tuning runs.
+	// It doesn't apply to any other Pods the operator creates. ScyllaDB Pods use the image pull secrets of their
+	// ScyllaDBDatacenter.
+	// +optional
+	NodeTuningImagePullSecrets []LocalObjectReference `json:"nodeTuningImagePullSecrets,omitempty"`
 }
 
 type ScyllaOperatorConfigStatus struct {

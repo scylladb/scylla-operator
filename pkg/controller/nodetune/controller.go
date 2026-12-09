@@ -60,6 +60,7 @@ type Controller struct {
 
 	criClient                 cri.Client
 	kubeletPodResourcesClient kubelet.PodResourcesClient
+	host                      Host
 
 	nodeConfigLister          scyllav1alpha1listers.NodeConfigLister
 	localScyllaPodsLister     corev1listers.PodLister
@@ -77,6 +78,10 @@ type Controller struct {
 	scyllaImage    string
 	operatorImage  string
 
+	// imagePullSecrets come from a flag, not from this Pod's spec, where ServiceAccount admission can add the
+	// ServiceAccount's pull secrets.
+	imagePullSecrets []corev1.LocalObjectReference
+
 	cachesToSync []cache.InformerSynced
 
 	eventRecorder record.EventRecorder
@@ -89,6 +94,7 @@ func NewController(
 	scyllaClient scyllaclient.Interface,
 	criClient cri.Client,
 	kubeletPodResourcesClient kubelet.PodResourcesClient,
+	host Host,
 	nodeConfigInformer scyllav1alpha1informers.NodeConfigInformer,
 	localScyllaPodsInformer corev1informers.PodInformer,
 	namespacedDaemonSetInformer appsv1informers.DaemonSetInformer,
@@ -103,6 +109,7 @@ func NewController(
 	nodeConfigUID types.UID,
 	scyllaImage string,
 	operatorImage string,
+	imagePullSecretNames []string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -113,6 +120,7 @@ func NewController(
 		scyllaClient:              scyllaClient,
 		criClient:                 criClient,
 		kubeletPodResourcesClient: kubeletPodResourcesClient,
+		host:                      host,
 
 		nodeConfigLister:          nodeConfigInformer.Lister(),
 		localScyllaPodsLister:     localScyllaPodsInformer.Lister(),
@@ -129,6 +137,8 @@ func NewController(
 		nodeConfigUID:  nodeConfigUID,
 		scyllaImage:    scyllaImage,
 		operatorImage:  operatorImage,
+
+		imagePullSecrets: makeImagePullSecrets(imagePullSecretNames),
 
 		cachesToSync: []cache.InformerSynced{
 			nodeConfigInformer.Informer().HasSynced,

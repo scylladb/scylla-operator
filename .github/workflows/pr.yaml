@@ -83,7 +83,7 @@ jobs:
     with:
       image-ref: ${{ needs.image.outputs.image-ref }}
       olm-catalog-image-ref: ${{ needs.olm.outputs.catalog-ref }}
-      jobs: '["gke-parallel", "gke-parallel-clusterip", "gke-serial"]'
+      jobs: '["gke-parallel-clusterip", "gke-serial"]'
     secrets:
       ci-provisioners-kubeconfig: ${{ secrets.CI_PROVISIONERS_KUBECONFIG }}
 

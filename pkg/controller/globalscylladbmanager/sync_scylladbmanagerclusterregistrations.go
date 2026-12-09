@@ -12,7 +12,6 @@ import (
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/resourceapply"
-	"k8s.io/apimachinery/pkg/api/errors"
 	apimachineryutilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/klog/v2"
 )
@@ -25,15 +24,13 @@ func (gsmc *Controller) syncScyllaDBManagerClusterRegistrations(
 	var requiredScyllaDBManagerClusterRegistrations map[string][]*scyllav1alpha1.ScyllaDBManagerClusterRegistration
 	var errs []error
 
-	globalScyllaDBManagerNamespace, err := gsmc.namespaceLister.Get(naming.ScyllaManagerNamespace)
+	isGlobalScyllaDBManagerServicePresent, err := controllerhelpers.IsGlobalScyllaDBManagerServicePresent(gsmc.serviceLister)
 	if err != nil {
-		if !errors.IsNotFound(err) {
-			return fmt.Errorf("can't get namespace %q: %w", naming.ScyllaManagerNamespace, err)
-		}
+		return fmt.Errorf("can't check whether global ScyllaDB Manager Service is present: %w", err)
+	}
 
-		klog.V(4).InfoS("Global ScyllaDB Manager namespace does not exist, not creating any ScyllaDBManagerClusterRegistration objects for global ScyllaDB Manager instance.", "Namespace", naming.ScyllaManagerNamespace)
-	} else if globalScyllaDBManagerNamespace.DeletionTimestamp != nil {
-		klog.V(4).InfoS("Global ScyllaDB Manager namespace is being deleted, not creating any ScyllaDBManagerClusterRegistration objects for global ScyllaDB Manager instance.", "Namespace", naming.ScyllaManagerNamespace)
+	if !isGlobalScyllaDBManagerServicePresent {
+		klog.V(4).InfoS("Global ScyllaDB Manager Service is not present, not creating any ScyllaDBManagerClusterRegistration objects for global ScyllaDB Manager instance.", "Service", naming.ManualRef(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName))
 	} else {
 		requiredScyllaDBManagerClusterRegistrations, err = makeScyllaDBManagerClusterRegistrations(scyllaDBDatacenters)
 		if err != nil {

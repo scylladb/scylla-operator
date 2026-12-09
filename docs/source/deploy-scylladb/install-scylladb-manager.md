@@ -25,7 +25,7 @@ It runs a small internal ScyllaCluster for its own state.
 
 :::{note}
 ScyllaDB Manager must be installed in the `scylla-manager` namespace.
-The Operator expects Manager in this namespace and will not discover it otherwise.
+The Operator connects to Manager through the `scylla-manager` Service in this namespace and registers clusters with Manager only while that Service exists.
 :::
 
 ::::{tabs}

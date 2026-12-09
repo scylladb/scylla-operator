@@ -9,8 +9,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
+	"github.com/scylladb/scylla-operator/pkg/naming"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	corev1listers "k8s.io/client-go/listers/core/v1"
+	"k8s.io/client-go/tools/cache"
 )
 
 func Test_getScyllaDBManagerAgentAuthToken(t *testing.T) {
@@ -195,6 +199,79 @@ func Test_getScyllaDBManagerAgentAuthToken(t *testing.T) {
 
 			if got != tc.expected {
 				t.Errorf("expected auth token: %q, got %q", tc.expected, got)
+			}
+		})
+	}
+}
+
+func TestIsGlobalScyllaDBManagerServicePresent(t *testing.T) {
+	t.Parallel()
+
+	newService := func(namespace, name string) *corev1.Service {
+		return &corev1.Service{
+			ObjectMeta: metav1.ObjectMeta{
+				Namespace: namespace,
+				Name:      name,
+			},
+		}
+	}
+
+	tt := []struct {
+		name     string
+		services []*corev1.Service
+		expected bool
+	}{
+		{
+			name:     "no Service",
+			services: nil,
+			expected: false,
+		},
+		{
+			name: "only other Services in the ScyllaDB Manager namespace and a ScyllaDB Manager Service in another namespace",
+			services: []*corev1.Service{
+				newService(naming.ScyllaManagerNamespace, "scylla-manager-cluster-client"),
+				newService("scylla-operator", naming.ScyllaManagerServiceName),
+			},
+			expected: false,
+		},
+		{
+			name: "ScyllaDB Manager Service being deleted",
+			services: []*corev1.Service{
+				func() *corev1.Service {
+					svc := newService(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName)
+					svc.DeletionTimestamp = new(metav1.Now())
+					return svc
+				}(),
+			},
+			expected: false,
+		},
+		{
+			name: "ScyllaDB Manager Service",
+			services: []*corev1.Service{
+				newService(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName),
+			},
+			expected: true,
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			indexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+			for _, svc := range tc.services {
+				err := indexer.Add(svc)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			got, err := IsGlobalScyllaDBManagerServicePresent(corev1listers.NewServiceLister(indexer))
+			if err != nil {
+				t.Fatalf("expected no error, got %v", err)
+			}
+			if got != tc.expected {
+				t.Errorf("expected %t, got %t", tc.expected, got)
 			}
 		})
 	}

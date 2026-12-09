@@ -233,7 +233,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 		o.ScyllaClient,
 		scyllaDBManagerClusterRegistrations,
 		scyllaDBDatacenters,
-		namespaces,
+		services,
 	)
 	if err != nil {
 		return fmt.Errorf("can't create global ScyllaDB Manager controller: %w", err)
@@ -246,7 +246,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 		scyllaDBManagerClusterRegistrations,
 		scyllaDBDatacenters,
 		secrets,
-		namespaces,
+		services,
 	)
 	if err != nil {
 		return fmt.Errorf("can't create ScyllaDBManagerClusterRegistration controller: %w", err)

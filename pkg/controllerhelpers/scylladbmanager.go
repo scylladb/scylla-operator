@@ -11,9 +11,12 @@ import (
 	"github.com/scylladb/scylla-manager/v3/pkg/managerclient"
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/naming"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	apimachineryutilrand "k8s.io/apimachinery/pkg/util/rand"
+	corev1listers "k8s.io/client-go/listers/core/v1"
 )
 
 var httpDefaultTransport = http.DefaultTransport.(*http.Transport).Clone()
@@ -32,6 +35,25 @@ func GetScyllaDBManagerClient(_ context.Context, _ *scyllav1alpha1.ScyllaDBManag
 	}
 
 	return &managerClient, nil
+}
+
+// IsGlobalScyllaDBManagerServicePresent reports whether the Service the global ScyllaDB Manager client connects to
+// exists and isn't being deleted.
+func IsGlobalScyllaDBManagerServicePresent(serviceLister corev1listers.ServiceLister) (bool, error) {
+	svc, err := serviceLister.Services(naming.ScyllaManagerNamespace).Get(naming.ScyllaManagerServiceName)
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("can't get Service %q: %w", naming.ManualRef(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName), err)
+	}
+
+	return svc.DeletionTimestamp == nil, nil
+}
+
+// IsGlobalScyllaDBManagerService reports whether svc is the Service IsGlobalScyllaDBManagerServicePresent looks at.
+func IsGlobalScyllaDBManagerService(svc *corev1.Service) bool {
+	return svc.Namespace == naming.ScyllaManagerNamespace && svc.Name == naming.ScyllaManagerServiceName
 }
 
 func IsManagedByGlobalScyllaDBManagerInstance(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration) bool {

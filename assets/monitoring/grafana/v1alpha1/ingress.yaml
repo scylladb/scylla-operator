@@ -1,7 +1,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: "{{ .scyllaDBMonitoringName }}-grafana"
+  name: "{{ .grafanaName }}"
   annotations:
     {{- .ingressAnnotations | toYAML | nindent 4 }}
 spec:
@@ -13,7 +13,7 @@ spec:
       paths:
       - backend:
           service:
-            name: "{{ $.scyllaDBMonitoringName }}-grafana"
+            name: "{{ $.grafanaName }}"
             port:
               number: 3000
         path: /

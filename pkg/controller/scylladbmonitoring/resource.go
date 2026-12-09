@@ -5,7 +5,24 @@ import (
 
 	scyllav1alpha1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/naming"
+	corev1 "k8s.io/api/core/v1"
 )
+
+// makeImagePullSecrets returns the ScyllaDBMonitoring's image pull secrets in the form Pod specs and Prometheus take.
+func makeImagePullSecrets(sm *scyllav1alpha1.ScyllaDBMonitoring) []corev1.LocalObjectReference {
+	if len(sm.Spec.ImagePullSecrets) == 0 {
+		return nil
+	}
+
+	imagePullSecrets := make([]corev1.LocalObjectReference, 0, len(sm.Spec.ImagePullSecrets))
+	for _, ref := range sm.Spec.ImagePullSecrets {
+		imagePullSecrets = append(imagePullSecrets, corev1.LocalObjectReference{
+			Name: ref.Name,
+		})
+	}
+
+	return imagePullSecrets
+}
 
 // grafanaPrometheusDatasourceSpec holds the spec of the Prometheus datasource used by Grafana.
 // It describes both external (user-defined) and operator managed Prometheus.

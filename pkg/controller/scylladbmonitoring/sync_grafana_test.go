@@ -730,6 +730,43 @@ spec:
 			expectedErr:                  nil,
 		},
 		{
+			name: "renders image pull secrets",
+			sm: &scyllav1alpha1.ScyllaDBMonitoring{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "sm-name",
+				},
+				Spec: scyllav1alpha1.ScyllaDBMonitoringSpec{
+					Type: pointer.Ptr(scyllav1alpha1.ScyllaDBMonitoringTypePlatform),
+					ImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{
+							Name: "pull-secret-1",
+						},
+						{
+							Name: "pull-secret-2",
+						},
+					},
+				},
+			},
+			soc:                          defaultSOC,
+			grafanaServingCertSecretName: "serving-secret",
+			dashboardsCMs:                platformDashboardsCMs,
+			restartTriggerHash:           "restart-trigger-hash",
+			expectedString: strings.Replace(
+				platformExpectedDeploymentYAML,
+				`
+      serviceAccountName: "sm-name-grafana"
+`,
+				`
+      serviceAccountName: "sm-name-grafana"
+      imagePullSecrets:
+        - name: pull-secret-1
+        - name: pull-secret-2
+`,
+				1,
+			),
+			expectedErr: nil,
+		},
+		{
 			name: "external prometheus datasource",
 			sm: &scyllav1alpha1.ScyllaDBMonitoring{
 				ObjectMeta: metav1.ObjectMeta{

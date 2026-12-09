@@ -46,7 +46,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 
 		g.By("Waiting for controller to create the Grafana Deployment")
 		o.Eventually(func(eg o.Gomega) {
-			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			_, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -80,7 +80,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -117,7 +117,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -154,7 +154,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -200,7 +200,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -237,7 +237,7 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 		var grafanaDeployment *appsv1.Deployment
 		o.Eventually(func(eg o.Gomega) {
 			var err error
-			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, fmt.Sprintf("%s-grafana", sm.Name), metav1.GetOptions{})
+			grafanaDeployment, err = env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
 			eg.Expect(err).NotTo(o.HaveOccurred())
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 
@@ -269,6 +269,126 @@ var _ = g.Describe("ScyllaDBMonitoringController", func() {
 			eg.Expect(progressingCond).NotTo(o.BeNil(), "Progressing condition should be present")
 			eg.Expect(progressingCond.Status).To(o.Equal(metav1.ConditionTrue), "Progressing should be True when Prometheus CR explicitly reports Reconciled=False")
 		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
+	})
+
+	g.It("propagates image pull secrets to Grafana and Prometheus (Managed mode)", func(ctx g.SpecContext) {
+		g.By("Starting ScyllaDBMonitoring controller")
+		runScyllaDBMonitoringController(ctx, env)
+
+		g.By("Creating ScyllaOperatorConfig singleton")
+		createScyllaOperatorConfig(ctx, env)
+
+		sm := newManagedScyllaDBMonitoring("managed-pull-secrets", env.Namespace())
+		sm.Spec.ImagePullSecrets = []scyllav1alpha1.LocalObjectReference{
+			{
+				Name: "pull-secret",
+			},
+		}
+		sm = createScyllaDBMonitoring(ctx, env, sm)
+
+		expectImagePullSecrets := func(expected []corev1.LocalObjectReference) {
+			g.GinkgoHelper()
+
+			o.Eventually(func(eg o.Gomega) {
+				grafanaDeployment, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
+				eg.Expect(err).NotTo(o.HaveOccurred())
+				eg.Expect(grafanaDeployment.Spec.Template.Spec.ImagePullSecrets).To(o.Equal(expected))
+
+				prometheus, err := env.MonitoringClient().MonitoringV1().Prometheuses(env.Namespace()).Get(ctx, sm.Name, metav1.GetOptions{})
+				eg.Expect(err).NotTo(o.HaveOccurred())
+				eg.Expect(prometheus.Spec.ImagePullSecrets).To(o.Equal(expected))
+			}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
+		}
+
+		g.By("Expecting the Grafana Deployment and the Prometheus CR to have the image pull secrets")
+		expectImagePullSecrets([]corev1.LocalObjectReference{
+			{
+				Name: "pull-secret",
+			},
+		})
+
+		g.By("Updating the image pull secrets")
+		o.Eventually(func(eg o.Gomega) {
+			freshSM, err := env.ScyllaClient().ScyllaV1alpha1().ScyllaDBMonitorings(env.Namespace()).Get(ctx, sm.Name, metav1.GetOptions{})
+			eg.Expect(err).NotTo(o.HaveOccurred())
+			freshSM.Spec.ImagePullSecrets = []scyllav1alpha1.LocalObjectReference{
+				{
+					Name: "pull-secret",
+				},
+				{
+					Name: "other-pull-secret",
+				},
+			}
+			_, err = env.ScyllaClient().ScyllaV1alpha1().ScyllaDBMonitorings(env.Namespace()).Update(ctx, freshSM, metav1.UpdateOptions{})
+			eg.Expect(err).NotTo(o.HaveOccurred())
+		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
+
+		g.By("Expecting the Grafana Deployment and the Prometheus CR to have the updated image pull secrets")
+		expectImagePullSecrets([]corev1.LocalObjectReference{
+			{
+				Name: "pull-secret",
+			},
+			{
+				Name: "other-pull-secret",
+			},
+		})
+	})
+
+	g.It("propagates image pull secrets to Grafana and leaves the user's Prometheus alone (External mode)", func(ctx g.SpecContext) {
+		g.By("Starting ScyllaDBMonitoring controller")
+		runScyllaDBMonitoringController(ctx, env)
+
+		g.By("Creating ScyllaOperatorConfig singleton")
+		createScyllaOperatorConfig(ctx, env)
+
+		g.By("Creating the user's Prometheus with its own image pull secrets")
+		userPrometheusImagePullSecrets := []corev1.LocalObjectReference{
+			{
+				Name: "user-pull-secret",
+			},
+		}
+		userPrometheus, err := env.MonitoringClient().MonitoringV1().Prometheuses(env.Namespace()).Create(ctx, &monitoringv1.Prometheus{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: "user-prometheus",
+			},
+			Spec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					ImagePullSecrets: userPrometheusImagePullSecrets,
+				},
+			},
+		}, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		sm := newBasicScyllaDBMonitoring("ext-pull-secrets", env.Namespace())
+		sm.Spec.ImagePullSecrets = []scyllav1alpha1.LocalObjectReference{
+			{
+				Name: "pull-secret",
+			},
+		}
+		sm = createScyllaDBMonitoring(ctx, env, sm)
+
+		g.By("Expecting the Grafana Deployment to have the image pull secrets")
+		o.Eventually(func(eg o.Gomega) {
+			grafanaDeployment, err := env.TypedKubeClient().AppsV1().Deployments(env.Namespace()).Get(ctx, naming.GrafanaName(sm.Name), metav1.GetOptions{})
+			eg.Expect(err).NotTo(o.HaveOccurred())
+			eg.Expect(grafanaDeployment.Spec.Template.Spec.ImagePullSecrets).To(o.Equal([]corev1.LocalObjectReference{
+				{
+					Name: "pull-secret",
+				},
+			}))
+		}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
+
+		g.By("Expecting the user's Prometheus to be left alone and no managed Prometheus to be created")
+		o.Consistently(func(eg o.Gomega) {
+			prometheuses, err := env.MonitoringClient().MonitoringV1().Prometheuses(env.Namespace()).List(ctx, metav1.ListOptions{})
+			eg.Expect(err).NotTo(o.HaveOccurred())
+			eg.Expect(prometheuses.Items).To(o.HaveLen(1))
+
+			p := prometheuses.Items[0]
+			eg.Expect(p.Name).To(o.Equal(userPrometheus.Name))
+			eg.Expect(p.Generation).To(o.Equal(userPrometheus.Generation))
+			eg.Expect(p.Spec.ImagePullSecrets).To(o.Equal(userPrometheusImagePullSecrets))
+		}).WithTimeout(5 * time.Second).WithContext(ctx).Should(o.Succeed())
 	})
 })
 

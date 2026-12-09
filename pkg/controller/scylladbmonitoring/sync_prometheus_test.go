@@ -395,6 +395,77 @@ spec:
 `, "\n"),
 			expectedErr: nil,
 		},
+		{
+			name: "with image pull secrets",
+			sm: &scyllav1alpha1.ScyllaDBMonitoring{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "sm-name",
+				},
+				Spec: scyllav1alpha1.ScyllaDBMonitoringSpec{
+					ImagePullSecrets: []scyllav1alpha1.LocalObjectReference{
+						{
+							Name: "pull-secret-1",
+						},
+						{
+							Name: "pull-secret-2",
+						},
+					},
+				},
+			},
+			expectedString: strings.TrimLeft(`
+apiVersion: monitoring.coreos.com/v1
+kind: Prometheus
+metadata:
+  name: "sm-name"
+spec:
+  version: "`+configassests.Project.Operator.PrometheusVersion+`"
+  serviceAccountName: "sm-name-prometheus"
+  imagePullSecrets:
+    - name: pull-secret-1
+    - name: pull-secret-2
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    fsGroup: 65534
+  web:
+    pageTitle: "ScyllaDB Prometheus"
+    tlsConfig:
+      cert:
+        secret:
+          name: "sm-name-prometheus-serving-certs"
+          key: "tls.crt"
+      keySecret:
+        name: "sm-name-prometheus-serving-certs"
+        key: "tls.key"
+#      clientAuthType: "RequireAndVerifyClientCert"
+#      TODO: we need the prometheus-operator not to require certs only for /-/readyz or to do exec probes that can read certs
+      clientAuthType: "RequestClientCert"
+      client_ca:
+        configMap:
+          name: "sm-name-prometheus-client-ca"
+          key: "ca-bundle.crt"
+    httpConfig:
+      http2: true
+  serviceMonitorSelector:
+    matchLabels:
+      scylla-operator.scylladb.com/scylladbmonitoring-name: "sm-name"
+  affinity:
+    {}
+  tolerations:
+    null
+  resources:
+    {}
+  alerting:
+    alertmanagers:
+    - namespace: ""
+      name: "sm-name"
+      port: web
+  ruleSelector:
+    matchLabels:
+      scylla-operator.scylladb.com/scylladbmonitoring-name: "sm-name"
+`, "\n"),
+			expectedErr: nil,
+		},
 	}
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {

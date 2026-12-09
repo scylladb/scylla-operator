@@ -81,6 +81,9 @@ object
    * - :ref:`endpointsSelector<api-scylla.scylladb.com-scylladbmonitorings-v1alpha1-.spec.endpointsSelector>`
      - object
      - endpointsSelector select which Endpoints should be scraped. For local ScyllaDB clusters or datacenters, this is the same selector as if you were trying to select member Services. For remote ScyllaDB clusters, this can select any endpoints that are created manually or for a Service without selectors.
+   * - :ref:`imagePullSecrets<api-scylla.scylladb.com-scylladbmonitorings-v1alpha1-.spec.imagePullSecrets[]>`
+     - array (object)
+     - imagePullSecrets is an optional list of references to Secrets in the same namespace used for pulling the images of Grafana and of the managed Prometheus. In `External` Prometheus mode, they're only used for Grafana.
    * - type
      - string
      - type determines the platform type of the monitoring setup.
@@ -3604,6 +3607,31 @@ Type
 """"
 object
 
+
+.. _api-scylla.scylladb.com-scylladbmonitorings-v1alpha1-.spec.imagePullSecrets[]:
+
+.spec.imagePullSecrets[]
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+LocalObjectReference contains a reference to an object in the same namespace. It can be used to reference a Secret, ConfigMap, or any other namespaced resource.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
 
 .. _api-scylla.scylladb.com-scylladbmonitorings-v1alpha1-.status:
 

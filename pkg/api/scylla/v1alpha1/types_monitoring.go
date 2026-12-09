@@ -318,6 +318,12 @@ type ScyllaDBMonitoringSpec struct {
 	// +kubebuilder:default:="Platform"
 	// +optional
 	Type *ScyllaDBMonitoringType `json:"type,omitempty"`
+
+	// imagePullSecrets is an optional list of references to Secrets in the same namespace
+	// used for pulling the images of Grafana and of the managed Prometheus.
+	// In `External` Prometheus mode, they're only used for Grafana.
+	// +optional
+	ImagePullSecrets []LocalObjectReference `json:"imagePullSecrets,omitempty"`
 }
 
 func (smc *ScyllaDBMonitoringSpec) GetType() ScyllaDBMonitoringType {

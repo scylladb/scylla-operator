@@ -176,6 +176,7 @@ func makePrometheus(sm *scyllav1alpha1.ScyllaDBMonitoring, soc *scyllav1alpha1.S
 		"affinity":               affinity,
 		"tolerations":            tolerations,
 		"resources":              resources,
+		"imagePullSecrets":       makeImagePullSecrets(sm),
 	})
 }
 

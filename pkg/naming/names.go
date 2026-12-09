@@ -337,6 +337,12 @@ func NodeConfigSysctlConfigMapName(nc *scyllav1alpha1.NodeConfig) (string, error
 	return generateTruncatedHashedName(apimachineryutilvalidation.DNS1123SubdomainMaxLength, nc.Name, "sysctl")
 }
 
+// GrafanaName returns the name of the Grafana Deployment of a ScyllaDBMonitoring, which its ServiceAccount, RoleBinding,
+// Service and Ingress share.
+func GrafanaName(smName string) string {
+	return smName + "-grafana"
+}
+
 func ManagedPrometheusClientGrafanaSecretName(smName string) (string, error) {
 	return generateTruncatedHashedName(apimachineryutilvalidation.DNS1123SubdomainMaxLength, smName, "prometheus-client-grafana")
 }

@@ -244,10 +244,18 @@ func createTestScyllaCluster(ctx context.Context, f *framework.Framework) *scyll
 func createScyllaDBMonitoringForScyllaCluster(ctx context.Context, f *framework.Framework, sc *scyllav1.ScyllaCluster, modifierFn func(*scyllav1alpha1.ScyllaDBMonitoring)) *scyllav1alpha1.ScyllaDBMonitoring {
 	g.GinkgoHelper()
 
+	return createScyllaDBMonitoring(ctx, f, sc.Name, sc.Name, modifierFn)
+}
+
+// createScyllaDBMonitoring creates a ScyllaDBMonitoring scraping the ScyllaCluster with the given name, which doesn't
+// have to exist.
+func createScyllaDBMonitoring(ctx context.Context, f *framework.Framework, name string, scyllaClusterName string, modifierFn func(*scyllav1alpha1.ScyllaDBMonitoring)) *scyllav1alpha1.ScyllaDBMonitoring {
+	g.GinkgoHelper()
+
 	renderArgs := map[string]any{
-		"name":              sc.Name,
-		"namespace":         sc.Namespace,
-		"scyllaClusterName": sc.Name,
+		"name":              name,
+		"namespace":         f.Namespace(),
+		"scyllaClusterName": scyllaClusterName,
 		"storageClassName":  framework.TestContext.ScyllaClusterOptions.StorageClassName,
 	}
 	if framework.TestContext.IngressController != nil {
@@ -260,7 +268,7 @@ func createScyllaDBMonitoringForScyllaCluster(ctx context.Context, f *framework.
 		modifierFn(sm)
 	}
 
-	sm, err = f.ScyllaClient().ScyllaV1alpha1().ScyllaDBMonitorings(sc.Namespace).Create(
+	sm, err = f.ScyllaClient().ScyllaV1alpha1().ScyllaDBMonitorings(f.Namespace()).Create(
 		ctx,
 		sm,
 		metav1.CreateOptions{

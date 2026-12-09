@@ -81,6 +81,17 @@ fi
 # NodeConfig's node setup needs the system D-Bus and xfsprogs on every node.
 start-kind-node-dbus "${CLUSTER_NAME}"
 
+# Format the loop device images of hack/kind/nodeconfig.yaml up front, see the comment there.
+for worker in worker worker2; do
+  podman exec "${CLUSTER_NAME}-${worker}" bash -euEo pipefail -c "
+image=/var/lib/cluster-${worker}-persistent-volumes.img
+if [[ ! -e \"\${image}\" ]]; then
+  truncate -s 40G \"\${image}\"
+  mkfs.xfs -q \"\${image}\"
+fi
+"
+done
+
 # Set up a local registry for the KinD cluster following https://kind.sigs.k8s.io/docs/user/local-registry/.
 if [ "$(podman inspect -f '{{.State.Running}}' "${KIND_REGISTRY_NAME}" 2>/dev/null || true)" != 'true' ]; then
   podman run \

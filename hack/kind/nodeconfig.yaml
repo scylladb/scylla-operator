@@ -3,6 +3,8 @@
 # kernel of the host running the cluster.
 # The nodes share the host's kernel, and with it its loop devices, which node setup matches to images by their path,
 # so every node needs its own NodeConfig with its own image path. The node names assume the CI cluster name.
+# udev doesn't run on KinD nodes, so node setup can't tell that a device already has a filesystem and would format it
+# again on every sync. cluster-setup.sh formats the images instead, and node setup only attaches and mounts them.
 apiVersion: scylla.scylladb.com/v1alpha1
 kind: NodeConfig
 metadata:
@@ -14,9 +16,6 @@ spec:
     - name: persistent-volumes
       imagePath: /var/lib/cluster-worker-persistent-volumes.img
       size: 40Gi
-    filesystems:
-    - device: /dev/loops/persistent-volumes
-      type: xfs
     mounts:
     - device: /dev/loops/persistent-volumes
       mountPoint: /var/lib/persistent-volumes
@@ -42,9 +41,6 @@ spec:
     - name: persistent-volumes
       imagePath: /var/lib/cluster-worker2-persistent-volumes.img
       size: 40Gi
-    filesystems:
-    - device: /dev/loops/persistent-volumes
-      type: xfs
     mounts:
     - device: /dev/loops/persistent-volumes
       mountPoint: /var/lib/persistent-volumes

@@ -19,6 +19,18 @@
         }
       }
     },
+    "imagePullSecrets": {
+      "description": "imagePullSecrets is an optional list of references to secrets in the scylla-manager namespace used for pulling the image of Scylla Manager pods. Pull secrets for Scylla Manager's ScyllaCluster are set with scylla.imagePullSecrets.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "logLevel": {
       "type": "string"
     },

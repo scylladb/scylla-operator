@@ -81,8 +81,8 @@ function install-operator() {
   export SCYLLA_OPERATOR_FEATURE_GATES
 
   SO_INSTALL_MODE="${SO_INSTALL_MODE:-manifests}"
-  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" && "${SO_INSTALL_MODE}" != "manifests" ]]; then
-    echo "SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH is only supported when SO_INSTALL_MODE is 'manifests'" > /dev/stderr
+  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" && "${SO_INSTALL_MODE}" != "manifests" && "${SO_INSTALL_MODE}" != "helm" ]]; then
+    echo "SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH is only supported when SO_INSTALL_MODE is 'manifests' or 'helm'" > /dev/stderr
     exit 1
   fi
 
@@ -242,6 +242,18 @@ function with-image-pull-secret() {
   yq e 'select(.kind != "Namespace")' - <<< "${manifests}"
 }
 
+# create-namespace-with-image-pull-secret creates a Namespace with the Secret with-image-pull-secret prints in it, for
+# the installs that create the rest of the namespace's objects with Helm.
+# $1 - name of the Namespace.
+function create-namespace-with-image-pull-secret() {
+  if [[ "$#" -ne 1 ]]; then
+    echo "Missing arguments.\nUsage: ${FUNCNAME[0]} <namespace>" > /dev/stderr
+    exit 1
+  fi
+
+  kubectl create namespace "${1}" --dry-run=client -o=yaml | with-image-pull-secret "${1}" | kubectl_create -f=-
+}
+
 function _install-operator-helm() {
   if [ -z "${OPERATOR_IMAGE_REF+x}" ]; then
     echo "OPERATOR_IMAGE_REF must be set" > /dev/stderr
@@ -284,6 +296,11 @@ additionalArgs:
 - "--burst=${SO_BURST}"
 - "--feature-gates=${SCYLLA_OPERATOR_FEATURE_GATES}"
 EOF
+
+  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
+    yq e --inplace '.imagePullSecrets = [{"name": "image-pull-secret"}]' "${ARTIFACTS_DEPLOY_DIR}/operator/values.yaml"
+    create-namespace-with-image-pull-secret scylla-operator
+  fi
 
   helm upgrade --install scylla-operator "${SOURCE_ROOT}/helm/scylla-operator" \
     --create-namespace \
@@ -382,8 +399,8 @@ function install-scylladb-manager() {
     exit 1
   fi
 
-  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" && "${SO_INSTALL_MODE:-manifests}" != "manifests" ]]; then
-    echo "SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH is only supported when SO_INSTALL_MODE is 'manifests'" > /dev/stderr
+  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" && "${SO_INSTALL_MODE:-manifests}" != "manifests" && "${SO_INSTALL_MODE:-manifests}" != "helm" ]]; then
+    echo "SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH is only supported when SO_INSTALL_MODE is 'manifests' or 'helm'" > /dev/stderr
     exit 1
   fi
 
@@ -488,6 +505,11 @@ function _install-scylladb-manager-helm() {
 
   if [[ -n "${scyllacluster_scylla_args}" ]]; then
     yq e --inplace ".scylla.scyllaArgs = \"${scyllacluster_scylla_args}\"" "${values}"
+  fi
+
+  if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
+    yq e --inplace '.imagePullSecrets = [{"name": "image-pull-secret"}] | .scylla.imagePullSecrets = [{"name": "image-pull-secret"}]' "${values}"
+    create-namespace-with-image-pull-secret scylla-manager
   fi
 
   helm upgrade --install scylla-manager "${1}/helm/scylla-manager" \

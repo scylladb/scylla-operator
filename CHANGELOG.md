@@ -23,6 +23,10 @@
 - Added `spec.nodeTuningImagePullSecrets` to `ScyllaOperatorConfig`. The node setup DaemonSet and the tuning Jobs pull
   their images with the Secrets it lists, which have to be in the node tuning namespace.
   [#3873](https://github.com/scylladb/scylla-operator/pull/3873)
+- The `scylla-operator` Helm chart's `imagePullSecrets` value, which sets pull secrets for the operator and webhook
+  server Pods, is now documented in `values.yaml` and the schema. The `scylla-manager` chart has a new
+  `imagePullSecrets` value for the ScyllaDB Manager Deployment.
+  [#3878](https://github.com/scylladb/scylla-operator/pull/3878)
 
 ### Bug fixes
 

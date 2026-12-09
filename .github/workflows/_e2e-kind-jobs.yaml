@@ -95,6 +95,12 @@ jobs:
             "id": "private-registry",
             "suite": "kind-private-registry",
             "private-registry": true
+          },
+          {
+            "id": "private-registry-helm",
+            "suite": "kind-private-registry",
+            "install-mode": "helm",
+            "private-registry": true
           }
         ]'
 

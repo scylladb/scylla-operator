@@ -18,7 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
-var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.SuiteParallelOpenShift, func() {
+var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {
@@ -140,14 +140,12 @@ var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.
 			}
 		},
 		// Test 1 and 3 member rack to cover e.g. handling PDBs correctly.
-		// 3-member-rack entries are excluded from SuiteKindFast because they are long-running
-		// (~20+ minutes) and SuiteKindFast targets relatively quick tests.
 		g.Entry(describeEntry, &entry{
 			rackCount:                 1,
 			rackSize:                  1,
 			initialVersionDescription: "previous patch",
 			initialImageRef:           func() string { return framework.TestContext.ScyllaDBUpdateFromImageRef },
-		}, framework.SuiteKindFast, g.NodeTimeout(testTimeout)),
+		}, g.NodeTimeout(testTimeout)),
 		g.Entry(describeEntry, &entry{
 			rackCount:                 1,
 			rackSize:                  3,
@@ -159,7 +157,7 @@ var _ = g.Describe("ScyllaCluster upgrades", framework.SuiteParallel, framework.
 			rackSize:                  1,
 			initialVersionDescription: "previous minor",
 			initialImageRef:           func() string { return framework.TestContext.ScyllaDBUpgradeFromImageRef },
-		}, framework.SuiteKindFast, g.NodeTimeout(testTimeout)),
+		}, g.NodeTimeout(testTimeout)),
 		g.Entry(describeEntry, &entry{
 			rackCount:                 1,
 			rackSize:                  3,

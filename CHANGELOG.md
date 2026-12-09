@@ -31,6 +31,14 @@
   `ScyllaCluster`). Existing cleanup Jobs are recreated with the pull secrets after the upgrade.
   [#3865](https://github.com/scylladb/scylla-operator/pull/3865)
 
+### Dependencies
+
+- Updated default ScyllaDB version (including `scyllaDBUtilsImage`) to `2026.4.0`.
+  [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+- Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.2`, adding the 2026.4 dashboards and moving the
+  bundled Grafana to `13.3.2` and Prometheus to `v3.16.0`.
+  [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+
 ## [1.23.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.23.0)
 
 Release date: 2026-10-26

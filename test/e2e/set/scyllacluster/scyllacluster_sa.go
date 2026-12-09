@@ -19,7 +19,7 @@ import (
 	"k8s.io/klog/v2"
 )
 
-var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindLifecycle, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

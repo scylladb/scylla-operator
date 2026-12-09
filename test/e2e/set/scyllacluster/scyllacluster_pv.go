@@ -36,7 +36,7 @@ var persistentVolumeResourceInfo = collect.ResourceInfo{
 // Updating an already set nodeAffinity requires the MutablePVNodeAffinity feature gate, alpha as of Kubernetes 1.35.
 // It is only a part of relevant suites running in KinD.
 // It can be added to the remaining suites when they have this feature gate enabled.
-var _ = g.Describe("ScyllaCluster Orphaned PV controller", framework.SuiteKindFast, framework.SuiteKindClusterTopology, func() {
+var _ = g.Describe("ScyllaCluster Orphaned PV controller", framework.SuiteKindClusterTopology, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

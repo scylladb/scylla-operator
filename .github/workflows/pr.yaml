@@ -43,12 +43,17 @@ jobs:
       image-ref: ${{ needs.image.outputs.image-ref }}
       jobs: >-
         [
-          "fast",
-          "scylladb-monitoring-old-node-exporter",
-          "cluster-topology-sequential",
+          "smoke",
           "helm-smoke",
-          "multi-datacenter",
-          "private-registry"
+          "connectivity",
+          "lifecycle",
+          "cluster-topology",
+          "cluster-topology-sequential",
+          "scylladb-manager",
+          "scylladb-monitoring",
+          "scylladb-monitoring-old-node-exporter",
+          "private-registry",
+          "multi-datacenter"
         ]
 
   image:

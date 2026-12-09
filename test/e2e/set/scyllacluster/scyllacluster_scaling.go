@@ -23,7 +23,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
-var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, framework.SuiteKindClusterTopology, func() {
+var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindClusterTopology, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {
@@ -261,7 +261,7 @@ func markHighestOrdinalForMaintenanceAndDrain(ctx context.Context, f *framework.
 	o.Expect(ephemeralContainerState.State.Terminated.ExitCode).To(o.BeEquivalentTo(0))
 }
 
-var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteKindLifecycle, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

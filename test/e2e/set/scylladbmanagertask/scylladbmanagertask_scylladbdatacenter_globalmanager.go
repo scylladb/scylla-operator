@@ -31,7 +31,7 @@ const (
 	repairTaskUpdatedParallel = int64(2)
 )
 
-var _ = g.Describe("ScyllaDBManagerTask and ScyllaDBDatacenter integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaDBManagerTask and ScyllaDBDatacenter integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindScyllaDBManager, func() {
 	var f *framework.Framework
 
 	var (

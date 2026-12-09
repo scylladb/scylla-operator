@@ -12,14 +12,14 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-var _ = g.Describe("ScyllaCluster's mutating admission webhook", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster's mutating admission webhook", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindSmoke, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {
 		f = framework.NewFramework(ctx, "scyllacluster")
 	})
 
-	g.It("should default enableParallelNodeOperations on creation", framework.SuiteKindSmoke, func(ctx g.SpecContext) {
+	g.It("should default enableParallelNodeOperations on creation", func(ctx g.SpecContext) {
 		sc := f.GetDefaultScyllaCluster()
 		// The fixture carries an explicit enableParallelNodeOperations when the suite is invoked with one.
 		sc.Spec.EnableParallelNodeOperations = nil

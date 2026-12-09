@@ -8,7 +8,7 @@ on:
     inputs:
       jobs:
         description: >-
-          JSON list of glob patterns matching the ids of the jobs to run, e.g. `["fast"]`, or `["!multi-datacenter"]` for
+          JSON list of glob patterns matching the ids of the jobs to run, e.g. `["lifecycle"]`, or `["!multi-datacenter"]` for
           every job but that one, as the `select-jobs` action matches them. Runs every job when omitted.
         required: false
         type: string
@@ -69,38 +69,58 @@ jobs:
         # 2026.3 still works, for as long as we support those versions.
         kind='[
           {
-            "id": "fast",
-            "suite": "kind-fast"
-          },
-          {
-            "id": "scylladb-monitoring-old-node-exporter",
-            "suite": "kind-scylladb-monitoring",
-            "scylladb-image-ref": "docker.io/scylladb/scylla:2026.2.6"
-          },
-          {
-            "id": "cluster-topology-sequential",
-            "suite": "kind-cluster-topology",
-            "enable-parallel-node-operations": "false"
+            "id": "smoke",
+            "suite": "kind/smoke"
           },
           {
             "id": "helm-smoke",
-            "suite": "kind-smoke",
+            "suite": "kind/smoke",
             "install-mode": "helm"
           },
           {
-            "id": "multi-datacenter",
-            "suite": "scylla-operator/conformance/multi-datacenter-parallel"
+            "id": "connectivity",
+            "suite": "kind/connectivity"
+          },
+          {
+            "id": "lifecycle",
+            "suite": "kind/lifecycle"
+          },
+          {
+            "id": "cluster-topology",
+            "suite": "kind/cluster-topology"
+          },
+          {
+            "id": "cluster-topology-sequential",
+            "suite": "kind/cluster-topology",
+            "enable-parallel-node-operations": "false"
+          },
+          {
+            "id": "scylladb-manager",
+            "suite": "kind/scylladb-manager"
+          },
+          {
+            "id": "scylladb-monitoring",
+            "suite": "kind/scylladb-monitoring"
+          },
+          {
+            "id": "scylladb-monitoring-old-node-exporter",
+            "suite": "kind/scylladb-monitoring",
+            "scylladb-image-ref": "docker.io/scylladb/scylla:2026.2.6"
           },
           {
             "id": "private-registry",
-            "suite": "kind-private-registry",
+            "suite": "kind/private-registry",
             "private-registry": true
           },
           {
             "id": "private-registry-helm",
-            "suite": "kind-private-registry",
+            "suite": "kind/private-registry",
             "install-mode": "helm",
             "private-registry": true
+          },
+          {
+            "id": "multi-datacenter",
+            "suite": "kind/multi-datacenter"
           }
         ]'
 

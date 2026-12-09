@@ -25,7 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
-var _ = g.Describe("ScyllaCluster integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster integration with global ScyllaDB Manager", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindScyllaDBManager, func() {
 	var f *framework.Framework
 
 	var (

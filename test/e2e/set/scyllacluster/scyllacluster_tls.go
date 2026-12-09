@@ -44,7 +44,7 @@ const (
 	cryptoRSAKeySizeFlag = "crypto-rsa-key-size"
 )
 
-var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindConnectivity, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

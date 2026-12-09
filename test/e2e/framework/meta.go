@@ -14,11 +14,14 @@ const (
 	SuiteSerialLabelName                  = "SuiteSerial"
 	SuiteMultiDatacenterParallelLabelName = "SuiteMultiDatacenterParallel"
 	SuiteParallelIPv6LabelName            = "SuiteParallelIPv6"
-	SuiteKindFastLabelName                = "SuiteKindFast"
-	SuiteKindScyllaDBMonitoringLabelName  = "SuiteKindScyllaDBMonitoring"
-	SuiteKindClusterTopologyLabelName     = "SuiteKindClusterTopology"
 	SuiteKindSmokeLabelName               = "SuiteKindSmoke"
+	SuiteKindConnectivityLabelName        = "SuiteKindConnectivity"
+	SuiteKindLifecycleLabelName           = "SuiteKindLifecycle"
+	SuiteKindClusterTopologyLabelName     = "SuiteKindClusterTopology"
+	SuiteKindScyllaDBManagerLabelName     = "SuiteKindScyllaDBManager"
+	SuiteKindScyllaDBMonitoringLabelName  = "SuiteKindScyllaDBMonitoring"
 	SuiteKindPrivateRegistryLabelName     = "SuiteKindPrivateRegistry"
+	SuiteKindMultiDatacenterLabelName     = "SuiteKindMultiDatacenter"
 )
 
 var (
@@ -26,11 +29,14 @@ var (
 	SuiteParallelOpenShift       = g.Label(SuiteParallelOpenShiftLabelName)
 	SuiteMultiDatacenterParallel = g.Label(SuiteMultiDatacenterParallelLabelName)
 	SuiteParallelIPv6            = g.Label(SuiteParallelIPv6LabelName)
-	SuiteKindFast                = g.Label(SuiteKindFastLabelName)
-	SuiteKindScyllaDBMonitoring  = g.Label(SuiteKindScyllaDBMonitoringLabelName)
-	SuiteKindClusterTopology     = g.Label(SuiteKindClusterTopologyLabelName)
 	SuiteKindSmoke               = g.Label(SuiteKindSmokeLabelName)
+	SuiteKindConnectivity        = g.Label(SuiteKindConnectivityLabelName)
+	SuiteKindLifecycle           = g.Label(SuiteKindLifecycleLabelName)
+	SuiteKindClusterTopology     = g.Label(SuiteKindClusterTopologyLabelName)
+	SuiteKindScyllaDBManager     = g.Label(SuiteKindScyllaDBManagerLabelName)
+	SuiteKindScyllaDBMonitoring  = g.Label(SuiteKindScyllaDBMonitoringLabelName)
 	SuiteKindPrivateRegistry     = g.Label(SuiteKindPrivateRegistryLabelName)
+	SuiteKindMultiDatacenter     = g.Label(SuiteKindMultiDatacenterLabelName)
 
 	// SuiteSerial bundles the Ginkgo serial-execution decorator with the
 	// suite label, so a single value is enough to mark a spec as part of the

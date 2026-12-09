@@ -18,7 +18,7 @@ import (
 	"k8s.io/apiserver/pkg/storage/names"
 )
 
-var _ = g.Describe("ScyllaCluster's admission webhook", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster's admission webhook", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindSmoke, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {
@@ -96,14 +96,14 @@ var _ = g.Describe("ScyllaCluster's admission webhook", framework.SuiteParallel,
 			o.Expect(warningCtx.CapturedWarning()).To(o.Equal(e.expectedWarning))
 		})
 	},
-		g.Entry("with acceptance and no warning when a valid ScyllaCluster", framework.SuiteKindSmoke, &entry{
+		g.Entry("with acceptance and no warning when a valid ScyllaCluster", &entry{
 			modifierFuncs: nil,
 			expectedErrMatcherFunc: func(_ *scyllav1.ScyllaCluster) o.OmegaMatcher {
 				return o.Not(o.HaveOccurred())
 			},
 			expectedWarning: "",
 		}),
-		g.Entry("with rejection and no warning when a ScyllaCluster with duplicated racks", framework.SuiteKindSmoke, &entry{
+		g.Entry("with rejection and no warning when a ScyllaCluster with duplicated racks", &entry{
 			modifierFuncs: []func(*scyllav1.ScyllaCluster){
 				duplicateRacks,
 			},

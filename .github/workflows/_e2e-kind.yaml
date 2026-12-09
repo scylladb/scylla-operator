@@ -4,11 +4,11 @@ on:
   workflow_call:
     inputs:
       name:
-        description: Short slug identifying this run among the kind e2e suites, e.g. `fast`. Used for the job name and the artifact name.
+        description: Short slug identifying this run among the kind e2e suites, e.g. `lifecycle`. Used for the job name and the artifact name.
         required: true
         type: string
       suite:
-        description: Name of the `scylla-operator-tests` suite to run, e.g. `kind-fast`.
+        description: Name of the `scylla-operator-tests` suite to run, e.g. `kind/lifecycle`.
         required: true
         type: string
       image-ref:
@@ -64,7 +64,7 @@ on:
         default: ""
         type: string
       suite:
-        description: Name of the `scylla-operator-tests` suite to run, e.g. `kind-fast`.
+        description: Name of the `scylla-operator-tests` suite to run, e.g. `kind/lifecycle`.
         required: true
         type: string
       image-ref:

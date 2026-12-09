@@ -30,7 +30,7 @@ const (
 	coredumpCollectionTimeout = 2 * time.Minute
 )
 
-// Not part of SuiteKindFast: requires host-level coredump configuration
+// Not run on kind: requires host-level coredump configuration
 // (sysctl, kernel.core_pattern) that isn't available in kind clusters.
 var _ = g.Describe("ScyllaCluster coredumps", framework.SuiteSerial, func() {
 	var f *framework.Framework

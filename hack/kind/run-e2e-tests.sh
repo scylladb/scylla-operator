@@ -13,6 +13,12 @@ if [ -z "${CLUSTER_NAME}" ]; then
   exit 1
 fi
 
+if [ -z "${SO_SUITE:-}" ]; then
+  echo "SO_SUITE must be set to the suite to run, e.g. kind/smoke" > /dev/stderr
+  exit 1
+fi
+export SO_SUITE
+
 # Sanity check: make sure kind cluster exists.
 if ! kind get clusters | grep -q "^${CLUSTER_NAME}$"; then
     echo "Kind cluster ${CLUSTER_NAME} does not exist" > /dev/stderr
@@ -40,8 +46,6 @@ worker_assets_dir=""
 # artifacts right after the library is sourced.
 trap 'rm -rf "${KUBECONFIG}" "${IN_CLUSTER_KUBECONFIG}" ${worker_assets_dir:+"${worker_assets_dir}"}' EXIT
 
-SO_SUITE="${SO_SUITE:-kind-fast}"
-export SO_SUITE
 
 # Object storage for the backup/restore e2e tests comes from the MinIO instance deployed by cluster-setup.sh.
 # The single bucket settings and the per-worker ones are mutually exclusive in the tests binary, so the suite decides

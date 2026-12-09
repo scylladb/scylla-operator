@@ -27,7 +27,7 @@ import (
 
 // Requires object storage configured for every worker cluster, which the multi-datacenter kind runner sets up and the
 // single-datacenter one does not.
-var _ = g.Describe("ScyllaDBManagerTask and multi-datacenter ScyllaDBDatacenters integration with global ScyllaDB Manager", framework.SuiteMultiDatacenterParallel, func() {
+var _ = g.Describe("ScyllaDBManagerTask and multi-datacenter ScyllaDBDatacenters integration with global ScyllaDB Manager", framework.SuiteMultiDatacenterParallel, framework.SuiteKindMultiDatacenter, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

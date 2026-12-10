@@ -58,10 +58,10 @@ When you define `SO_IMAGE` explicitly, the image is copied to the local registry
 To use an image you built locally, push it to the local registry first and set `SO_IMAGE` to it, e.g. `podman push --tls-verify=false localhost:5001/your-image-name:tag`.
 If you don't define `SO_IMAGE`, the image built from local code will be automatically loaded into the Kind cluster, so you don't need to worry about pushing it.
 
-You can then run the E2E tests (`kind-fast` suite) with:
+You can then run an E2E suite with `SO_SUITE` set to one of the `kind/*` suites that `go run ./cmd/scylla-operator-tests list-suites` prints, e.g.:
 
 ```bash
-make test-e2e-kind
+SO_SUITE=kind/smoke make test-e2e-kind
 ```
 
 The tests will run against the Kind cluster created in the previous step. A pod running the tests will be created in the `e2e` namespace.
@@ -69,7 +69,7 @@ The tests will run against the Kind cluster created in the previous step. A pod 
 To run specific test cases, use the `SO_FOCUS` environment variable (it accepts [a regexp filtering ginkgo test cases](https://onsi.github.io/ginkgo/#description-based-filtering)). For example: 
 
 ```bash
-SO_FOCUS=".*TestCaseName.*" make test-e2e-kind
+SO_SUITE=kind/smoke SO_FOCUS=".*TestCaseName.*" make test-e2e-kind
 ```
 
 #### Running the multi-datacenter E2E tests locally
@@ -93,13 +93,13 @@ also be verified on a real multi-cluster setup.
 
 #### Running the private registry E2E tests locally
 
-The `kind-private-registry` suite checks that the workloads the operator creates pull their images with the pull secrets
+The `kind/private-registry` suite checks that the workloads the operator creates pull their images with the pull secrets
 they're given. It needs the operator and ScyllaDB Manager, with the images they run, installed from a private registry
 that requires credentials. With `SO_KIND_PRIVATE_REGISTRY=true`, the setup starts one next to the Kind cluster, copies
 the images to it and installs from it:
 
 ```bash
-SO_KIND_PRIVATE_REGISTRY=true SO_SUITE=kind-private-registry make test-e2e-kind
+SO_KIND_PRIVATE_REGISTRY=true SO_SUITE=kind/private-registry make test-e2e-kind
 ```
 
 The setup also points prometheus-operator's default Prometheus and config reloader images at the private registry, so

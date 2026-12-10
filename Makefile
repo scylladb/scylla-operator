@@ -774,7 +774,11 @@ verify-e2e-suite-coverage:
 	./hack/verify-e2e-suite-coverage.sh
 .PHONY: verify-e2e-suite-coverage
 
-verify: verify-codegen verify-crds verify-helm-schemas verify-helm-charts verify-deploy verify-lint verify-helm-lint verify-links verify-examples verify-docs-api verify-monitoring verify-bundle verify-renovate-config verify-in-tree-prometheus-operator-exports verify-config verify-e2e-suite-coverage
+verify-e2e-kind-coverage:
+	./hack/verify-e2e-kind-coverage.sh
+.PHONY: verify-e2e-kind-coverage
+
+verify: verify-codegen verify-crds verify-helm-schemas verify-helm-charts verify-deploy verify-lint verify-helm-lint verify-links verify-examples verify-docs-api verify-monitoring verify-bundle verify-renovate-config verify-in-tree-prometheus-operator-exports verify-config verify-e2e-suite-coverage verify-e2e-kind-coverage
 .PHONY: verify
 
 update: update-codegen update-crds update-helm-schemas update-helm-charts update-deploy update-examples update-docs-api update-monitoring update-bundle update-go-mod-replace update-renovate-config update-in-tree-prometheus-operator-exports update-config
@@ -854,5 +858,5 @@ test-e2e-kind: kind-setup
 .PHONY: test-e2e-kind
 
 test-e2e-kind-multi-datacenter: kind-setup
-	SO_SUITE=scylla-operator/conformance/multi-datacenter-parallel CLUSTER_NAME=$(KIND_CLUSTER_NAME) ./hack/kind/run-e2e-tests.sh
+	SO_SUITE=kind/multi-datacenter CLUSTER_NAME=$(KIND_CLUSTER_NAME) ./hack/kind/run-e2e-tests.sh
 .PHONY: test-e2e-kind-multi-datacenter

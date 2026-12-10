@@ -73,45 +73,73 @@ var Suites = ginkgotest.TestSuites{
 		DefaultParallelism: defaultParallelParallelism,
 	},
 	{
-		Name: "kind-fast",
+		Name: "kind/smoke",
 		Description: templates.LongDesc(`
-		Relatively fast tests that can be run on kind clusters.
-		`),
-		LabelFilter:        framework.SuiteKindFastLabelName,
-		DefaultParallelism: defaultParallelParallelism,
-	},
-	{
-		Name: "kind-scylladb-monitoring",
-		Description: templates.LongDesc(`
-		Tests that verify ScyllaDBMonitoring functionality, possible to be run on kind clusters.
-		`),
-		LabelFilter:        framework.SuiteKindScyllaDBMonitoringLabelName,
-		DefaultParallelism: defaultParallelParallelism,
-	},
-	{
-		Name: "kind-cluster-topology",
-		Description: templates.LongDesc(`
-		Tests related to single-DC cluster topology operations, possible to be run on kind clusters.
-		`),
-		LabelFilter:        framework.SuiteKindClusterTopologyLabelName,
-		DefaultParallelism: defaultParallelParallelism,
-	},
-	{
-		Name: "kind-smoke",
-		Description: templates.LongDesc(`
-		A minimal set of tests verifying that an installed operator works, possible to be run on kind clusters.
+		A minimal set of tests verifying that an installed operator works: admission, defaulting and a ScyllaCluster
+		rollout. Runs on kind clusters.
 		`),
 		LabelFilter:        framework.SuiteKindSmokeLabelName,
 		DefaultParallelism: defaultParallelParallelism,
 	},
 	{
-		Name: "kind-private-registry",
+		Name: "kind/connectivity",
+		Description: templates.LongDesc(`
+		Tests of how clients and nodes reach ScyllaDB: Services, Ingresses, ports, Alternator, TLS and authentication.
+		Runs on kind clusters.
+		`),
+		LabelFilter:        framework.SuiteKindConnectivityLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/lifecycle",
+		Description: templates.LongDesc(`
+		Tests of the lifecycle of ScyllaDB nodes without a topology change: updates, upgrades, restarts, graceful
+		termination and evictions. Runs on kind clusters.
+		`),
+		LabelFilter:        framework.SuiteKindLifecycleLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/cluster-topology",
+		Description: templates.LongDesc(`
+		Tests of single-DC cluster topology operations: scaling, node replacement, re-bootstrap and cleanup. Runs on
+		kind clusters.
+		`),
+		LabelFilter:        framework.SuiteKindClusterTopologyLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/scylladb-manager",
+		Description: templates.LongDesc(`
+		Tests of the ScyllaDB Manager integration. Runs on kind clusters.
+		`),
+		LabelFilter:        framework.SuiteKindScyllaDBManagerLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/scylladb-monitoring",
+		Description: templates.LongDesc(`
+		Tests of ScyllaDBMonitoring. Runs on kind clusters.
+		`),
+		LabelFilter:        framework.SuiteKindScyllaDBMonitoringLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/private-registry",
 		Description: templates.LongDesc(`
 		Tests verifying that workloads the operator creates pull their images from a private registry that requires
-		credentials, possible to be run on kind clusters. They expect the operator and everything it runs to be
-		installed from that registry and its credentials to be passed with --private-registry-docker-config-path.
+		credentials. Runs on kind clusters. They expect the operator and everything it runs to be installed from that
+		registry and its credentials to be passed with --private-registry-docker-config-path.
 		`),
 		LabelFilter:        framework.SuiteKindPrivateRegistryLabelName,
+		DefaultParallelism: defaultParallelParallelism,
+	},
+	{
+		Name: "kind/multi-datacenter",
+		Description: templates.LongDesc(`
+		Tests of multi-datacenter setups. Runs on a single kind cluster that every worker cluster entry points at.
+		`),
+		LabelFilter:        framework.SuiteKindMultiDatacenterLabelName,
 		DefaultParallelism: defaultParallelParallelism,
 	},
 }

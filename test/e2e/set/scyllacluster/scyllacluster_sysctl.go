@@ -23,7 +23,7 @@ import (
 
 // Despite the sysctl configuration being a part of ScyllaCluster's API, it configures kernel parameters on the host.
 // Therefore, the test is disruptive and needs to run serially.
-// Not part of SuiteKindFast: setting host sysctls isn't supported in kind clusters.
+// Not run on kind: setting host sysctls isn't supported in kind clusters.
 var _ = g.Describe("ScyllaCluster sysctl", framework.SuiteSerial, func() {
 	var f *framework.Framework
 

@@ -62,7 +62,7 @@ func (movie Movie) GetKey() map[string]types.AttributeValue {
 	}
 }
 
-var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindConnectivity, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {

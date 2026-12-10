@@ -36,7 +36,7 @@ var (
 	xfsVolumeSize = resource.MustParse("320M")
 )
 
-// Not part of SuiteKindFast: requires host-level disk operations (creating
+// Not run on kind: requires host-level disk operations (creating
 // loop devices, mkfs, mounts) that aren't available in kind clusters.
 var _ = g.Describe("Node Setup", framework.SuiteSerial, func() {
 	var (

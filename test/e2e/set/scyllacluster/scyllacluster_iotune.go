@@ -80,7 +80,10 @@ var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuitePara
 		f = framework.NewFramework(ctx, "scyllacluster")
 	})
 
-	g.It("should skip iotune on restart when io properties are cached", func(testCtx context.Context) {
+	g.It("should skip iotune on restart when io properties are cached", framework.KindUnsupported(
+		"iotune benchmarks the disk under ScyllaDB's data, which on kind is the CI runner's boot disk, shared with etcd "+
+			"and the other kind clusters on the node. It fails there and slows down the specs running next to it.",
+	), func(testCtx context.Context) {
 		framework.By("Creating a ScyllaCluster with developer mode disabled")
 		sc := f.GetNonDevModeScyllaCluster()
 		sc.Spec.Datacenter.Racks[0].Members = 1

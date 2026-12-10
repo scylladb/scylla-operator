@@ -16,14 +16,14 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-var _ = g.Describe("ScyllaCluster HostID", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindFast, func() {
+var _ = g.Describe("ScyllaCluster HostID", framework.SuiteParallel, framework.SuiteParallelOpenShift, framework.SuiteKindSmoke, func() {
 	var f *framework.Framework
 
 	g.BeforeEach(func(ctx context.Context) {
 		f = framework.NewFramework(ctx, "scyllacluster")
 	})
 
-	g.It("should be reflected as a Service annotation", framework.SuiteKindSmoke, func() {
+	g.It("should be reflected as a Service annotation", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), testTimeout)
 		defer cancel()
 

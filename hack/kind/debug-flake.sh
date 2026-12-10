@@ -3,7 +3,7 @@
 # Copyright (C) 2026 ScyllaDB
 #
 # This script runs a suspect test case in a loop to verify if it's flaky and collect artifacts for debugging.
-# Usage: ${0} -N <number_of_runs> --focus <test_case_pattern> --out <output_dir> [--recreate]
+# Usage: ${0} -N <number_of_runs> --suite <suite> --focus <test_case_pattern> --out <output_dir> [--recreate]
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -12,6 +12,7 @@ readonly repo_root="$( dirname "${BASH_SOURCE[0]}" )/../.."
 
 # Default values.
 NUM_RUNS=10
+SUITE=""
 FOCUS_PATTERN=""
 OUTPUT_DIR="debug-flake-results"
 RECREATE_CLUSTER=false
@@ -21,10 +22,11 @@ CLUSTER_NAME="${CLUSTER_NAME:-scylla-operator-debug-flake}"
 
 function print_usage {
   cat <<EOF
-Usage: ${0} -N <number_of_runs> --focus <test_case_pattern> --out <output_dir> [--recreate] [--verbose] [--stop-after-n-failures <number>]
+Usage: ${0} -N <number_of_runs> --suite <suite> --focus <test_case_pattern> --out <output_dir> [--recreate] [--verbose] [--stop-after-n-failures <number>]
 
 Options:
   -N <number>                      Number of times to run the test (default: 10)
+  --suite <suite>                  Suite the test case belongs to, e.g. kind/lifecycle (required)
   --focus <pattern>                Test case pattern to focus on (required)
   --out <directory>                Output directory for test results (default: debug-flake-results)
   --recreate                       Recreate the KIND cluster before each test run (default: false)
@@ -36,8 +38,8 @@ Environment variables:
   CLUSTER_NAME             Name of the KIND cluster to use (default: scylla-operator-debug-flake)
 
 Example:
-  ${0} -N 10 --focus "TestCassandraClusterScaling" --out debug-flake-results
-  ${0} -N 100 --focus "TestFlaky" --out results --stop-after-n-failures 5
+  ${0} -N 10 --suite kind/cluster-topology --focus "TestCassandraClusterScaling" --out debug-flake-results
+  ${0} -N 100 --suite kind/lifecycle --focus "TestFlaky" --out results --stop-after-n-failures 5
 EOF
 }
 
@@ -46,6 +48,10 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     -N)
       NUM_RUNS="$2"
+      shift 2
+      ;;
+    --suite)
+      SUITE="$2"
       shift 2
       ;;
     --focus)
@@ -81,6 +87,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate required arguments.
+if [ -z "${SUITE}" ]; then
+  echo "Error: --suite option is required" > /dev/stderr
+  print_usage > /dev/stderr
+  exit 1
+fi
+
 if [ -z "${FOCUS_PATTERN}" ]; then
   echo "Error: --focus option is required" > /dev/stderr
   print_usage > /dev/stderr
@@ -155,6 +167,7 @@ for ((i=1; i<=NUM_RUNS; i++)); do
 
   # Run the test with the specified focus pattern
   export ARTIFACTS="${RUN_DIR}"
+  export SO_SUITE="${SUITE}"
   export SO_FOCUS="${FOCUS_PATTERN}"
   # We want to wait for E2E test pods to be deleted before starting the next run, to avoid interference between runs and to ensure clean state.
   export SO_WAIT_FOR_E2E_POD_DELETE=true

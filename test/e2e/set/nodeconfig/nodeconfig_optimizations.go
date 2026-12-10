@@ -35,7 +35,7 @@ const (
 
 // These tests modify global resource affecting global cluster state.
 // They must not be run asynchronously with other tests.
-// Not part of SuiteKindFast: applies node-level performance tuning that
+// Not run on kind: applies node-level performance tuning that
 // requires host kernel access not available in kind clusters.
 var _ = g.Describe("NodeConfig Optimizations", framework.SuiteSerial, func() {
 	var (

@@ -30,6 +30,10 @@
 - The `sidecar-injection` init container of ScyllaDB Pods now requests and is limited to `100m` CPU instead of `10m`,
   which makes ScyllaDB Pods start up to about 20 seconds faster.
   [#3876](https://github.com/scylladb/scylla-operator/pull/3876)
+- ScyllaDB Operator can be installed into a namespace other than `scylla-operator`. The `scylla-operator` Helm chart
+  installs it into the release namespace, so upgrading a release recorded in another namespace moves the operator
+  there. The `scylla-manager` chart has a new `scyllaOperatorNamespace` value for its NetworkPolicy.
+  [#3885](https://github.com/scylladb/scylla-operator/pull/3885)
 
 ### Bug fixes
 

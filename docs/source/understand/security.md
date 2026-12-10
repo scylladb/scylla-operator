@@ -10,9 +10,9 @@ ScyllaDB Operator manages TLS certificates at two levels: for the **operator inf
 
 The operator's webhook server requires a TLS certificate so that the Kubernetes API server can securely call it. This certificate is provisioned by [cert-manager](https://cert-manager.io/):
 
-1. A **self-signed Issuer** (`scylla-operator-selfsigned-issuer`) is created in the `scylla-operator` namespace.
-2. A **Certificate** (`scylla-operator-serving-cert`) is issued for the DNS name `scylla-operator-webhook.scylla-operator.svc`, stored in a Secret of the same name.
-3. The `ValidatingWebhookConfiguration` and `MutatingWebhookConfiguration` have the annotation `cert-manager.io/inject-ca-from: scylla-operator/scylla-operator-serving-cert`, which tells cert-manager to inject the CA bundle into the webhook configurations so the Kubernetes API server trusts the webhook's certificate.
+1. A **self-signed Issuer** (`scylla-operator-selfsigned-issuer`) is created in the operator's namespace, `scylla-operator` by default.
+2. A **Certificate** (`scylla-operator-serving-cert`) is issued for the DNS name `scylla-operator-webhook.<namespace>.svc`, stored in a Secret of the same name.
+3. The `ValidatingWebhookConfiguration` and `MutatingWebhookConfiguration` have the annotation `cert-manager.io/inject-ca-from: <namespace>/scylla-operator-serving-cert`, which tells cert-manager to inject the CA bundle into the webhook configurations so the Kubernetes API server trusts the webhook's certificate.
 
 cert-manager is a hard dependency of the operator unless it is deployed via OLM on OpenShift, which handles webhook certificate provisioning natively.
 
@@ -166,7 +166,7 @@ The operator uses [Kubernetes RBAC](https://kubernetes.io/docs/reference/access-
 
 The `scylladb:controller:operator` ClusterRole is an [aggregated ClusterRole](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#aggregated-clusterroles) that combines permissions from multiple component ClusterRoles selected by the label `rbac.operator.scylladb.com/aggregate-to-scylla-operator: "true"`. This includes permissions to manage pods, Services, StatefulSets, PVCs, Secrets, ConfigMaps, Jobs, PodDisruptionBudgets, ServiceMonitors, PrometheusRules, and all ScyllaDB CRDs.
 
-The operator runs as the `scylla-operator` ServiceAccount in the `scylla-operator` namespace, bound to the aggregate ClusterRole via a ClusterRoleBinding.
+The operator runs as the `scylla-operator` ServiceAccount in its namespace, bound to the aggregate ClusterRole via a ClusterRoleBinding.
 
 On OpenShift, additional permissions are added through a separate component ClusterRole (e.g., SecurityContextConstraints access).
 

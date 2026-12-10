@@ -13,8 +13,10 @@ If any additional steps are required for a specific version upgrade, they will b
 ## Upgrade via GitOps (kubectl)
 
 A typical upgrade flow using GitOps (kubectl) requires re-applying the manifests using ones from the release you want to upgrade to.
+If you installed ScyllaDB Operator [into another namespace](./../install-operator/install-with-gitops.md#install-into-another-namespace), make the same changes in the `operator.yaml` of the release you want to upgrade to before you apply it.
 
 If ScyllaDB Manager is installed, you need to upgrade it manually by re-applying its manifests using ones from the release you want to upgrade to.
+If ScyllaDB Operator runs in another namespace, [change the NetworkPolicy](./../deploy-scylladb/install-scylladb-manager.md#if-scylladb-operator-runs-in-another-namespace) in the new `manager.yaml` too.
 Please refer to the [ScyllaDB Manager installation instructions](./../deploy-scylladb/install-scylladb-manager.md) for details.
 
 Note that ScyllaDB Operator's dependencies also need to be updated to the versions compatible with the target ScyllaDB Operator version.
@@ -63,6 +65,37 @@ Replace `<release_name>` with the name of your Helm release for ScyllaDB Operato
 The below instructions are **supplementary** to the standard upgrade procedure and don't fully replace it.
 Make sure to familiarize yourself with both the standard upgrade procedure and the additional steps for the specific version you are upgrading to, if applicable, and follow them accordingly.
 :::
+
+### 1.23 to 1.24
+
+#### Check the namespace of your Helm release
+
+Starting with 1.24, the `scylla-operator` chart installs ScyllaDB Operator into the namespace of the release instead of always into `scylla-operator`.
+If Helm recorded your release in another namespace, for example because you installed it without `--namespace`, upgrading the release moves ScyllaDB Operator into that namespace.
+
+Check where Helm recorded your release:
+
+```shell
+kubectl -n=scylla-operator get deployment/scylla-operator -o=jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}{"\n"}'
+```
+
+- `scylla-operator`: your release isn't affected.
+- Any other namespace: upgrading the release moves ScyllaDB Operator into that namespace. Reinstall it as described below instead.
+- A `NotFound` error: ScyllaDB Operator doesn't run in `scylla-operator`, so it wasn't installed with an earlier chart, which always installs it there. You're not affected.
+- An empty line: ScyllaDB Operator wasn't installed with the Helm CLI, for example it was installed with the GitOps manifests or through OLM. You're not affected.
+
+If your release is affected, update the CRDs as described in [Upgrade ScyllaDB Operator](#upgrade-scylladb-operator).
+Then save the values of the release, uninstall it, and install the new chart into `scylla-operator` with the same release name and values.
+Replace `<release_name>` and `<release_namespace>` with the name of your release and the namespace the command above printed:
+
+```shell
+helm get values <release_name> -n=<release_namespace> -o=yaml > operator-values.yaml
+helm uninstall <release_name> -n=<release_namespace>
+helm install <release_name> scylla/scylla-operator --version <version> --namespace scylla-operator --values operator-values.yaml
+```
+
+Helm doesn't remove CustomResourceDefinitions when it uninstalls a release, so your custom resources survive the reinstall.
+Your ScyllaDB clusters keep running while ScyllaDB Operator is reinstalled.
 
 ### 1.22 to 1.23
 

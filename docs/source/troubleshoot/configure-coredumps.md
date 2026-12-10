@@ -26,6 +26,12 @@ A ready-to-use setup for GKE, OKE and OpenShift is provided below. On other plat
 
 The manifests below handle all four setup steps via a single container on each ScyllaDB node. The container performs the setup once at startup and then sleeps, keeping the pod alive so that the DaemonSet re-applies the settings whenever the pod is evicted or rescheduled.
 
+:::{note}
+The manifests set up core dump collection in the `scylla-operator` namespace.
+If ScyllaDB Operator runs in another namespace, download the manifests, replace `namespace: scylla-operator` in them with its namespace, and apply the downloaded files.
+Use that namespace in the commands below as well.
+:::
+
 Oracle Linux nodes on OKE and RHCOS nodes on OpenShift ship `systemd-coredump` with systemd. GKE Ubuntu nodes do not, so the container installs it with `apt-get`. The container sets `kernel.core_pattern` from the `/usr/lib/sysctl.d/50-coredump.conf` file shipped with the node's `systemd-coredump`, because the arguments it expects differ between systemd versions.
 
 ### 1. Create the ConfigMap

@@ -53,6 +53,61 @@ helm install scylla-manager scylla/scylla-manager \
 :::
 ::::
 
+### If ScyllaDB Operator runs in another namespace
+
+ScyllaDB Manager's internal ScyllaCluster is guarded by a NetworkPolicy that admits connections from the `scylla-manager` and `scylla-operator` namespaces only.
+If ScyllaDB Operator runs in another namespace, follow the steps below instead of the ones above, so that the NetworkPolicy admits it.
+In the examples below, `my-scylla-operator` is the namespace of ScyllaDB Operator.
+
+::::{tabs}
+:::{tab} GitOps (manifests)
+
+Download the manifest:
+
+```{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/manager.yaml
+```
+
+In `manager.yaml`, replace `scylla-operator` with the namespace of ScyllaDB Operator in the NetworkPolicy `scylla-manager-and-scylla-operator-to-scylla-pod`.
+The highlighted line is the one you change:
+
+```{code-block} yaml
+:emphasize-lines: 10
+# NetworkPolicy scylla-manager-and-scylla-operator-to-scylla-pod
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: scylla-manager
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "my-scylla-operator"
+```
+
+Apply the edited manifest instead of `deploy/manager.yaml`:
+
+```shell
+kubectl -n=scylla-manager apply --server-side -f=manager.yaml
+```
+
+:::
+
+:::{tab} Helm
+
+Set the chart's `scyllaOperatorNamespace` value to the namespace of ScyllaDB Operator:
+
+```shell
+helm install scylla-manager scylla/scylla-manager \
+  --create-namespace \
+  --namespace scylla-manager \
+  --set scyllaOperatorNamespace=my-scylla-operator
+```
+
+:::
+::::
+
 Wait for Manager to become available:
 
 ```shell

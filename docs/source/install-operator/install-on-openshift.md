@@ -5,8 +5,13 @@ This page walks you through installing ScyllaDB Operator and all its dependencie
 ScyllaDB Operator is a Red Hat OpenShift Certified Operator. It is available in the embedded software catalog and can be installed through the OpenShift web console or CLI.
 
 :::{note}
-**ScyllaDB Operator must run in the `scylla-operator` namespace** and **ScyllaDB Manager must run in the `scylla-manager` namespace**. Using different namespaces for these components is [not currently supported](https://github.com/scylladb/scylla-operator/issues/2563).
+**ScyllaDB Manager must run in the `scylla-manager` namespace**. Using a different namespace for it is [not currently supported](https://github.com/scylladb/scylla-operator/issues/2563).
 :::
+
+The procedures below install ScyllaDB Operator into the recommended `scylla-operator` namespace.
+You can install it into another namespace instead.
+Choose the namespace when you install ScyllaDB Operator: moving an existing installation to another namespace isn't supported.
+If you install ScyllaDB Manager, let ScyllaDB Operator through its NetworkPolicy, as described in [Install ScyllaDB Manager](../deploy-scylladb/install-scylladb-manager.md#if-scylladb-operator-runs-in-another-namespace).
 
 ## Prerequisites
 
@@ -37,7 +42,7 @@ This procedure follows the generic Operator installation steps outlined in the u
    - For clusters on AWS with Security Token Service (STS): enter the Amazon Resource Name (ARN) of the AWS IAM role for your service account in the role ARN field.
    - Select the **stable** Update Channel.
    - Select the **All namespaces on the cluster** installation mode.
-   - Select the Operator recommended installed namespace: **scylla-operator**.
+   - Select the Operator recommended installed namespace, **scylla-operator**, or select another namespace.
    - Select the **Manual** update approval strategy to manually approve ScyllaDB Operator upgrades when new versions are available.
 
    :::{caution}
@@ -55,6 +60,9 @@ This procedure follows the generic Operator installation steps outlined in the u
 This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-operator-from-software-catalog-using-cli_olm-adding-operators-to-a-cluster).
 
 ### Procedure
+
+The commands below install ScyllaDB Operator into the `scylla-operator` namespace.
+To use another namespace, put it in place of `scylla-operator` in every command, including the `operators.coreos.com/scylladb-operator.scylla-operator` label selector.
 
 1. Log in to the OpenShift cluster in the terminal. Ensure that `kubectl` is configured to communicate with your cluster.
 

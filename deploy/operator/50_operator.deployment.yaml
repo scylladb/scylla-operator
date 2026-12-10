@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: scylla-operator
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   labels:
     app.kubernetes.io/name: scylla-operator
     app.kubernetes.io/instance: scylla-operator

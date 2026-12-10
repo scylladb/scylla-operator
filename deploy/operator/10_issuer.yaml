@@ -2,6 +2,6 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: scylla-operator-selfsigned-issuer
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 spec:
   selfSigned: {}

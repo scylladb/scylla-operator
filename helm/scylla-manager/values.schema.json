@@ -3270,6 +3270,10 @@
       },
       "type": "object"
     },
+    "scyllaOperatorNamespace": {
+      "description": "scyllaOperatorNamespace is the namespace ScyllaDB Operator runs in. The NetworkPolicy that guards Scylla Manager's ScyllaCluster admits connections from it.",
+      "type": "string"
+    },
     "serviceAccount": {
       "type": "object",
       "properties": {

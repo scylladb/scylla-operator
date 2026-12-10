@@ -16,10 +16,10 @@ import (
 
 func (ncc *Controller) makeServiceAccounts() []*corev1.ServiceAccount {
 	serviceAccounts := []*corev1.ServiceAccount{
-		makeNodeConfigServiceAccount(),
-		makePerftuneServiceAccount(),
-		makeSysctlsServiceAccount(),
-		makeRlimitsServiceAccount(),
+		makeNodeConfigServiceAccount(ncc.nodeTuningNamespace),
+		makePerftuneServiceAccount(ncc.nodeTuningNamespace),
+		makeSysctlsServiceAccount(ncc.nodeTuningNamespace),
+		makeRlimitsServiceAccount(ncc.nodeTuningNamespace),
 	}
 
 	return serviceAccounts

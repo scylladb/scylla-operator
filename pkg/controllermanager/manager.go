@@ -48,10 +48,11 @@ type Options struct {
 	ClusterDomainGetter scyllaoperatorconfig.GetClusterDomainFunc
 	KeyGenerator        crypto.KeyGenerator
 
-	OperatorImage   string
-	CQLSIngressPort int
-	ConcurrentSyncs int
-	ResyncPeriod    time.Duration
+	OperatorImage       string
+	CQLSIngressPort     int
+	ConcurrentSyncs     int
+	ResyncPeriod        time.Duration
+	NodeTuningNamespace string
 
 	// SkipControllerNameValidation lets several managers register the same controllers within one process, which
 	// controller-runtime refuses by default. Test suites starting a manager per spec need it.

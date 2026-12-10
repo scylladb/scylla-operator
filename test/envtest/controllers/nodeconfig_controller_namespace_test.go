@@ -73,7 +73,7 @@ var _ = g.Describe("NodeConfig controller", func() {
 		g.By("Creating the node tuning Namespace with the baseline Pod Security level")
 		ns, err := env.TypedKubeClient().CoreV1().Namespaces().Create(ctx, &corev1.Namespace{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: naming.ScyllaOperatorNodeTuningNamespace,
+				Name: naming.DefaultScyllaOperatorNodeTuningNamespace,
 				Labels: map[string]string{
 					podSecurityEnforceLabel: "baseline",
 				},

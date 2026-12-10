@@ -108,7 +108,7 @@ func waitForNodeSetupDaemonSetImagePullSecrets(ctx context.Context, e *envtest.E
 	}
 
 	o.Eventually(func(eo o.Gomega, ctx context.Context) {
-		ds, err := e.TypedKubeClient().AppsV1().DaemonSets(naming.ScyllaOperatorNodeTuningNamespace).Get(ctx, name, metav1.GetOptions{})
+		ds, err := e.TypedKubeClient().AppsV1().DaemonSets(naming.DefaultScyllaOperatorNodeTuningNamespace).Get(ctx, name, metav1.GetOptions{})
 		eo.Expect(err).NotTo(o.HaveOccurred())
 		eo.Expect(ds.Spec.Template.Spec.ImagePullSecrets).To(o.Equal(podImagePullSecrets))
 

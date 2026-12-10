@@ -235,6 +235,7 @@ func (o *OperatorOptions) run(ctx context.Context, streams genericclioptions.IOS
 		CQLSIngressPort:     o.CQLSIngressPort,
 		ConcurrentSyncs:     o.ConcurrentSyncs,
 		ResyncPeriod:        resyncPeriod,
+		NodeTuningNamespace: naming.DefaultScyllaOperatorNodeTuningNamespace,
 	})
 	if err != nil {
 		return fmt.Errorf("can't create controller manager: %w", err)

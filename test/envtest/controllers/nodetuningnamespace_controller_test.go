@@ -34,7 +34,7 @@ var _ = g.Describe("Node tuning namespace controller", func() {
 		g.By("Creating the node tuning Namespace with the baseline Pod Security level")
 		ns, err := env.TypedKubeClient().CoreV1().Namespaces().Create(ctx, &corev1.Namespace{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: naming.ScyllaOperatorNodeTuningNamespace,
+				Name: naming.DefaultScyllaOperatorNodeTuningNamespace,
 				Labels: map[string]string{
 					podSecurityEnforceLabel: "baseline",
 				},
@@ -83,7 +83,7 @@ func waitForNodeTuningNamespace(ctx context.Context, e *envtest.Environment) *co
 	var ns *corev1.Namespace
 	o.Eventually(func(eo o.Gomega) {
 		var err error
-		ns, err = e.TypedKubeClient().CoreV1().Namespaces().Get(ctx, naming.ScyllaOperatorNodeTuningNamespace, metav1.GetOptions{})
+		ns, err = e.TypedKubeClient().CoreV1().Namespaces().Get(ctx, naming.DefaultScyllaOperatorNodeTuningNamespace, metav1.GetOptions{})
 		eo.Expect(err).NotTo(o.HaveOccurred())
 	}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 

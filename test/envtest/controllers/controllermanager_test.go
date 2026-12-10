@@ -87,11 +87,12 @@ func runControllerManager(ctx context.Context, e *envtest.Environment, adjust ..
 		ClusterDomainGetter: func(ctx context.Context) (string, error) {
 			return "cluster.local", nil
 		},
-		KeyGenerator:    newStaticKeyGenerator(),
-		OperatorImage:   envtestOperatorImage,
-		CQLSIngressPort: scylla.DefaultNativeTransportPort,
-		ConcurrentSyncs: 1,
-		ResyncPeriod:    12 * time.Hour,
+		KeyGenerator:        newStaticKeyGenerator(),
+		OperatorImage:       envtestOperatorImage,
+		CQLSIngressPort:     scylla.DefaultNativeTransportPort,
+		ConcurrentSyncs:     1,
+		ResyncPeriod:        12 * time.Hour,
+		NodeTuningNamespace: naming.DefaultScyllaOperatorNodeTuningNamespace,
 		// Every spec runs its own manager in this process.
 		SkipControllerNameValidation: true,
 	}

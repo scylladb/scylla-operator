@@ -84,7 +84,7 @@ func NewTestFrameworkOptions(streams genericclioptions.IOStreams, userAgent stri
 		MultiDatacenterClientConfig: genericclioptions.NewMultiDatacenterClientConfig(userAgent),
 		ArtifactsDir:                "",
 		OperatorNamespace:           "scylla-operator",
-		ScyllaDBManagerNamespace:    naming.ScyllaManagerNamespace,
+		ScyllaDBManagerNamespace:    naming.DefaultGlobalScyllaDBManagerNamespace,
 		CleanupPolicyUntyped:        string(framework.CleanupPolicyAlways),
 		IngressController:           &IngressControllerOptions{},
 		ScyllaClusterOptionsUntyped: &ScyllaClusterOptions{

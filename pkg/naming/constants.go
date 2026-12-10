@@ -206,7 +206,9 @@ const (
 )
 
 const (
-	ScyllaManagerNamespace                  = "scylla-manager"
+	// DefaultGlobalScyllaDBManagerNamespace is the namespace of the global ScyllaDB Manager instance unless the operator
+	// is told otherwise.
+	DefaultGlobalScyllaDBManagerNamespace   = "scylla-manager"
 	ScyllaManagerServiceName                = "scylla-manager"
 	StandaloneScyllaDBManagerControllerName = "scylla-manager-controller"
 

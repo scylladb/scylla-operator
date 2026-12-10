@@ -41,11 +41,12 @@ type OperatorOptions struct {
 	monitoringClient           monitoringversionedclient.Interface
 	dynamicClusterDomainGetter *clusterdomain.DynamicClusterDomain
 
-	ConcurrentSyncs     int
-	OperatorImage       string
-	CQLSIngressPort     int
-	NodeTuningNamespace string
-	CryptoKeyOptions    CryptoKeyOptions
+	ConcurrentSyncs                int
+	OperatorImage                  string
+	CQLSIngressPort                int
+	NodeTuningNamespace            string
+	GlobalScyllaDBManagerNamespace string
+	CryptoKeyOptions               CryptoKeyOptions
 }
 
 func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
@@ -54,11 +55,12 @@ func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
 		InClusterReflection: genericclioptions.InClusterReflection{},
 		LeaderElection:      genericclioptions.NewLeaderElection(),
 
-		ConcurrentSyncs:     50,
-		OperatorImage:       "",
-		CQLSIngressPort:     0,
-		NodeTuningNamespace: naming.DefaultScyllaOperatorNodeTuningNamespace,
-		CryptoKeyOptions:    DefaultCryptoKeyOptions(),
+		ConcurrentSyncs:                50,
+		OperatorImage:                  "",
+		CQLSIngressPort:                0,
+		NodeTuningNamespace:            naming.DefaultScyllaOperatorNodeTuningNamespace,
+		GlobalScyllaDBManagerNamespace: naming.DefaultGlobalScyllaDBManagerNamespace,
+		CryptoKeyOptions:               DefaultCryptoKeyOptions(),
 	}
 }
 
@@ -106,6 +108,7 @@ func (o *OperatorOptions) AddFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVarP(&o.OperatorImage, "image", "", o.OperatorImage, "Image of the operator used.")
 	cmd.Flags().IntVarP(&o.CQLSIngressPort, "cqls-ingress-port", "", o.CQLSIngressPort, "Port on which is the ingress controller listening for secure CQL connections.")
 	cmd.Flags().StringVarP(&o.NodeTuningNamespace, "node-tuning-namespace", "", o.NodeTuningNamespace, "Namespace that node tuning runs in. The operator creates it if it doesn't exist.")
+	cmd.Flags().StringVarP(&o.GlobalScyllaDBManagerNamespace, "global-scylladb-manager-namespace", "", o.GlobalScyllaDBManagerNamespace, "Namespace of the global ScyllaDB Manager instance, which the operator registers ScyllaDB clusters with.")
 	o.CryptoKeyOptions.AddFlags(cmd)
 }
 
@@ -127,6 +130,10 @@ func (o *OperatorOptions) Validate() error {
 
 	for _, msg := range apimachineryutilvalidation.IsDNS1123Label(o.NodeTuningNamespace) {
 		errs = append(errs, fmt.Errorf("invalid node tuning namespace %q: %s", o.NodeTuningNamespace, msg))
+	}
+
+	for _, msg := range apimachineryutilvalidation.IsDNS1123Label(o.GlobalScyllaDBManagerNamespace) {
+		errs = append(errs, fmt.Errorf("invalid global ScyllaDB Manager namespace %q: %s", o.GlobalScyllaDBManagerNamespace, msg))
 	}
 
 	msg := apimachineryutilvalidation.IsInRange(o.CQLSIngressPort, 0, 65535)
@@ -231,18 +238,19 @@ func (o *OperatorOptions) run(ctx context.Context, streams genericclioptions.IOS
 	defer keyGenerator.Close()
 
 	cm, err := controllermanager.New(controllermanager.Options{
-		RestConfig:          o.RestConfig,
-		Logger:              klog.NewKlogr(),
-		KubeClient:          o.kubeClient,
-		ScyllaClient:        o.scyllaClient,
-		MonitoringClient:    o.monitoringClient,
-		ClusterDomainGetter: o.dynamicClusterDomainGetter.GetClusterDomain,
-		KeyGenerator:        keyGenerator,
-		OperatorImage:       o.OperatorImage,
-		CQLSIngressPort:     o.CQLSIngressPort,
-		ConcurrentSyncs:     o.ConcurrentSyncs,
-		ResyncPeriod:        resyncPeriod,
-		NodeTuningNamespace: o.NodeTuningNamespace,
+		RestConfig:                     o.RestConfig,
+		Logger:                         klog.NewKlogr(),
+		KubeClient:                     o.kubeClient,
+		ScyllaClient:                   o.scyllaClient,
+		MonitoringClient:               o.monitoringClient,
+		ClusterDomainGetter:            o.dynamicClusterDomainGetter.GetClusterDomain,
+		KeyGenerator:                   keyGenerator,
+		OperatorImage:                  o.OperatorImage,
+		CQLSIngressPort:                o.CQLSIngressPort,
+		ConcurrentSyncs:                o.ConcurrentSyncs,
+		ResyncPeriod:                   resyncPeriod,
+		NodeTuningNamespace:            o.NodeTuningNamespace,
+		GlobalScyllaDBManagerNamespace: o.GlobalScyllaDBManagerNamespace,
 	})
 	if err != nil {
 		return fmt.Errorf("can't create controller manager: %w", err)

@@ -24,13 +24,13 @@ func (gsmc *Controller) syncScyllaDBManagerClusterRegistrations(
 	var requiredScyllaDBManagerClusterRegistrations map[string][]*scyllav1alpha1.ScyllaDBManagerClusterRegistration
 	var errs []error
 
-	isGlobalScyllaDBManagerServicePresent, err := controllerhelpers.IsGlobalScyllaDBManagerServicePresent(gsmc.serviceLister)
+	isGlobalScyllaDBManagerServicePresent, err := controllerhelpers.IsGlobalScyllaDBManagerServicePresent(gsmc.serviceLister, gsmc.globalScyllaDBManagerNamespace)
 	if err != nil {
 		return fmt.Errorf("can't check whether global ScyllaDB Manager Service is present: %w", err)
 	}
 
 	if !isGlobalScyllaDBManagerServicePresent {
-		klog.V(4).InfoS("Global ScyllaDB Manager Service is not present, not creating any ScyllaDBManagerClusterRegistration objects for global ScyllaDB Manager instance.", "Service", naming.ManualRef(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName))
+		klog.V(4).InfoS("Global ScyllaDB Manager Service is not present, not creating any ScyllaDBManagerClusterRegistration objects for global ScyllaDB Manager instance.", "Service", naming.ManualRef(gsmc.globalScyllaDBManagerNamespace, naming.ScyllaManagerServiceName))
 	} else {
 		requiredScyllaDBManagerClusterRegistrations, err = makeScyllaDBManagerClusterRegistrations(scyllaDBDatacenters)
 		if err != nil {

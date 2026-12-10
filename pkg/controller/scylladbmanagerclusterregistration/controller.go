@@ -59,6 +59,8 @@ type Controller struct {
 	secretLister                             corev1listers.SecretLister
 	serviceLister                            corev1listers.ServiceLister
 
+	globalScyllaDBManagerNamespace string
+
 	cachesToSync []cache.InformerSynced
 
 	eventRecorder record.EventRecorder
@@ -74,6 +76,7 @@ func NewController(
 	scyllaDBDatacenterInformer scyllav1alpha1informers.ScyllaDBDatacenterInformer,
 	secretInformer corev1informers.SecretInformer,
 	serviceInformer corev1informers.ServiceInformer,
+	globalScyllaDBManagerNamespace string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -87,6 +90,8 @@ func NewController(
 		scyllaDBDatacenterLister:                 scyllaDBDatacenterInformer.Lister(),
 		secretLister:                             secretInformer.Lister(),
 		serviceLister:                            serviceInformer.Lister(),
+
+		globalScyllaDBManagerNamespace: globalScyllaDBManagerNamespace,
 
 		cachesToSync: []cache.InformerSynced{
 			scyllaDBManagerClusterRegistrationInformer.Informer().HasSynced,
@@ -359,7 +364,7 @@ func (smcrc *Controller) enqueueThroughOwner(depth int, obj kubeinterfaces.Objec
 func (smcrc *Controller) enqueueThroughGlobalScyllaDBManagerService(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {
 	svc := obj.(*corev1.Service)
 
-	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc) {
+	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc, smcrc.globalScyllaDBManagerNamespace) {
 		return
 	}
 

@@ -27,11 +27,11 @@ func (smcrc *Controller) syncFinalizer(ctx context.Context, smcr *scyllav1alpha1
 
 	// Due to the lack of an ownership relation between the global ScyllaDB Manager instance and ScyllaDBManagerClusterRegistration objects,
 	// global ScyllaDB Manager instance can be deleted independently, in which case ScyllaDBManagerClusterRegistration can get stuck on finalization as the manager client connection can no longer be established.
-	// We treat the `scylla-manager` Service in the `scylla-manager` namespace as the umbrella resource for the global ScyllaDB Manager instance.
+	// We treat the `scylla-manager` Service in the global ScyllaDB Manager namespace as the umbrella resource for the global ScyllaDB Manager instance.
 	// Clusters are considered deleted from global ScyllaDB Manager instance's state when the Service is not present, even if the rest of the instance still runs.
 	if controllerhelpers.IsManagedByGlobalScyllaDBManagerInstance(smcr) {
 		var isGlobalScyllaDBManagerServicePresent bool
-		isGlobalScyllaDBManagerServicePresent, err = controllerhelpers.IsGlobalScyllaDBManagerServicePresent(smcrc.serviceLister)
+		isGlobalScyllaDBManagerServicePresent, err = controllerhelpers.IsGlobalScyllaDBManagerServicePresent(smcrc.serviceLister, smcrc.globalScyllaDBManagerNamespace)
 		if err != nil {
 			return progressingConditions, fmt.Errorf("can't check whether global ScyllaDB Manager Service is present: %w", err)
 		}
@@ -46,7 +46,7 @@ func (smcrc *Controller) syncFinalizer(ctx context.Context, smcr *scyllav1alpha1
 		}
 	}
 
-	managerClient, err := controllerhelpers.GetScyllaDBManagerClient(ctx, smcr)
+	managerClient, err := controllerhelpers.GetScyllaDBManagerClient(ctx, smcr, smcrc.globalScyllaDBManagerNamespace)
 	if err != nil {
 		return progressingConditions, fmt.Errorf("can't get manager client: %w", err)
 	}

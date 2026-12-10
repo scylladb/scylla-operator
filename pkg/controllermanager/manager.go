@@ -4,6 +4,7 @@ package controllermanager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -53,6 +54,9 @@ type Options struct {
 	ConcurrentSyncs     int
 	ResyncPeriod        time.Duration
 	NodeTuningNamespace string
+	// GlobalScyllaDBManagerNamespace is the namespace of the global ScyllaDB Manager instance the operator registers
+	// clusters with.
+	GlobalScyllaDBManagerNamespace string
 
 	// SkipControllerNameValidation lets several managers register the same controllers within one process, which
 	// controller-runtime refuses by default. Test suites starting a manager per spec need it.
@@ -76,6 +80,10 @@ type Manager struct {
 // New creates the controller-runtime manager. Controllers are registered in Run because they take the context
 // their informers' list and watch calls run under.
 func New(options Options) (*Manager, error) {
+	if len(options.GlobalScyllaDBManagerNamespace) == 0 {
+		return nil, errors.New("global ScyllaDB Manager namespace can't be empty")
+	}
+
 	// controller-runtime's packages (the cache above all) log through the package-level logger, not the manager's;
 	// route it to the same place, once per process, so those logs aren't dropped.
 	setControllerRuntimeLogger.Do(func() {

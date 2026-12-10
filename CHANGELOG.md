@@ -27,6 +27,9 @@
   server Pods, is now documented in `values.yaml` and the schema. The `scylla-manager` chart has a new
   `imagePullSecrets` value for the ScyllaDB Manager Deployment.
   [#3878](https://github.com/scylladb/scylla-operator/pull/3878)
+- The `sidecar-injection` init container of ScyllaDB Pods now requests and is limited to `100m` CPU instead of `10m`,
+  which makes ScyllaDB Pods start up to about 20 seconds faster.
+  [#3876](https://github.com/scylladb/scylla-operator/pull/3876)
 
 ### Bug fixes
 

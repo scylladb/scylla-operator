@@ -12,6 +12,7 @@ If you've set other fields this way, such as `configuredClusterDomain`, add them
 ::::{group-tab} Image pull Secrets
 
 Node tuning runs in the `scylla-operator-node-tuning` namespace, which ScyllaDB Operator creates when it starts.
+If you set a custom node tuning namespace, replace `scylla-operator-node-tuning` with it in these commands.
 Wait for the namespace, and create the image pull Secret there, if it doesn't exist yet:
 
 ```shell

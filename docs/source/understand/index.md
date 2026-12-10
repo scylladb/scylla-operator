@@ -34,7 +34,7 @@ ScyllaDB Operator installs into three namespaces:
 * - `scylla-manager`
   - **ScyllaDB Manager** — a separate component that coordinates repair and backup tasks. It uses a small internal ScyllaDB cluster as its own database. Deployed optionally.
 * - `scylla-operator-node-tuning`
-  - **Node tuning agents** — privileged DaemonSets and Jobs created by the NodeConfig controller to set up disks, filesystems, and performance tuning on Kubernetes nodes.
+  - **Node tuning agents** — privileged DaemonSets and Jobs created by the NodeConfig controller to set up disks, filesystems, and performance tuning on Kubernetes nodes. The name is [configurable](tuning.md#choose-the-tuning-namespace).
 ```
 
 Your ScyllaDB clusters run in your own namespaces, separate from the Operator.
@@ -111,7 +111,7 @@ The controller manager runs the following controllers:
 * - NodeConfigPod
   - Watches ScyllaDB pods and creates per-pod tuning ConfigMaps that tie container-level tuning to a specific container instance.
 * - NodeTuningNamespace
-  - Creates the `scylla-operator-node-tuning` namespace whenever it doesn't exist.
+  - Creates the node tuning namespace, `scylla-operator-node-tuning` by default, whenever it doesn't exist.
 * - ScyllaOperatorConfig
   - Reconciles the global Operator configuration, discovers cluster domain, and resolves auxiliary images.
 * - ScyllaDBMonitoring

@@ -60,7 +60,7 @@ Wherever it runs, the Pod needs an image pull Secret for the registry that holds
   - `ScyllaCluster` `spec.imagePullSecrets`
 * - `docker.io/scylladb/scylla-operator`
   - Node setup DaemonSet, sysctls and rlimits Jobs
-  - `scylla-operator-node-tuning`
+  - The [node tuning namespace](../understand/tuning.md#tuning-namespace-and-security), `scylla-operator-node-tuning` by default
   - Follows the ScyllaDB Operator image.
   - `ScyllaOperatorConfig` `spec.nodeTuningImagePullSecrets`
 :::
@@ -93,7 +93,7 @@ Wherever it runs, the Pod needs an image pull Secret for the registry that holds
   - `ScyllaCluster` `spec.imagePullSecrets`
 * - `docker.io/scylladb/scylla`
   - Node and container perftune Jobs
-  - `scylla-operator-node-tuning`
+  - The [node tuning namespace](../understand/tuning.md#tuning-namespace-and-security), `scylla-operator-node-tuning` by default
   - `ScyllaOperatorConfig` `spec.scyllaUtilsImage`
   - `ScyllaOperatorConfig` `spec.nodeTuningImagePullSecrets`
 :::

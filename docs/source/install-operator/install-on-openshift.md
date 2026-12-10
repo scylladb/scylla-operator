@@ -9,8 +9,9 @@ ScyllaDB Operator is a Red Hat OpenShift Certified Operator. It is available in 
 :::
 
 :::{tip}
-To install with images from a private registry, open the **Using private image registry** section of each step before you run the step's commands.
-ScyllaDB Operator and its workloads keep their default image references: image mirror sets redirect the pulls to your registry, and the global pull secret authenticates them.
+Some steps have collapsed sections that customize the installation: **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Open the sections you need in each step before you run the step's commands.
+With a private registry, ScyllaDB Operator and its workloads keep their default image references: image mirror sets redirect the pulls to your registry, and the global pull secret authenticates them.
 :::
 
 ## Prerequisites
@@ -65,6 +66,13 @@ In step 2, select ScyllaDB Operator from the `CatalogSource` that oc-mirror gene
 
 ::::
 
+::::{collapse} Using a custom node tuning namespace: install with the CLI
+
+The web console can't set a custom node tuning namespace when it installs ScyllaDB Operator.
+Install with the CLI instead: changing the node tuning namespace of an existing installation isn't supported.
+
+::::
+
 ### Procedure
 
 1. Navigate to **Ecosystem** → **Software Catalog**.
@@ -94,6 +102,26 @@ This procedure follows the generic Operator installation steps outlined in the u
 ::::{collapse} Using private image registry: catalog source
 
 In step 5, set `source` in the `Subscription` to the name of the `CatalogSource` that oc-mirror generated instead of `certified-operators`.
+
+::::
+
+::::{collapse} Using a custom node tuning namespace: Subscription
+
+Add the `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable to `spec.config.env` of the `Subscription` in step 5, next to any variables that are already there.
+The highlighted lines are the ones you add:
+
+:::{code-block} yaml
+:emphasize-lines: 5,6
+spec:
+  # ...
+  config:
+    env:
+    - name: SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE
+      value: "<namespace>"
+:::
+
+Replace `<namespace>` with the namespace for node tuning.
+[Choose the tuning namespace](../understand/tuning.md#choose-the-tuning-namespace) says what the namespace needs.
 
 ::::
 

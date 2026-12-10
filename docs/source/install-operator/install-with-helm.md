@@ -16,8 +16,9 @@ ScyllaDB Operator must run in the `scylla-operator` namespace.
 :::
 
 :::{tip}
-To install with images from a private registry, open the **Using private image registry** section of each step before you run the step's commands.
-Each section says whether its commands replace the step's commands or come after them.
+Some steps have collapsed sections that customize the installation: **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Open the sections you need in each step before you run the step's commands.
+Each section says whether its commands replace the step's commands or come after them, and the changes of several sections in one step add up.
 :::
 
 ## Prerequisites
@@ -91,6 +92,35 @@ kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monito
 ```
 
 ## Install ScyllaDB Operator
+
+::::{collapse} Using a custom node tuning namespace: ScyllaDB Operator
+
+Run these commands instead of the `helm install` commands below.
+If other sections of this step also create a values file, put all the values in one file and install the chart with it once.
+
+Create a values file that sets the node tuning namespace:
+
+```shell
+cat > my-operator-values.yaml <<EOF
+nodeTuningNamespace: "<namespace>"
+EOF
+```
+
+Replace `<namespace>` with the namespace for node tuning.
+[Choose the tuning namespace](../understand/tuning.md#choose-the-tuning-namespace) says what the namespace needs.
+
+Install the chart with the values file:
+
+```shell
+helm install scylla-operator scylla/scylla-operator \
+  --create-namespace \
+  --namespace scylla-operator \
+  --values my-operator-values.yaml
+```
+
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Operator.
+
+::::
 
 ::::::{collapse} Using private image registry: ScyllaDB Operator
 

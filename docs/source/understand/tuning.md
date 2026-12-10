@@ -17,7 +17,7 @@ It configures the Kubernetes host for optimal ScyllaDB performance.
 
 ### What runs
 
-The NodeConfig controller creates a privileged DaemonSet in the `scylla-operator-node-tuning` namespace.
+The NodeConfig controller creates a privileged DaemonSet in the [tuning namespace](#tuning-namespace-and-security).
 This DaemonSet runs on every node that matches the NodeConfig's placement selectors.
 Inside each DaemonSet pod, a controller creates two types of Jobs:
 
@@ -102,7 +102,7 @@ For a step-by-step guide on configuring CPU pinning, see [CPU Pinning](../deploy
 
 ## Tuning namespace and security
 
-All node-level and container-level tuning Jobs run in the `scylla-operator-node-tuning` namespace.
+All node-level and container-level tuning Jobs run in the tuning namespace, `scylla-operator-node-tuning` unless you [choose another one](#choose-the-tuning-namespace).
 The Operator creates this namespace when it starts, before any NodeConfig exists, and recreates it if it's deleted.
 Tuning pods are privileged, so the Operator creates the namespace with the `pod-security.kubernetes.io/enforce: privileged` label.
 The Operator never changes or deletes an existing namespace, so a Pod Security level set on it by an administrator is kept.
@@ -116,3 +116,18 @@ The tuning system uses four dedicated ServiceAccounts with minimal privileges:
 - `rlimits` — for ContainerResourceLimits Jobs.
 
 The per-pod tuning ConfigMap is created in the **ScyllaDB pod's own namespace** (not the tuning namespace), owned by the pod, and is garbage-collected when the pod is deleted.
+
+### Choose the tuning namespace
+
+The tuning namespace is set by the `--node-tuning-namespace` flag of the `scylla-operator` Deployment, or the `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable, which the flag takes precedence over.
+Set it when you install the Operator, as the **Using a custom node tuning namespace** sections of [Install with GitOps](../install-operator/install-with-gitops.md), [Install with Helm](../install-operator/install-with-helm.md) and [Install on OpenShift](../install-operator/install-on-openshift.md) show.
+
+Use a namespace dedicated to tuning, to which only cluster administrators have access.
+The node setup ServiceAccount in it can create Jobs and ConfigMaps in every namespace, and the namespace admits privileged Pods.
+Anyone who can act as that ServiceAccount, for example by creating or changing workloads in the namespace or by requesting a token for it, can use those permissions and get root access to the nodes.
+
+The Operator creates the namespace if it doesn't exist, as it does the default one.
+If you choose a namespace that already exists, it must admit privileged Pods: the Operator doesn't change its labels, and in a namespace that doesn't admit privileged Pods, tuning never starts, and the NodeConfig doesn't report why.
+
+Changing the tuning namespace of an existing installation isn't supported.
+Keep the setting when you [upgrade the Operator](../upgrade/upgrade-operator.md): without it, the Operator moves tuning back to `scylla-operator-node-tuning`, which changes the namespace.

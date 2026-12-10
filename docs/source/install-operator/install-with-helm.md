@@ -59,6 +59,18 @@ kubectl wait -n=cert-manager --for='condition=ready' pod -l app=webhook --timeou
 
 ## Install ScyllaDB Operator
 
+::::{collapse} Using a custom node tuning namespace
+
+Node tuning runs in the `scylla-operator-node-tuning` namespace by default.
+To run it in another one, set `nodeTuningNamespace` in your values file, and pass the file to `helm install` with `--values` as below.
+[Tuning namespace and security](../understand/tuning.md#choose-the-tuning-namespace) says what the namespace needs.
+
+```yaml
+nodeTuningNamespace: <namespace>
+```
+
+::::
+
 ```shell
 helm install scylla-operator scylla/scylla-operator \
   --create-namespace \

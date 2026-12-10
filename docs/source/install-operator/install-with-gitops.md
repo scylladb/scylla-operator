@@ -40,6 +40,46 @@ done
 
 ## Install ScyllaDB Operator
 
+::::{collapse} Using a custom node tuning namespace
+
+Node tuning runs in the `scylla-operator-node-tuning` namespace by default.
+To run it in another one, run these commands instead of applying `deploy/operator.yaml` directly.
+[Tuning namespace and security](../understand/tuning.md#choose-the-tuning-namespace) says what the namespace needs.
+
+Download the manifest:
+
+:::{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
+:::
+
+In `operator.yaml`, add the `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable to the `scylla-operator` container.
+The highlighted lines are the ones you add:
+
+:::{code-block} yaml
+:emphasize-lines: 9,10
+# Deployment scylla-operator
+spec:
+  template:
+    spec:
+      containers:
+      - name: scylla-operator
+        env:
+        # ...
+        - name: SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE
+          value: <namespace>
+:::
+
+Apply the manifest:
+
+```shell
+kubectl -n=scylla-operator apply --server-side -f=operator.yaml
+```
+
+Keep the variable when you [upgrade ScyllaDB Operator](../upgrade/upgrade-operator.md).
+
+::::
+
 Install the ScyllaDB Operator:
 
 :::{code-block} console

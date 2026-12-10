@@ -21,7 +21,7 @@ Check ScyllaDB startup flags — when CPU pinning is active, ScyllaDB starts wit
 kubectl logs <pod-name> -c scylla | grep -E 'overprovisioned|smp|cpuset'
 :::
 
-Check that the `ContainerPerftune` Job ran for each ScyllaDB Pod:
+Check that the `ContainerPerftune` Job ran for each ScyllaDB Pod, replacing `scylla-operator-node-tuning` if you [chose another tuning namespace](../understand/tuning.md#choose-the-tuning-namespace):
 
 :::{code-block} console
 kubectl -n scylla-operator-node-tuning get jobs \

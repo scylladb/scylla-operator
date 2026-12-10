@@ -85,11 +85,14 @@ spec:
   scyllaUtilsImage: "{{enterpriseImageRepository}}:{{scyllaDBImageTag}}"
 :::
 
-Apply the change:
+Apply the change.
+ScyllaDB Operator creates the `ScyllaOperatorConfig` with an empty `scyllaUtilsImage` and owns the field, so `--force-conflicts` lets the apply take it over:
 
 ```shell
-kubectl apply --server-side -f scyllaoperatorconfig.yaml
+kubectl apply --server-side --force-conflicts -f scyllaoperatorconfig.yaml
 ```
+
+A later `kubectl apply --server-side` removes the fields you leave out, so keep all the fields you set in the file.
 
 The NodeConfig DaemonSet picks up the new image and uses Enterprise-specific tuning scripts on the next reconciliation.
 

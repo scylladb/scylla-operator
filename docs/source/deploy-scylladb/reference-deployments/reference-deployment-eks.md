@@ -81,8 +81,11 @@ Replace `registry.example.com` with your registry.
 
 ::::::
 
+`--force-conflicts` lets the apply take over `scyllaUtilsImage`, which ScyllaDB Operator owns until you first set it.
+The apply removes the fields that an earlier `kubectl apply --server-side` set and the manifest leaves out, so add any other fields you've set, such as `configuredClusterDomain`:
+
 :::{code-block} console
-kubectl apply --server-side -f=- <<EOF
+kubectl apply --server-side --force-conflicts -f=- <<EOF
 apiVersion: scylla.scylladb.com/v1alpha1
 kind: ScyllaOperatorConfig
 metadata:

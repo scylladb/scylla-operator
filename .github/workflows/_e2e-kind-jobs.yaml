@@ -62,9 +62,15 @@ jobs:
         defaults='{
           "scylladb-image-ref": "",
           "enable-parallel-node-operations": "",
+          "node-service-type": "Headless",
+          "nodes-broadcast-address-type": "PodIP",
+          "clients-broadcast-address-type": "PodIP",
           "install-mode": "",
           "private-registry": false
         }'
+        # The *-clusterip jobs run with ClusterIP node Services broadcasting their ClusterIPs, the API default. A node
+        # then keeps its address when its Pod is recreated, or replaced, and the traffic goes through the Service NAT,
+        # which ScyllaDB and its clients handle differently than the Pod IPs the other jobs broadcast.
         # scylladb-monitoring-old-node-exporter checks that the node exporter bundled in the ScyllaDB container before
         # 2026.3 still works, for as long as we support those versions.
         kind='[
@@ -82,12 +88,33 @@ jobs:
             "suite": "kind/connectivity"
           },
           {
+            "id": "connectivity-clusterip",
+            "suite": "kind/connectivity",
+            "node-service-type": "ClusterIP",
+            "nodes-broadcast-address-type": "ServiceClusterIP",
+            "clients-broadcast-address-type": "ServiceClusterIP"
+          },
+          {
             "id": "lifecycle",
             "suite": "kind/lifecycle"
           },
           {
+            "id": "lifecycle-clusterip",
+            "suite": "kind/lifecycle",
+            "node-service-type": "ClusterIP",
+            "nodes-broadcast-address-type": "ServiceClusterIP",
+            "clients-broadcast-address-type": "ServiceClusterIP"
+          },
+          {
             "id": "cluster-topology",
             "suite": "kind/cluster-topology"
+          },
+          {
+            "id": "cluster-topology-clusterip",
+            "suite": "kind/cluster-topology",
+            "node-service-type": "ClusterIP",
+            "nodes-broadcast-address-type": "ServiceClusterIP",
+            "clients-broadcast-address-type": "ServiceClusterIP"
           },
           {
             "id": "cluster-topology-sequential",
@@ -182,5 +209,8 @@ jobs:
       scylladb-manager-image-ref: ${{ inputs.scylladb-manager-image-ref }}
       scylladb-manager-agent-image-ref: ${{ inputs.scylladb-manager-agent-image-ref }}
       enable-parallel-node-operations: ${{ matrix.enable-parallel-node-operations }}
+      node-service-type: ${{ matrix.node-service-type }}
+      nodes-broadcast-address-type: ${{ matrix.nodes-broadcast-address-type }}
+      clients-broadcast-address-type: ${{ matrix.clients-broadcast-address-type }}
       install-mode: ${{ matrix.install-mode }}
       private-registry: ${{ matrix.private-registry }}

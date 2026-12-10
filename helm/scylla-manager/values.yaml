@@ -10,6 +10,9 @@ image:
 # Secrets in the scylla-manager namespace used for pulling the image of Scylla Manager pods.
 # Pull secrets for Scylla Manager's ScyllaCluster are set with scylla.imagePullSecrets.
 imagePullSecrets: []
+# Namespace ScyllaDB Operator runs in. The NetworkPolicy that guards Scylla Manager's ScyllaCluster admits connections
+# from it.
+scyllaOperatorNamespace: scylla-operator
 # Scylla Manager log level, allowed values are: error, warn, info, debug, trace
 logLevel: info
 # Resources allocated to Scylla Manager pods

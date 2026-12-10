@@ -3,7 +3,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: webhook-server
-  namespace: scylla-operator
+  namespace: {{ include "scylla-operator.namespace" . | quote }}
 spec:
   minAvailable: 1
   selector:

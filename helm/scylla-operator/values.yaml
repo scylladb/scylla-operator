@@ -10,7 +10,12 @@ image:
   # Overrides the image tag whose default is the chart appVersion.
   tag: ""
 
-# Secrets in the scylla-operator namespace used for pulling the image of Scylla Operator and webhook server pods.
+# Namespace to install ScyllaDB Operator into. Empty installs it into the release namespace.
+# Charts before 1.24 always installed it into scylla-operator. When upgrading a release that Helm recorded in another
+# namespace, set it to scylla-operator to keep ScyllaDB Operator there.
+namespaceOverride: ""
+
+# Secrets in the namespace of Scylla Operator used for pulling the image of Scylla Operator and webhook server pods.
 imagePullSecrets: [ ]
 
 # Scylla Operator log level, 0-9 (higher number means more detailed logs)

@@ -20,7 +20,7 @@
             }
         },
         "imagePullSecrets": {
-            "description": "imagePullSecrets is an optional list of references to secrets in the scylla-operator namespace used for pulling the image of Scylla Operator and webhook server pods.",
+            "description": "imagePullSecrets is an optional list of references to secrets in the namespace of ScyllaDB Operator used for pulling the image of ScyllaDB Operator and webhook server pods.",
             "type": "array",
             "items": {
                 "type": "object",
@@ -33,6 +33,12 @@
         },
         "logLevel": {
             "type": "integer"
+        },
+        "namespaceOverride": {
+            "description": "namespaceOverride is the namespace ScyllaDB Operator is installed into. Empty installs it into the release namespace.",
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$"
         },
         "nodeSelector": {
             "type": "object"

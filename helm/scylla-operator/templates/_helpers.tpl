@@ -80,3 +80,10 @@ Create the name of the webhook cerfiticate secret
 {{- define "scylla-operator.webhookServiceName" -}}
 {{- printf "%s-webhook" ( include "scylla-operator.fullname" .) }}
 {{- end }}
+
+{{/*
+Namespace ScyllaDB Operator is installed into.
+*/}}
+{{- define "scylla-operator.namespace" -}}
+{{- .Values.namespaceOverride | default .Release.Namespace }}
+{{- end }}

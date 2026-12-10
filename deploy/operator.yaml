@@ -19854,7 +19854,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: scylla-operator-serving-cert
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 spec:
   dnsNames:
   - scylla-operator-webhook.scylla-operator.svc
@@ -19868,7 +19868,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: scylla-operator-selfsigned-issuer
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 spec:
   selfSigned: {}
 
@@ -19884,7 +19884,7 @@ webhooks:
   clientConfig:
     service:
       name: scylla-operator-webhook
-      namespace: scylla-operator
+      namespace: "scylla-operator"
       path: /mutate
   admissionReviewVersions:
   - v1
@@ -19913,7 +19913,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: scylla-operator
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 spec:
   minAvailable: 1
   selector:
@@ -19926,7 +19926,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: scylla-operator
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   labels:
     app.kubernetes.io/name: scylla-operator
     app.kubernetes.io/instance: scylla-operator
@@ -19943,7 +19943,7 @@ webhooks:
   clientConfig:
     service:
       name: scylla-operator-webhook
-      namespace: scylla-operator
+      namespace: "scylla-operator"
       path: /validate
   admissionReviewVersions:
   - v1
@@ -19979,7 +19979,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: webhook-server
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 spec:
   minAvailable: 1
   selector:
@@ -19991,7 +19991,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   name: scylla-operator-webhook
   labels:
     app.kubernetes.io/name: webhook-server
@@ -20009,7 +20009,7 @@ spec:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   name: webhook-server
   labels:
     app.kubernetes.io/name: webhook-server
@@ -20027,14 +20027,14 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: scylla-operator
-  namespace: scylla-operator
+  namespace: "scylla-operator"
 
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: scylla-operator
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   labels:
     app.kubernetes.io/name: scylla-operator
     app.kubernetes.io/instance: scylla-operator
@@ -20083,7 +20083,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  namespace: scylla-operator
+  namespace: "scylla-operator"
   name: webhook-server
   labels:
     app.kubernetes.io/name: webhook-server

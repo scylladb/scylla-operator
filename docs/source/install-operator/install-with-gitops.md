@@ -12,15 +12,28 @@ For production deployments, replace the image reference in all manifests with a 
 ScyllaDB Operator must run in the `scylla-operator` namespace.
 :::
 
+:::{tip}
+To install with images from a private registry, open the **Using private image registry** section of each step before you run the step's commands.
+Each section says whether its commands replace the step's commands or come after them.
+:::
+
 ## Prerequisites
 
 - A Kubernetes cluster meeting the [infrastructure requirements](provision-infrastructure/index.md).
 - [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) configured to communicate with the cluster.
 
+:::{include} /_snippets/private-registry/prerequisites.md
+:relative-docs: ../
+:::
+
 ## Install cert-manager
 
 ScyllaDB Operator requires [cert-manager](https://cert-manager.io/) for TLS certificate management.
 If you already have cert-manager running in your cluster, skip this step.
+
+:::{include} /_snippets/private-registry/cert-manager.md
+:relative-docs: ../
+:::
 
 Install cert-manager:
 
@@ -39,6 +52,10 @@ done
 :::
 
 ## Install ScyllaDB Operator
+
+:::{include} /_snippets/private-registry/scylla-operator-gitops.md
+:relative-docs: ../
+:::
 
 Install the ScyllaDB Operator:
 
@@ -76,10 +93,18 @@ kubectl wait --for='condition=established' --timeout=60s crd/scyllaclusters.scyl
 kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/{scylla-operator,webhook-server}
 :::
 
+:::{include} /_snippets/private-registry/scyllaoperatorconfig.md
+:relative-docs: ../
+:::
+
 ## Install Prometheus Operator (optional)
 
 Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
 If you do not need monitoring, skip this step.
+
+:::{include} /_snippets/private-registry/prometheus-operator.md
+:relative-docs: ../
+:::
 
 :::{code-block} console
 :substitutions:

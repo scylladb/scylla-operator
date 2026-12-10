@@ -15,11 +15,20 @@ Helm does not support managing CustomResourceDefinition resources ([helm#5871](h
 ScyllaDB Operator must run in the `scylla-operator` namespace.
 :::
 
+:::{tip}
+To install with images from a private registry, open the **Using private image registry** section of each step before you run the step's commands.
+Each section says whether its commands replace the step's commands or come after them.
+:::
+
 ## Prerequisites
 
 - A Kubernetes cluster meeting the [infrastructure requirements](provision-infrastructure/index.md).
 - [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) configured to communicate with the cluster.
 - [Helm 3+](https://helm.sh/docs/intro/install/) installed.
+
+:::{include} /_snippets/private-registry/prerequisites.md
+:relative-docs: ../
+:::
 
 ## Add the Helm chart repository
 
@@ -40,6 +49,10 @@ helm search repo scylla
 
 cert-manager provisions the TLS certificate for ScyllaDB Operator's webhook server. If you already have cert-manager installed in your cluster, skip this step. If you want to provide your own webhook certificate, set `webhook.createSelfSignedCertificate: false` and provide `webhook.certificateSecretName` when installing the Operator chart.
 
+:::{include} /_snippets/private-registry/cert-manager.md
+:relative-docs: ../
+:::
+
 You can install cert-manager using the bundled manifest:
 
 :::{code-block} shell
@@ -58,6 +71,82 @@ kubectl wait -n=cert-manager --for='condition=ready' pod -l app=webhook --timeou
 ```
 
 ## Install ScyllaDB Operator
+
+::::::{collapse} Using private image registry: ScyllaDB Operator
+
+Run these commands instead of the `helm install` commands below.
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Create the `scylla-operator` namespace and the image pull Secret in it, so the Secret is there when the ScyllaDB Operator Pods start:
+
+```shell
+kubectl create namespace scylla-operator
+kubectl -n=scylla-operator create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Create a values file that points the ScyllaDB Operator image at your registry and references the Secret:
+
+:::{code-block} shell
+:substitutions:
+cat > my-operator-values.yaml <<EOF
+image:
+  # The chart adds "/scylla-operator" to the repository.
+  repository: registry.example.com/scylladb
+  tag: {{latestStableVersion}}
+imagePullSecrets:
+- name: scylladb-registry
+EOF
+:::
+
+Replace `registry.example.com` with your registry, and install the chart of this version with the values file:
+
+:::{code-block} shell
+:substitutions:
+helm install scylla-operator scylla/scylla-operator \
+  --version {{latestStableRelease}} \
+  --namespace scylla-operator \
+  --values my-operator-values.yaml
+:::
+
+::::
+
+::::{group-tab} Node credentials
+
+Create a values file that points the ScyllaDB Operator image at your registry:
+
+:::{code-block} shell
+:substitutions:
+cat > my-operator-values.yaml <<EOF
+image:
+  # The chart adds "/scylla-operator" to the repository.
+  repository: registry.example.com/scylladb
+  tag: {{latestStableVersion}}
+EOF
+:::
+
+Replace `registry.example.com` with your registry, and install the chart of this version with the values file:
+
+:::{code-block} shell
+:substitutions:
+helm install scylla-operator scylla/scylla-operator \
+  --version {{latestStableRelease}} \
+  --create-namespace \
+  --namespace scylla-operator \
+  --values my-operator-values.yaml
+:::
+
+::::
+
+:::::
+
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Operator.
+
+::::::
 
 ```shell
 helm install scylla-operator scylla/scylla-operator \
@@ -85,10 +174,18 @@ kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/webhook-
 
 **Expected output:** Both Deployments report `successfully rolled out`.
 
+:::{include} /_snippets/private-registry/scyllaoperatorconfig.md
+:relative-docs: ../
+:::
+
 ## Install Prometheus Operator (optional)
 
 Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
 If you do not need monitoring, skip this step.
+
+:::{include} /_snippets/private-registry/prometheus-operator.md
+:relative-docs: ../
+:::
 
 :::{code-block} shell
 :substitutions:

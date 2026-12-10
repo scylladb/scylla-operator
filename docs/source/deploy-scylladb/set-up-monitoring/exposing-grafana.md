@@ -16,6 +16,17 @@ third-party example. If you already have it (or another Ingress Controller) depl
 
 ### Install HAProxy Ingress
 
+::::{collapse} Using private image registry: HAProxy Ingress
+
+The HAProxy Ingress example isn't part of ScyllaDB Operator, so the copy commands don't cover it.
+To install it from your registry, download `examples/third-party/haproxy-ingress.yaml`, change it as below, and apply your copy instead of the URL in the command below:
+
+- Copy the images of its Deployments to your registry, and point the manifest at them.
+- Make sure the Pods can pull them: create the `haproxy-ingress` namespace and an image pull Secret in it before you apply the manifest, and add the Secret to the Deployments, or give the nodes credentials for your registry.
+  On OpenShift, add the images to your `ImageSetConfiguration` instead, run `oc mirror` again and apply the image mirror sets it generates.
+
+::::
+
 Deploy HAProxy Ingress using kubectl:
 :::{code-block} shell
 :substitutions:

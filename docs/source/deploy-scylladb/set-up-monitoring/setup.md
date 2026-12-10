@@ -15,6 +15,10 @@ Before you can set up your ScyllaDB monitoring, you need the following component
   (`monitoring.coreos.com/v1`) at startup and enables its monitoring controller only when they are present.
   You can install Prometheus Operator using the bundled manifest:
 
+  :::{include} /_snippets/private-registry/prometheus-operator.md
+  :relative-docs: ../
+  :::
+
   :::{code-block} shell
   :substitutions:
   kubectl apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/third-party/prometheus-operator.yaml
@@ -28,6 +32,7 @@ Before you can set up your ScyllaDB monitoring, you need the following component
 
 - **ScyllaDB Operator** - for more information on how to deploy it, see [the installation guide](../../install-operator/index.md).
 - **A ScyllaCluster** - the ScyllaDB cluster you want to monitor.
+
 
 ## Deploy external Prometheus
 
@@ -133,6 +138,61 @@ for more details on how to configure selectors in the `Prometheus` specification
 
 #### Deploy Prometheus
 
+::::::{collapse} Using private image registry: Prometheus
+
+Prometheus Operator takes the Prometheus and config reloader images from the arguments you set when you installed it from your registry.
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Run these commands instead of the `kubectl apply` command below.
+
+Create the image pull Secret in the `scylla` namespace, if it doesn't exist yet:
+
+```shell
+kubectl -n=scylla create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Download the example `Prometheus`:
+
+:::{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/monitoring/v1alpha1/prometheus.yaml
+:::
+
+In `prometheus.yaml`, add the image pull Secret to the `Prometheus`.
+The highlighted lines are the ones you add:
+
+:::{code-block} yaml
+:substitutions:
+:emphasize-lines: 3,4
+# Prometheus prometheus
+spec:
+  imagePullSecrets:
+  - name: scylladb-registry
+:::
+
+Apply the manifest:
+
+```shell
+kubectl -n=scylla apply --server-side -f=prometheus.yaml
+```
+
+::::
+
+::::{group-tab} Node credentials
+
+Deploy the `Prometheus` with the command below: it doesn't need any changes.
+
+::::
+
+:::::
+
+::::::
+
 You can deploy a `Prometheus` instance by executing the following command:
 
 :::{code-block} shell
@@ -199,6 +259,62 @@ Depending on your Prometheus configuration, you may also need to configure TLS (
 :::
 
 ## Deploy ScyllaDBMonitoring
+
+::::::{collapse} Using private image registry: ScyllaDBMonitoring
+
+ScyllaDB Operator takes the Grafana image from the `ScyllaOperatorConfig`, which you pointed at your registry when you installed ScyllaDB Operator.
+In the `Managed` Prometheus mode, Prometheus uses the image pull Secret too.
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Run these commands instead of the `kubectl apply` command below.
+
+Create the image pull Secret in the `scylla` namespace, if it doesn't exist yet:
+
+```shell
+kubectl -n=scylla create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Download the example `ScyllaDBMonitoring`:
+
+:::{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/monitoring/v1alpha1/scylladbmonitoring.yaml
+:::
+
+In `scylladbmonitoring.yaml`, add the image pull Secret to the `ScyllaDBMonitoring`.
+The highlighted lines are the ones you add:
+
+:::{code-block} yaml
+:substitutions:
+:emphasize-lines: 3,4
+# ScyllaDBMonitoring example
+spec:
+  imagePullSecrets:
+  - name: scylladb-registry
+:::
+
+Apply the manifest:
+
+```shell
+kubectl -n=scylla apply --server-side -f=scylladbmonitoring.yaml
+```
+
+::::
+
+::::{group-tab} Node credentials
+
+Deploy the `ScyllaDBMonitoring` with the command below: it doesn't need any changes.
+
+::::
+
+:::::
+
+::::::
 
 Deploy the monitoring using kubectl:
 

@@ -7,6 +7,7 @@ This page explains how to configure ScyllaDB Operator's global settings using th
 `ScyllaOperatorConfig` is a cluster-scoped singleton resource named `cluster`. ScyllaDB Operator creates it automatically on startup if it does not exist. It holds global settings that affect all ScyllaDB clusters managed by ScyllaDB Operator, such as auxiliary container images and the Kubernetes cluster domain.
 
 Most users do not need to modify this resource. ScyllaDB Operator ships with sensible defaults that are updated automatically when you upgrade.
+If you install with images from a private registry, you point the images in this resource at your registry, as [Air-gapped installation](../../install-operator/air-gapped-installation.md) describes.
 
 :::{tip}
 You can inspect all available fields with:
@@ -48,6 +49,9 @@ status:
 * - `scyllaDBNodeExporterImage`
   - `scylladb-node-exporter` image that ScyllaDB Operator runs as a sidecar to expose node-level OS metrics for ScyllaDB clusters. For versions before 2026.3.0, this field is ineffective because node-exporter is bundled and run directly within `scyllaDBImage`.
   - Latest scylladb-node-exporter image.
+* - `nodeTuningImagePullSecrets`
+  - Image pull Secrets for the node tuning Pods, in the `scylla-operator-node-tuning` namespace. See [Air-gapped installation](../../install-operator/air-gapped-installation.md).
+  - None.
 * - `configuredClusterDomain`
   - Kubernetes cluster domain. Must be a fully qualified domain name.
   - Auto-discovered via DNS lookup of `kubernetes.default.svc`.
@@ -64,6 +68,7 @@ status:
 
 :::{caution}
 Fields prefixed with `unsupported` are not covered by the regular support policy. Use them only if you have a specific reason and understand the implications.
+Pointing `unsupportedBashToolsImageOverride` or `unsupportedGrafanaImageOverride` at a copy of the default image in a private registry is supported, as long as the copy has the same digest. See [Air-gapped installation](../../install-operator/air-gapped-installation.md).
 :::
 
 ## Change the ScyllaDB utils image
@@ -113,7 +118,7 @@ ScyllaOperatorConfig settings are consumed by several Operator controllers:
 * - Consumer
   - Setting used
 * - NodeConfig controller
-  - `scyllaDBUtilsImage` — configures the tuning DaemonSet with the correct ScyllaDB image for `perftune.py` and resource limits.
+  - `scyllaDBUtilsImage` — configures the tuning DaemonSet with the correct ScyllaDB image for `perftune.py` and resource limits. `nodeTuningImagePullSecrets` — image pull Secrets for the tuning Pods.
 * - ScyllaDBDatacenter controller
   - `scyllaDBNodeExporterImage` — configures the `scylladb-node-exporter` sidecar for ScyllaDB clusters running version 2026.3 or later.
 * - ScyllaDBMonitoring controller

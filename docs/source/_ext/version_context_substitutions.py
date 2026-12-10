@@ -112,6 +112,35 @@ def get_versions_from_config(repo_root: str) -> dict[str, str]:
     if scylla_db_manager_agent_version is not None:
         result['agentVersion'] = strip_digest(scylla_db_manager_agent_version)
 
+    # Try to extract the tags and digests of the default images, which the private registry steps copy
+    # (e.g. "docker.io/scylladb/scylladb-node-exporter:1.13.1-3@sha256:..." -> "1.13.1-3" and "sha256:...").
+    for key, prefix in (
+        ('operator.scyllaDBUtilsImage', 'scyllaDBUtilsImage'),
+        ('operator.scyllaDBNodeExporterImage', 'scyllaDBNodeExporterImage'),
+        ('operator.bashToolsImage', 'bashToolsImage'),
+    ):
+        image = get_nested_value(config_data, key)
+        if image is not None:
+            _, tag, digest = split_image(image)
+            if tag:
+                result[prefix + 'Tag'] = tag
+            if digest:
+                result[prefix + 'Digest'] = digest
+
+    # Try to extract the digests of the ScyllaDB Manager and ScyllaDB Manager Agent images, and the ScyllaDB Manager
+    # version (e.g. "3.8.0@sha256:..." -> "3.8.0" and "sha256:...").
+    scylla_db_manager_version = get_nested_value(config_data, 'operator.scyllaDBManagerVersion')
+    if scylla_db_manager_version is not None:
+        version, _, digest = scylla_db_manager_version.partition('@')
+        result['scyllaDBManagerVersion'] = version
+        if digest:
+            result['scyllaDBManagerImageDigest'] = digest
+
+    if scylla_db_manager_agent_version is not None:
+        _, _, digest = scylla_db_manager_agent_version.partition('@')
+        if digest:
+            result['scyllaDBManagerAgentImageDigest'] = digest
+
     # Try to extract cert-manager version
     cert_manager_version = get_nested_value(config_data, 'thirdParty.certManager.version')
     if cert_manager_version is not None:
@@ -216,6 +245,76 @@ def extract_version_range(
         max_version = transform_fn(max_version)
 
     return format_version_range(min_version, max_version)
+
+
+def split_image(image: str) -> tuple[str, str, str]:
+    """
+    Split an image reference into its repository, tag and digest.
+
+    Args:
+        image: Image reference, e.g. "docker.io/scylladb/scylla:2026.1.0@sha256:...".
+
+    Returns:
+        The repository, the tag and the digest. The tag and the digest are empty when the reference doesn't have them.
+    """
+    image_no_digest, _, digest = image.partition('@')
+    repository, _, tag = image_no_digest.rpartition(':')
+    if not repository or '/' in tag:
+        return image_no_digest, '', digest
+
+    return repository, tag, digest
+
+
+def get_images_from_manifest(repo_root: str, manifest: str, prefixes: dict[str, str]) -> dict[str, str]:
+    """
+    Read the tags and digests of the container images in a manifest.
+
+    This function gracefully handles a missing file or image, but will raise an error
+    if the file exists but is invalid (unparseable YAML).
+
+    Args:
+        repo_root: Path to the repository root directory. Should point to the version-specific
+                   directory (sphinx-multiversion temporary directory when building multi-version docs).
+        manifest: Path to the manifest, relative to the repository root.
+        prefixes: Maps the repositories of the images to read to the prefixes of their substitutions.
+                  The tag of an image becomes "<prefix>Tag" and the digest "<prefix>Digest".
+
+    Returns:
+        Dictionary with the tags and digests of the images found in the manifest.
+
+    Raises:
+        ExtensionError: If the manifest exists but cannot be parsed.
+    """
+    manifest_path = os.path.join(repo_root, manifest)
+
+    if not os.path.exists(manifest_path):
+        return {}
+
+    try:
+        with open(manifest_path, 'r') as f:
+            docs = list(yaml.safe_load_all(f))
+    except yaml.YAMLError as e:
+        raise ExtensionError(f"Failed to parse YAML file {manifest_path}: {e}")
+
+    result = {}
+
+    for doc in docs:
+        if not isinstance(doc, dict):
+            continue
+
+        pod_spec = doc.get('spec', {}).get('template', {}).get('spec', {})
+        for container in pod_spec.get('initContainers', []) + pod_spec.get('containers', []):
+            repository, tag, digest = split_image(container.get('image', ''))
+            prefix = prefixes.get(repository)
+            if prefix is None:
+                continue
+
+            if tag:
+                result[prefix + 'Tag'] = tag
+            if digest:
+                result[prefix + 'Digest'] = digest
+
+    return result
 
 
 def get_versions_from_submodules(repo_root: str) -> dict[str, str]:
@@ -418,6 +517,15 @@ def setup_version_context_substitutions(app: Sphinx, config: Config) -> None:
     # Add version information from config.yaml.
     # Use the version-specific repo root to read the correct config file.
     config.myst_substitutions.update(get_versions_from_config(current_repo_root))
+
+    # Add the tags and digests of the images in the manifests the installation guides apply, for the private registry steps.
+    # Use the version-specific repo root to read the correct manifests.
+    config.myst_substitutions.update(get_images_from_manifest(current_repo_root, os.path.join('examples', 'common', 'local-volume-provisioner', 'local-csi-driver', '50_daemonset.yaml'), {
+        'docker.io/scylladb/local-csi-driver': 'localCSIDriverImage',
+        'registry.k8s.io/sig-storage/csi-node-driver-registrar': 'csiNodeDriverRegistrarImage',
+        'registry.k8s.io/sig-storage/livenessprobe': 'csiLivenessProbeImage',
+        'registry.k8s.io/sig-storage/csi-provisioner': 'csiProvisionerImage',
+    }))
 
     # Add version information from metadata.yaml.
     # Use the version-specific repo root to read the correct metadata file.

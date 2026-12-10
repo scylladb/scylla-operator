@@ -542,6 +542,8 @@ update-examples:
 	./hack/third-party/build-prometheus-operator-manifest.sh "./examples/third-party/prometheus-operator.yaml"
 
 	./hack/third-party/build-local-csi-driver-manifests.sh "./examples/common/local-volume-provisioner/local-csi-driver"
+
+	./hack/sync-prometheus-examples-with-config.sh ./examples
 .PHONY: update-examples
 
 verify-examples: tmp_dir :=$(shell mktemp -d)
@@ -557,6 +559,8 @@ verify-examples:
 	./hack/third-party/build-prometheus-operator-manifest.sh "$(tmp_dir)/third-party/prometheus-operator.yaml"
 
 	./hack/third-party/build-local-csi-driver-manifests.sh "$(tmp_dir)/common/local-volume-provisioner/local-csi-driver"
+
+	./hack/sync-prometheus-examples-with-config.sh $(tmp_dir)
 
 	$(diff) -r '$(tmp_dir)'/ ./examples
 .PHONY: verify-examples
@@ -759,7 +763,7 @@ define patch-config-monitoring
 	./hack/sync-config-with-monitoring-versions.sh "$(1)"
 endef
 
-update-config:
+update-config: submodules
 	$(call patch-config-monitoring,./assets/config/config.yaml)
 .PHONY: update-config
 
@@ -781,7 +785,7 @@ verify-e2e-kind-coverage:
 verify: verify-codegen verify-crds verify-helm-schemas verify-helm-charts verify-deploy verify-lint verify-helm-lint verify-links verify-examples verify-docs-api verify-monitoring verify-bundle verify-renovate-config verify-in-tree-prometheus-operator-exports verify-config verify-e2e-suite-coverage verify-e2e-kind-coverage
 .PHONY: verify
 
-update: update-codegen update-crds update-helm-schemas update-helm-charts update-deploy update-examples update-docs-api update-monitoring update-bundle update-go-mod-replace update-renovate-config update-in-tree-prometheus-operator-exports update-config
+update: update-config update-codegen update-crds update-helm-schemas update-helm-charts update-deploy update-examples update-docs-api update-monitoring update-bundle update-go-mod-replace update-renovate-config update-in-tree-prometheus-operator-exports
 .PHONY: update
 
 test-unit:

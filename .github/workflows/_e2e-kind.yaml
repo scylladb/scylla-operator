@@ -39,6 +39,21 @@ on:
         required: false
         default: ""
         type: string
+      node-service-type:
+        description: Type of the per-node Service of the tested ScyllaDBs.
+        required: false
+        default: Headless
+        type: string
+      nodes-broadcast-address-type:
+        description: Address type the tested ScyllaDB nodes broadcast to each other.
+        required: false
+        default: PodIP
+        type: string
+      clients-broadcast-address-type:
+        description: Address type the tested ScyllaDB nodes broadcast to clients.
+        required: false
+        default: PodIP
+        type: string
       install-mode:
         description: How the operator and ScyllaDB Manager are installed, i.e. `SO_INSTALL_MODE` (`manifests` or `helm`). Empty falls back to `manifests`.
         required: false
@@ -94,6 +109,21 @@ on:
           field defaulted.
         required: false
         default: ""
+        type: string
+      node-service-type:
+        description: Type of the per-node Service of the tested ScyllaDBs.
+        required: false
+        default: Headless
+        type: string
+      nodes-broadcast-address-type:
+        description: Address type the tested ScyllaDB nodes broadcast to each other.
+        required: false
+        default: PodIP
+        type: string
+      clients-broadcast-address-type:
+        description: Address type the tested ScyllaDB nodes broadcast to clients.
+        required: false
+        default: PodIP
         type: string
       install-mode:
         description: How the operator and ScyllaDB Manager are installed, i.e. `SO_INSTALL_MODE` (`manifests` or `helm`). Empty falls back to `manifests`.
@@ -185,6 +215,9 @@ jobs:
         SCYLLADB_MANAGER_IMAGE_REF: ${{ inputs.scylladb-manager-image-ref }}
         SCYLLADB_MANAGER_AGENT_IMAGE_REF: ${{ inputs.scylladb-manager-agent-image-ref }}
         SO_SCYLLACLUSTER_ENABLE_PARALLEL_NODE_OPERATIONS: ${{ inputs.enable-parallel-node-operations }}
+        SO_SCYLLACLUSTER_NODE_SERVICE_TYPE: ${{ inputs.node-service-type }}
+        SO_SCYLLACLUSTER_NODES_BROADCAST_ADDRESS_TYPE: ${{ inputs.nodes-broadcast-address-type }}
+        SO_SCYLLACLUSTER_CLIENTS_BROADCAST_ADDRESS_TYPE: ${{ inputs.clients-broadcast-address-type }}
         SO_E2E_TIMEOUT: 90m
         SO_INSTALL_MODE: ${{ inputs.install-mode }}
         SO_KIND_PRIVATE_REGISTRY: ${{ inputs.private-registry }}

@@ -46,8 +46,11 @@ jobs:
           "smoke",
           "helm-smoke",
           "connectivity",
+          "connectivity-clusterip",
           "lifecycle",
+          "lifecycle-clusterip",
           "cluster-topology",
+          "cluster-topology-clusterip",
           "cluster-topology-sequential",
           "scylladb-manager",
           "scylladb-monitoring",
@@ -83,7 +86,7 @@ jobs:
     with:
       image-ref: ${{ needs.image.outputs.image-ref }}
       olm-catalog-image-ref: ${{ needs.olm.outputs.catalog-ref }}
-      jobs: '["gke-parallel-clusterip", "gke-serial"]'
+      jobs: '["gke-serial"]'
     secrets:
       ci-provisioners-kubeconfig: ${{ secrets.CI_PROVISIONERS_KUBECONFIG }}
 

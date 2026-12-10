@@ -78,6 +78,8 @@ type TestContextType struct {
 	// PrivateRegistry is the private image registry the operator and its workloads were installed from. It's nil
 	// unless its credentials are configured.
 	PrivateRegistry *PrivateRegistry
+	// ScyllaOperatorNamespace is the namespace ScyllaDB Operator is installed into, in every cluster.
+	ScyllaOperatorNamespace string
 }
 
 // PrivateRegistry is a private image registry that requires credentials.

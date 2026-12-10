@@ -45,7 +45,16 @@ var _ = g.Describe("ScyllaCluster coredumps", framework.SuiteSerial, func() {
 		role := coredumpsfixture.SetupSystemdCoredumpRole.ReadOrFail()
 		roleBinding := coredumpsfixture.SetupSystemdCoredumpRoleBinding.ReadOrFail()
 		ds := coredumpsfixture.SetupSystemdCoredumpDaemonSet.ReadOrFail()
-		coredumpSetupNamespace := cm.GetNamespace()
+
+		// The examples set up coredumps in the default namespace of the operator, which the tests replace with the
+		// namespace it was installed into.
+		coredumpSetupNamespace := framework.TestContext.ScyllaOperatorNamespace
+		for _, obj := range []metav1.Object{cm, sa, role, roleBinding, ds} {
+			obj.SetNamespace(coredumpSetupNamespace)
+		}
+		for i := range roleBinding.Subjects {
+			roleBinding.Subjects[i].Namespace = coredumpSetupNamespace
+		}
 
 		framework.By("Creating the coredump configuration ConfigMap")
 		cm, err := f.KubeAdminClient().CoreV1().ConfigMaps(coredumpSetupNamespace).Create(ctx, cm, metav1.CreateOptions{})

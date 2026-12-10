@@ -37,7 +37,6 @@ import (
 )
 
 const (
-	operatorNamespace      = "scylla-operator"
 	operatorDeploymentName = "scylla-operator"
 
 	cryptoKeyTypeFlag    = "crypto-key-type"

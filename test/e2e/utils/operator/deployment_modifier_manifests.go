@@ -33,7 +33,7 @@ var _ OperatorDeploymentModifier = &manifestsOperatorDeploymentModifier{}
 func newManifestsOperatorDeploymentModifier(ctx context.Context, f *framework.Framework) *manifestsOperatorDeploymentModifier {
 	g.GinkgoHelper()
 
-	addRestoringCleaner(ctx, f, deploymentResourceInfo, namespace, deploymentName)
+	addRestoringCleaner(ctx, f, deploymentResourceInfo, framework.TestContext.ScyllaOperatorNamespace, deploymentName)
 
 	return &manifestsOperatorDeploymentModifier{f: f}
 }
@@ -53,7 +53,7 @@ func (m *manifestsOperatorDeploymentModifier) UnsetFlags(ctx context.Context, na
 func (m *manifestsOperatorDeploymentModifier) updateFlags(ctx context.Context, set map[string]string, unset []string) {
 	g.GinkgoHelper()
 
-	deploy, err := m.f.KubeAdminClient().AppsV1().Deployments(namespace).Get(ctx, deploymentName, metav1.GetOptions{})
+	deploy, err := m.f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Get(ctx, deploymentName, metav1.GetOptions{})
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	containerIdx, err := getOperatorContainerIndex(deploy)
@@ -72,7 +72,7 @@ func (m *manifestsOperatorDeploymentModifier) updateFlags(ctx context.Context, s
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	framework.By("Patching the env of the operator Deployment")
-	_, err = m.f.KubeAdminClient().AppsV1().Deployments(namespace).Patch(ctx, deploymentName, types.JSONPatchType, patchBytes, metav1.PatchOptions{})
+	_, err = m.f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Patch(ctx, deploymentName, types.JSONPatchType, patchBytes, metav1.PatchOptions{})
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	waitForOperatorFlagEnvVars(ctx, m.f, set, unset)

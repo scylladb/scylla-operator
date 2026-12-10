@@ -29,7 +29,7 @@ func verifyNodeConfig(ctx context.Context, kubeClient kubernetes.Interface, nc *
 
 	o.Expect(nc.Status.ObservedGeneration).NotTo(o.BeNil())
 
-	daemonSets, err := utils.GetDaemonSetsForNodeConfig(ctx, kubeClient.AppsV1(), nc)
+	daemonSets, err := utils.GetDaemonSetsForNodeConfig(ctx, kubeClient.AppsV1().DaemonSets(framework.TestContext.NodeTuningNamespace), nc)
 	o.Expect(err).NotTo(o.HaveOccurred())
 	o.Expect(daemonSets).To(o.HaveLen(1))
 

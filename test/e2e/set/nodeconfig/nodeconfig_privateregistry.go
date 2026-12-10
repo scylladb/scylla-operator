@@ -32,7 +32,7 @@ var _ = g.Describe("NodeConfig with a private registry", framework.SuiteKindPriv
 
 	g.It("should pull node tuning images using the ScyllaOperatorConfig's node tuning image pull secrets", func(ctx g.SpecContext) {
 		framework.By("Creating a pull Secret in the node tuning namespace")
-		secret, err := utils.CreatePrivateRegistryPullSecret(ctx, f.KubeAdminClient().CoreV1().Secrets(naming.DefaultScyllaOperatorNodeTuningNamespace))
+		secret, err := utils.CreatePrivateRegistryPullSecret(ctx, f.KubeAdminClient().CoreV1().Secrets(framework.TestContext.NodeTuningNamespace))
 		o.Expect(err).NotTo(o.HaveOccurred())
 		g.DeferCleanup(func(ctx context.Context) {
 			err := f.KubeAdminClient().CoreV1().Secrets(secret.Namespace).Delete(ctx, secret.Name, metav1.DeleteOptions{})
@@ -106,7 +106,7 @@ var _ = g.Describe("NodeConfig with a private registry", framework.SuiteKindPriv
 		defer pullFailureCtxCancel()
 		_, err = utils.WaitForPodImagePullFailure(
 			pullFailureCtx,
-			f.KubeAdminClient().CoreV1().Pods(naming.DefaultScyllaOperatorNodeTuningNamespace),
+			f.KubeAdminClient().CoreV1().Pods(framework.TestContext.NodeTuningNamespace),
 			nodeSetupPodSelector,
 			"authorization failed",
 		)
@@ -143,7 +143,7 @@ var _ = g.Describe("NodeConfig with a private registry", framework.SuiteKindPriv
 		// The Pod that failed to pull has to be replaced first, or waiting for the pull fails on it right away.
 		framework.By("Waiting for the node setup Pod to be replaced with one that has the image pull secrets")
 		o.Eventually(func(eo o.Gomega) {
-			pods, err := f.KubeAdminClient().CoreV1().Pods(naming.DefaultScyllaOperatorNodeTuningNamespace).List(ctx, metav1.ListOptions{
+			pods, err := f.KubeAdminClient().CoreV1().Pods(framework.TestContext.NodeTuningNamespace).List(ctx, metav1.ListOptions{
 				LabelSelector: nodeSetupPodSelector.String(),
 			})
 			eo.Expect(err).NotTo(o.HaveOccurred())
@@ -242,7 +242,7 @@ var _ = g.Describe("NodeConfig with a private registry", framework.SuiteKindPriv
 			pullCtx, pullCtxCancel := context.WithTimeout(ctx, nodeConfigRolloutTimeout)
 			pods, err := utils.WaitForPodsToPullImages(
 				pullCtx,
-				f.KubeAdminClient().CoreV1().Pods(naming.DefaultScyllaOperatorNodeTuningNamespace),
+				f.KubeAdminClient().CoreV1().Pods(framework.TestContext.NodeTuningNamespace),
 				tc.selector,
 				1,
 			)

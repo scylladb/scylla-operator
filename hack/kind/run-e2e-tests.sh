@@ -113,6 +113,17 @@ esac
 source "${repo_root}/hack/kind/lib.sh"
 source "${repo_root}/hack/lib/kube.sh"
 source "${repo_root}/hack/.ci/lib/e2e.sh"
+
+# The setup ran node tuning in a generated namespace, which the suites have to know.
+if [[ -z "${SO_NODE_TUNING_NAMESPACE:-}" ]]; then
+  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace )"
+  if [[ -z "${SO_NODE_TUNING_NAMESPACE}" ]]; then
+    echo "ScyllaDB Operator isn't installed in kind cluster ${CLUSTER_NAME}" > /dev/stderr
+    exit 1
+  fi
+  export SO_NODE_TUNING_NAMESPACE
+fi
+
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 
 # In the multi-datacenter suite every worker entry points at this very cluster through the internal kubeconfig, which

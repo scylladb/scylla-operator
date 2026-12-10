@@ -31,6 +31,44 @@ The Operator connects to Manager through the `scylla-manager` Service in this na
 ::::::::{tabs}
 :::::::{tab} GitOps (manifests)
 
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+ScyllaDB Manager's internal ScyllaCluster is guarded by a NetworkPolicy that admits connections from the `scylla-manager` and `scylla-operator` namespaces only.
+Run these commands instead of applying `deploy/manager.yaml` directly, so that the NetworkPolicy admits ScyllaDB Operator from its namespace.
+If other sections of this step also change `manager.yaml`, make all the changes in one copy of the file and apply it once.
+
+Download the manifest:
+
+```{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/manager.yaml
+```
+
+In `manager.yaml`, replace `scylla-operator` with the namespace of ScyllaDB Operator in the NetworkPolicy `scylla-manager-and-scylla-operator-to-scylla-pod`.
+In the example below, `my-scylla-operator` is the namespace of ScyllaDB Operator, and the highlighted line is the one you change:
+
+```{code-block} yaml
+:emphasize-lines: 10
+# NetworkPolicy scylla-manager-and-scylla-operator-to-scylla-pod
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: scylla-manager
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "my-scylla-operator"
+```
+
+Apply the edited manifest:
+
+```shell
+kubectl -n=scylla-manager apply --server-side -f=manager.yaml
+```
+
+::::
+
 :::{include} /_snippets/private-registry/scylla-manager-gitops.md
 :relative-docs: ../
 :::
@@ -45,6 +83,26 @@ kubectl -n=scylla-manager apply --server-side -f=https://raw.githubusercontent.c
 :::::::
 
 :::::::{tab} Helm
+
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+ScyllaDB Manager's internal ScyllaCluster is guarded by a NetworkPolicy that admits connections from the `scylla-manager` and `scylla-operator` namespaces only.
+Set the chart's `scyllaOperatorNamespace` value to the namespace of ScyllaDB Operator, so that the NetworkPolicy admits it.
+
+Put the value in a values file, so that you can pass it to `helm upgrade` too:
+
+```shell
+cat > my-manager-values.yaml <<EOF
+scyllaOperatorNamespace: "my-scylla-operator"
+EOF
+```
+
+Replace `my-scylla-operator` with the namespace of ScyllaDB Operator, and add `--values my-manager-values.yaml` to the `helm install` command below.
+If other sections of this step also create a values file, put all the values in one file and install the chart with it once.
+
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Manager.
+
+::::
 
 ::::::{collapse} Using private image registry: ScyllaDB Manager
 

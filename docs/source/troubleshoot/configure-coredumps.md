@@ -28,6 +28,14 @@ The manifests below handle all four setup steps via a single container on each S
 
 Oracle Linux nodes on OKE and RHCOS nodes on OpenShift ship `systemd-coredump` with systemd. GKE Ubuntu nodes do not, so the container installs it with `apt-get`. The container sets `kernel.core_pattern` from the `/usr/lib/sysctl.d/50-coredump.conf` file shipped with the node's `systemd-coredump`, because the arguments it expects differ between systemd versions.
 
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+The manifests below set up core dump collection in the `scylla-operator` namespace.
+Download each of them, replace `namespace: scylla-operator` in it with the namespace of ScyllaDB Operator, and apply the downloaded file instead of the URL.
+Use that namespace in the `kubectl rollout status` command too.
+
+::::
+
 ### 1. Create the ConfigMap
 
 :::{literalinclude} ../../../examples/common/coredumps/coredump-conf.configmap.yaml

@@ -8,14 +8,12 @@ The manifests in this guide use a rolling tag for the ScyllaDB Operator image.
 For production deployments, replace the image reference in all manifests with a pinned version tag or SHA digest.
 :::
 
-:::{note}
-ScyllaDB Operator must run in the `scylla-operator` namespace.
-:::
-
 :::{tip}
-Some steps have collapsed sections that customize the installation: **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections you need in each step before you run the step's commands.
 Each section says whether its commands replace the step's commands or come after them, and the changes of several sections in one step add up.
+Choose the namespace of ScyllaDB Operator when you install it: moving an existing installation to another namespace isn't supported.
+A cluster can run only one ScyllaDB Operator, whatever its namespace.
 :::
 
 ## Prerequisites
@@ -72,6 +70,68 @@ kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monito
 :::
 
 ## Install ScyllaDB Operator
+
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+Run these commands instead of applying `deploy/operator.yaml` directly.
+If other sections of this step also change `operator.yaml`, make all the changes in one copy of the file and apply it once.
+
+Download the manifest:
+
+:::{code-block} console
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
+:::
+
+In `operator.yaml`, replace `scylla-operator` with your namespace in these places:
+
+- the name of the Namespace
+- every `namespace: "scylla-operator"` field
+- the DNS name of the webhook Certificate
+- the `cert-manager.io/inject-ca-from` annotation of both webhook configurations
+
+Keep the other occurrences of `scylla-operator`, such as object names and labels.
+In the example below, `my-scylla-operator` is your namespace, and the highlighted lines are the ones you change:
+
+:::{code-block} yaml
+:emphasize-lines: 3,7,10,15,20,26
+# Namespace scylla-operator
+metadata:
+  name: my-scylla-operator
+---
+# Certificate scylla-operator-serving-cert
+metadata:
+  namespace: "my-scylla-operator"
+spec:
+  dnsNames:
+  - scylla-operator-webhook.my-scylla-operator.svc
+---
+# MutatingWebhookConfiguration and ValidatingWebhookConfiguration scylla-operator
+metadata:
+  annotations:
+    cert-manager.io/inject-ca-from: my-scylla-operator/scylla-operator-serving-cert
+webhooks:
+- clientConfig:
+    service:
+      name: scylla-operator-webhook
+      namespace: "my-scylla-operator"
+---
+# ClusterRoleBinding scylla-operator
+subjects:
+- kind: ServiceAccount
+  name: scylla-operator
+  namespace: "my-scylla-operator"
+:::
+
+Apply the edited manifest:
+
+:::{code-block} console
+kubectl -n=my-scylla-operator apply --server-side -f=operator.yaml
+:::
+
+In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+::::
 
 ::::{collapse} Using a custom node tuning namespace: ScyllaDB Operator
 

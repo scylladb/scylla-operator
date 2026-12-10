@@ -11,14 +11,12 @@ For multi-datacenter ScyllaDB clusters, use the [GitOps installation path](insta
 Helm does not support managing CustomResourceDefinition resources ([helm#5871](https://github.com/helm/helm/issues/5871), [helm#7735](https://github.com/helm/helm/issues/7735)). Helm only creates CRDs on the first install and **never updates them**. You must update CRDs manually with every Operator upgrade. For this reason, the [Install with GitOps](install-with-gitops.md) path provides a more consistent experience.
 :::
 
-:::{note}
-ScyllaDB Operator must run in the `scylla-operator` namespace.
-:::
-
 :::{tip}
-Some steps have collapsed sections that customize the installation: **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections you need in each step before you run the step's commands.
 Each section says whether its commands replace the step's commands or come after them, and the changes of several sections in one step add up.
+Choose the namespace of ScyllaDB Operator when you install it: moving an existing installation to another namespace isn't supported.
+A cluster can run only one ScyllaDB Operator, whatever its namespace.
 :::
 
 ## Prerequisites
@@ -92,6 +90,22 @@ kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monito
 ```
 
 ## Install ScyllaDB Operator
+
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+The chart installs ScyllaDB Operator into the namespace of the release.
+Pass your namespace to `--namespace` instead of `scylla-operator` in the `helm install` commands below.
+In the example below, `my-scylla-operator` is your namespace:
+
+```shell
+helm install scylla-operator scylla/scylla-operator \
+  --create-namespace \
+  --namespace my-scylla-operator
+```
+
+In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+::::
 
 ::::{collapse} Using a custom node tuning namespace: ScyllaDB Operator
 

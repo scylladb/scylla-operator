@@ -11,7 +11,7 @@ If any additional steps are required for a specific version upgrade, they will b
 :::
 
 :::{tip}
-Some steps have collapsed sections for customized installations: **Using private image registry** for installations with images from a private registry, and **Using a custom node tuning namespace** for installations that run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections for customized installations: **Using custom ScyllaDB Operator namespace** for installations that run ScyllaDB Operator in a namespace other than `scylla-operator`, **Using private image registry** for installations with images from a private registry, and **Using a custom node tuning namespace** for installations that run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections that apply to your installation in each step before you run the step's commands.
 To upgrade with images from a private registry, first switch this documentation to the version you upgrade to, so that the commands copy and set the images of that version.
 :::
@@ -31,6 +31,12 @@ Please refer to the [ScyllaDB Manager installation instructions](./../deploy-scy
 Note that ScyllaDB Operator's dependencies also need to be updated to the versions compatible with the target ScyllaDB Operator version.
 
 Please refer to the [GitOps installation instructions](./../install-operator/install-with-gitops.md) for details.
+
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+Re-apply the manifests of the target version with the same changes as when you installed them, as described in the **Using custom ScyllaDB Operator namespace** sections of the [GitOps installation instructions](../install-operator/install-with-gitops.md) and the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
+
+::::
 
 ::::{collapse} Using private image registry: copy the images and keep your changes
 
@@ -74,6 +80,14 @@ The namespaces and Secrets that those sections create already exist.
 ::::
 
 ### Upgrade ScyllaDB Manager
+
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+If you pass values files or `--set` to the command below, set `scyllaOperatorNamespace` in them, as in the values file of the **Using custom ScyllaDB Operator namespace** section of the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
+Helm then uses only the values you pass, so without it, the NetworkPolicy of ScyllaDB Manager stops admitting ScyllaDB Operator.
+Only when you pass no values at all does `helm upgrade` reuse the values of the installed release, including `scyllaOperatorNamespace`.
+
+::::
 
 ::::{collapse} Using private image registry: ScyllaDB Manager
 
@@ -134,6 +148,12 @@ Replace `<release_name>` and `<release_namespace>` with the name and namespace o
 
 ## Upgrade on OpenShift
 
+::::{collapse} Using custom ScyllaDB Operator namespace
+
+In the commands of this step, use your namespace instead of `scylla-operator`.
+
+::::
+
 :::{include} /_snippets/private-registry/openshift-mirror.md
 :relative-docs: ../
 :::
@@ -158,6 +178,32 @@ With the **Manual** update approval strategy, review and approve the `InstallPla
 The below instructions are **supplementary** to the standard upgrade procedure and don't fully replace it.
 Make sure to familiarize yourself with both the standard upgrade procedure and the additional steps for the specific version you are upgrading to, if applicable, and follow them accordingly.
 :::
+
+### 1.23 to 1.24
+
+#### Check the namespace of your Helm release
+
+Starting with 1.24, the `scylla-operator` chart installs ScyllaDB Operator into the namespace of the release instead of always into `scylla-operator`.
+If Helm recorded your release in another namespace, for example because you installed it without `--namespace`, upgrading the release moves ScyllaDB Operator into that namespace unless you tell the chart to keep it in `scylla-operator`.
+
+Check where Helm recorded your release:
+
+```shell
+kubectl -n=scylla-operator get deployment/scylla-operator -o=jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}{"\n"}'
+```
+
+- `scylla-operator`: your release isn't affected.
+- Any other namespace: in step 2 of [Upgrade ScyllaDB Operator](#upgrade-scylladb-operator), run this command instead, so that ScyllaDB Operator stays in `scylla-operator`. Replace `<release_namespace>` with the namespace the command above printed:
+  ```shell
+  helm upgrade --version <version> --namespace <release_namespace> <release_name> scylla/scylla-operator \
+    --reset-then-reuse-values --set namespaceOverride=scylla-operator
+  ```
+- A `NotFound` error: ScyllaDB Operator doesn't run in `scylla-operator`, so it wasn't installed with an earlier chart, which always installs it there. You're not affected.
+- An empty line: ScyllaDB Operator wasn't installed with the Helm CLI, for example it was installed with the GitOps manifests or through OLM. You're not affected.
+
+`--reset-then-reuse-values` needs Helm 3.14 or later. It keeps the values of your release and takes the new chart's defaults for the values your release doesn't set.
+Helm stores `namespaceOverride` with your release, so later upgrades that pass no values keep ScyllaDB Operator in `scylla-operator`.
+If you pass values files or `--set` to later upgrades, set `namespaceOverride` to `scylla-operator` in them too.
 
 ### 1.22 to 1.23
 

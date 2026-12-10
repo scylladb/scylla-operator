@@ -70,6 +70,26 @@ kubectl wait -n=cert-manager --for='condition=ready' pod -l app=cainjector --tim
 kubectl wait -n=cert-manager --for='condition=ready' pod -l app=webhook --timeout=60s
 ```
 
+## Install Prometheus Operator (optional)
+
+Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
+Install it before ScyllaDB Operator: ScyllaDB Operator enables monitoring only if the Prometheus Operator CRDs exist when it starts.
+If you do not need monitoring, skip this step.
+
+:::{include} /_snippets/private-registry/prometheus-operator.md
+:relative-docs: ../
+:::
+
+:::{code-block} shell
+:substitutions:
+kubectl apply -n=prometheus-operator --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/third-party/prometheus-operator.yaml
+:::
+
+```shell
+kubectl -n=prometheus-operator rollout status --timeout=10m deployment.apps/prometheus-operator
+kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monitoring.coreos.com crd/servicemonitors.monitoring.coreos.com
+```
+
 ## Install ScyllaDB Operator
 
 ::::::{collapse} Using private image registry: ScyllaDB Operator
@@ -177,24 +197,6 @@ kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/webhook-
 :::{include} /_snippets/private-registry/scyllaoperatorconfig.md
 :relative-docs: ../
 :::
-
-## Install Prometheus Operator (optional)
-
-Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
-If you do not need monitoring, skip this step.
-
-:::{include} /_snippets/private-registry/prometheus-operator.md
-:relative-docs: ../
-:::
-
-:::{code-block} shell
-:substitutions:
-kubectl apply -n=prometheus-operator --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/third-party/prometheus-operator.yaml
-:::
-
-```shell
-kubectl -n=prometheus-operator rollout status --timeout=10m deployment.apps/prometheus-operator
-```
 
 ## Next steps
 

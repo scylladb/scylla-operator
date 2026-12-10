@@ -51,6 +51,25 @@ for deploy in cert-manager{,-cainjector,-webhook}; do
 done
 :::
 
+## Install Prometheus Operator (optional)
+
+Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
+Install it before ScyllaDB Operator: ScyllaDB Operator enables monitoring only if the Prometheus Operator CRDs exist when it starts.
+If you do not need monitoring, skip this step.
+
+:::{include} /_snippets/private-registry/prometheus-operator.md
+:relative-docs: ../
+:::
+
+:::{code-block} console
+:substitutions:
+kubectl apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/third-party/prometheus-operator.yaml
+:::
+
+:::{code-block} console
+kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monitoring.coreos.com crd/servicemonitors.monitoring.coreos.com
+:::
+
 ## Install ScyllaDB Operator
 
 :::{include} /_snippets/private-registry/scylla-operator-gitops.md
@@ -95,24 +114,6 @@ kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/{scylla-
 
 :::{include} /_snippets/private-registry/scyllaoperatorconfig.md
 :relative-docs: ../
-:::
-
-## Install Prometheus Operator (optional)
-
-Prometheus Operator is required only if you plan to use ScyllaDB monitoring (`ScyllaDBMonitoring` CRD).
-If you do not need monitoring, skip this step.
-
-:::{include} /_snippets/private-registry/prometheus-operator.md
-:relative-docs: ../
-:::
-
-:::{code-block} console
-:substitutions:
-kubectl apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/third-party/prometheus-operator.yaml
-:::
-
-:::{code-block} console
-kubectl wait --for='condition=established' --timeout=60s crd/prometheuses.monitoring.coreos.com crd/servicemonitors.monitoring.coreos.com
 :::
 
 ## Next steps

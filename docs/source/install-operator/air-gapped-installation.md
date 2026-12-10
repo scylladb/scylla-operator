@@ -41,7 +41,7 @@ To set up credentials on the nodes, see your platform's documentation:
 
 1. Install ScyllaDB Operator with [GitOps](install-with-gitops.md) or [Helm](install-with-helm.md).
    The first **Using private image registry** section copies the images to your registry.
-   The others install cert-manager, ScyllaDB Operator and Prometheus Operator from it, and point the images that ScyllaDB Operator deploys at it.
+   The others install cert-manager, Prometheus Operator and ScyllaDB Operator from it, and point the images that ScyllaDB Operator deploys at it.
 2. [Configure nodes](../deploy-scylladb/before-you-deploy/configure-nodes.md): install the Local CSI driver from your registry.
 3. Deploy a ScyllaDB cluster, as in [Deploy your first cluster](../deploy-scylladb/deploy-your-first-cluster.md) or a [reference deployment](../deploy-scylladb/reference-deployments/index.md).
 4. [Install ScyllaDB Manager](../deploy-scylladb/install-scylladb-manager.md).

@@ -124,6 +124,13 @@ export REENTRANT
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-standard}"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
+# Rerunning the setup on a cluster that already runs the operator updates it in its namespace, instead of installing
+# another one into a newly generated namespace.
+if [[ -z "${SO_SCYLLA_OPERATOR_NAMESPACE:-}" ]]; then
+  SO_SCYLLA_OPERATOR_NAMESPACE="$( find-scylla-operator-namespace )"
+  export SO_SCYLLA_OPERATOR_NAMESPACE
+fi
+
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 
 # Build the operator image, or copy the one SO_IMAGE names, and push it to the local registry.

@@ -35,26 +35,27 @@ Please refer to the [GitOps installation instructions](./../install-operator/ins
 
 ### Upgrade ScyllaDB Manager
 
-Replace `<release_name>` with the name of your Helm release for ScyllaDB Manager and replace `<version>` with the version number you want to install:
+Replace `<release_name>` and `<release_namespace>` with the name and namespace of your Helm release for ScyllaDB Manager and replace `<version>` with the version number you want to install:
 
 ```
-helm upgrade --version <version> <release_name> scylla/scylla-manager
+helm upgrade --version <version> --namespace <release_namespace> <release_name> scylla/scylla-manager
 ```
 
 ### Upgrade ScyllaDB Operator 
 
-Replace `<release_name>` with the name of your Helm release for ScyllaDB Operator and replace `<version>` with the version number you want to install:
+Replace `<release_name>` and `<release_namespace>` with the name and namespace of your Helm release for ScyllaDB Operator and replace `<version>` with the version number you want to install:
 
-1. Update CRD resources. We recommend using `--server-side` flag for `kubectl apply`, if your version supports it.
+1. Update CRD resources:
    ```
    tmpdir=$( mktemp -d ) \
-     && helm pull scylla-operator/scylla-operator --version <version> --untar --untardir "${tmpdir}" \
-     && find "${tmpdir}"/scylla-operator/crds/ -name '*.yaml' -printf '-f=%p ' \
-     | xargs kubectl apply
+     && helm pull scylla/scylla-operator --version <version> --untar --untardir "${tmpdir}" \
+     && kubectl apply --server-side --force-conflicts -f="${tmpdir}"/scylla-operator/crds/
    ```
+   The CRDs are too large for a client-side `kubectl apply`.
+   `--force-conflicts` lets `kubectl` take over the fields that Helm set when it installed the CRDs.
 2. Update ScyllaDB Operator.
    ```
-   helm upgrade --version <version> <release_name> scylla/scylla-operator
+   helm upgrade --version <version> --namespace <release_namespace> <release_name> scylla/scylla-operator
    ```
 
 ## Upgrade steps for specific versions

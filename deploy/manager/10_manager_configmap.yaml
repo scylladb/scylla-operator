@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: scylla-manager-config
-  namespace: scylla-manager
+  namespace: "scylla-manager"
 data:
   scylla-manager.yaml: |-
     http: :5080

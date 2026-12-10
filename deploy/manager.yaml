@@ -8,7 +8,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: scylla-manager-config
-  namespace: scylla-manager
+  namespace: "scylla-manager"
 data:
   scylla-manager.yaml: |-
     http: :5080
@@ -22,7 +22,7 @@ data:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  namespace: scylla-manager
+  namespace: "scylla-manager"
   name: scylla-manager-and-scylla-operator-to-scylla-pod
 spec:
   policyTypes:
@@ -35,7 +35,7 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: scylla-manager
+          kubernetes.io/metadata.name: "scylla-manager"
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: "scylla-operator"
@@ -48,7 +48,7 @@ metadata:
     app.kubernetes.io/name: scylla-manager
     app.kubernetes.io/instance: scylla-manager
   name: scylla-manager
-  namespace: scylla-manager
+  namespace: "scylla-manager"
 spec:
   ports:
   - name: api
@@ -68,7 +68,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: scylla-manager
-  namespace: scylla-manager
+  namespace: "scylla-manager"
   labels:
     app.kubernetes.io/name: scylla-manager
     app.kubernetes.io/instance: scylla-manager
@@ -78,7 +78,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: scylla-manager
-  namespace: scylla-manager
+  namespace: "scylla-manager"
   labels:
     app.kubernetes.io/name: scylla-manager
     app.kubernetes.io/instance: scylla-manager

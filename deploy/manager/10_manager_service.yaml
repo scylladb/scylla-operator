@@ -5,7 +5,7 @@ metadata:
     app.kubernetes.io/name: scylla-manager
     app.kubernetes.io/instance: scylla-manager
   name: scylla-manager
-  namespace: scylla-manager
+  namespace: "scylla-manager"
 spec:
   ports:
   - name: api

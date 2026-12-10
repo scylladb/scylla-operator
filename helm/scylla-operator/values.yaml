@@ -23,6 +23,9 @@ logLevel: 2
 # Namespace that node tuning runs in. The operator creates it if it doesn't exist.
 # Empty leaves the operator's default, scylla-operator-node-tuning.
 nodeTuningNamespace: ""
+# Namespace of the ScyllaDB Manager instance the operator registers ScyllaDB clusters with, which is the namespace the
+# scylla-manager chart is installed into. Empty leaves the operator's default, scylla-manager.
+scyllaDBManagerNamespace: ""
 # Additional arguments to pass to Scylla Operator container.
 additionalArgs: [ ]
 # Resources allocated to Scylla Operator pods

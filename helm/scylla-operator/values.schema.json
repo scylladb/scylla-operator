@@ -72,6 +72,12 @@
                 }
             }
         },
+        "scyllaDBManagerNamespace": {
+            "description": "scyllaDBManagerNamespace is the namespace of the ScyllaDB Manager instance the operator registers ScyllaDB clusters with, which is the namespace the scylla-manager chart is installed into. Empty leaves the operator's default, scylla-manager.",
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$"
+        },
         "serviceAccount": {
             "type": "object",
             "properties": {

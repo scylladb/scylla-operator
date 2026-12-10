@@ -7,6 +7,10 @@ For accessing the Grafana service from outside the Kubernetes cluster we documen
 Use whatever method fits your use case best.
 :::
 
+The commands and the `Ingress` manifest in this guide use the `scylla` namespace, where the `ScyllaDBMonitoring` runs.
+If it runs in another namespace, replace `scylla` with it in the commands.
+Download the `Ingress` manifest too, replace `scylla` in its `metadata.namespace`, and apply your copy instead of the URL.
+
 ## Prerequisites
 
 This assumes that you have already deployed a `ScyllaDBMonitoring` in your cluster. If you haven't done so, please follow the [ScyllaDB Monitoring setup](setup.md) guide first.

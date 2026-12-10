@@ -7,6 +7,10 @@ The guide assumes you have read the [overview](index.md) of ScyllaDB monitoring 
 It doesn't cover every possible configuration option, but it will highlight the most important ones. For a complete reference of all configuration options, 
 see the [`ScyllaDBMonitoring` API reference](../../reference/api/groups/scylla.scylladb.com/scylladbmonitorings.rst).
 
+The commands and manifests in this guide use the `scylla` namespace, where the `ScyllaCluster` runs.
+If your `ScyllaCluster` runs in another namespace, replace `scylla` with it in the commands.
+Download the example manifests and replace it in them too: in the subject of the `ClusterRoleBinding`, and in the Prometheus URL of the Grafana datasource in the `ScyllaDBMonitoring`.
+
 ## Requirements
 
 Before you can set up your ScyllaDB monitoring, you need the following components installed in your Kubernetes cluster:

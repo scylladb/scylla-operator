@@ -8,13 +8,19 @@ import (
 
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
+	"github.com/scylladb/scylla-operator/pkg/controllermanager"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/test/envtest"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-const podSecurityEnforceLabel = "pod-security.kubernetes.io/enforce"
+const (
+	podSecurityEnforceLabel = "pod-security.kubernetes.io/enforce"
+
+	customNodeTuningNamespace = "custom-node-tuning"
+)
 
 var _ = g.Describe("Node tuning namespace controller", func() {
 	g.It("creates the node tuning namespace with the privileged Pod Security level when the operator starts", func(ctx g.SpecContext) {
@@ -24,8 +30,28 @@ var _ = g.Describe("Node tuning namespace controller", func() {
 		runControllerManager(ctx, env)
 
 		g.By("Expecting the node tuning Namespace to be created with the privileged Pod Security level")
-		ns := waitForNodeTuningNamespace(ctx, env)
+		ns := waitForNodeTuningNamespace(ctx, env, naming.DefaultScyllaOperatorNodeTuningNamespace)
 		o.Expect(ns.Labels).To(o.HaveKeyWithValue(podSecurityEnforceLabel, "privileged"))
+	})
+
+	g.It("creates only the configured node tuning namespace", func(ctx g.SpecContext) {
+		env := envtest.Setup(ctx)
+
+		g.By("Starting the controller manager with a custom node tuning namespace")
+		runControllerManager(ctx, env, func(options *controllermanager.Options) {
+			options.NodeTuningNamespace = customNodeTuningNamespace
+		})
+
+		g.By("Expecting the custom Namespace to be created with the privileged Pod Security level and without the label older operators prune by")
+		ns := waitForNodeTuningNamespace(ctx, env, customNodeTuningNamespace)
+		o.Expect(ns.Labels).To(o.HaveKeyWithValue(podSecurityEnforceLabel, "privileged"))
+		o.Expect(ns.Labels).NotTo(o.HaveKey(naming.NodeConfigNameLabel))
+
+		g.By("Expecting the default Namespace not to be created")
+		o.Consistently(func(eo o.Gomega) {
+			_, err := env.TypedKubeClient().CoreV1().Namespaces().Get(ctx, naming.DefaultScyllaOperatorNodeTuningNamespace, metav1.GetOptions{})
+			eo.Expect(apierrors.IsNotFound(err)).To(o.BeTrue(), "expected NotFound, got %v", err)
+		}).WithTimeout(5 * time.Second).WithContext(ctx).Should(o.Succeed())
 	})
 
 	g.It("keeps the labels of an existing node tuning namespace", func(ctx g.SpecContext) {
@@ -60,7 +86,7 @@ var _ = g.Describe("Node tuning namespace controller", func() {
 
 		g.By("Starting the controller manager")
 		runControllerManager(ctx, env)
-		ns := waitForNodeTuningNamespace(ctx, env)
+		ns := waitForNodeTuningNamespace(ctx, env, naming.DefaultScyllaOperatorNodeTuningNamespace)
 
 		g.By("Deleting the node tuning Namespace")
 		err := env.TypedKubeClient().CoreV1().Namespaces().Delete(ctx, ns.Name, metav1.DeleteOptions{})
@@ -77,13 +103,13 @@ var _ = g.Describe("Node tuning namespace controller", func() {
 	})
 })
 
-func waitForNodeTuningNamespace(ctx context.Context, e *envtest.Environment) *corev1.Namespace {
+func waitForNodeTuningNamespace(ctx context.Context, e *envtest.Environment, name string) *corev1.Namespace {
 	g.GinkgoHelper()
 
 	var ns *corev1.Namespace
 	o.Eventually(func(eo o.Gomega) {
 		var err error
-		ns, err = e.TypedKubeClient().CoreV1().Namespaces().Get(ctx, naming.DefaultScyllaOperatorNodeTuningNamespace, metav1.GetOptions{})
+		ns, err = e.TypedKubeClient().CoreV1().Namespaces().Get(ctx, name, metav1.GetOptions{})
 		eo.Expect(err).NotTo(o.HaveOccurred())
 	}).WithTimeout(30 * time.Second).WithContext(ctx).Should(o.Succeed())
 

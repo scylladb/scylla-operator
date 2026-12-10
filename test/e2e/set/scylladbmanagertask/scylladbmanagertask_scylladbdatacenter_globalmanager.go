@@ -135,7 +135,7 @@ var _ = g.Describe("ScyllaDBManagerTask and ScyllaDBDatacenter integration with 
 		o.Expect(*smcr.Status.ClusterID).NotTo(o.BeEmpty())
 		managerClusterID = *smcr.Status.ClusterID
 
-		managerClient, err = utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		managerClient, err = utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1(), framework.TestContext.ScyllaDBManagerNamespace)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		framework.By("Verifying that ScyllaDBManagerTask was registered with global ScyllaDB Manager")

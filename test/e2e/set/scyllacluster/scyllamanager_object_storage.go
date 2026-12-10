@@ -130,7 +130,7 @@ var _ = g.Describe("Scylla Manager integration", framework.SuiteParallel, framew
 		o.Expect(sourceSC.Status.Backups[0].Retention).NotTo(o.BeNil())
 		o.Expect(*sourceSC.Status.Backups[0].Retention).To(o.Equal(sourceSC.Spec.Backups[0].Retention))
 
-		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1(), framework.TestContext.ScyllaDBManagerNamespace)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		framework.By("Verifying that backup task properties were synchronized")
@@ -301,7 +301,7 @@ var _ = g.Describe("Scylla Manager integration", framework.SuiteParallel, framew
 		targetManagerClusterID := *targetSC.Status.ManagerID
 		o.Expect(targetManagerClusterID).NotTo(o.BeEmpty())
 
-		scyllaManagerPods, err := f.KubeAdminClient().CoreV1().Pods(naming.ScyllaManagerNamespace).List(ctx, metav1.ListOptions{
+		scyllaManagerPods, err := f.KubeAdminClient().CoreV1().Pods(framework.TestContext.ScyllaDBManagerNamespace).List(ctx, metav1.ListOptions{
 			LabelSelector: naming.ManagerSelector().String(),
 		})
 		o.Expect(err).NotTo(o.HaveOccurred())
@@ -513,7 +513,7 @@ var _ = g.Describe("Scylla Manager integration", framework.SuiteParallel, framew
 		o.Expect(sc.Status.Backups[0].Error).NotTo(o.BeNil())
 		o.Expect(sc.Status.Backups[0].Location).To(o.BeNil())
 
-		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1(), framework.TestContext.ScyllaDBManagerNamespace)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		framework.By("Verifying that tasks are not in manager state")

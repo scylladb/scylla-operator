@@ -206,7 +206,10 @@ kubectl apply -n scylla --server-side -f=https://raw.githubusercontent.com/{{rep
 
 #### Wait for Prometheus to roll out
 
+Prometheus Operator creates the StatefulSet of the `Prometheus` shortly after you apply it, so wait for it to exist first:
+
 ```console
+kubectl -n scylla wait --for=create --timeout=5m statefulset.apps/prometheus-prometheus
 kubectl -n scylla rollout status --timeout=5m statefulset.apps/prometheus-prometheus
 ```
 

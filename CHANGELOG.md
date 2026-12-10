@@ -40,6 +40,9 @@
 - Cleanup Jobs now use the image pull secrets of their `ScyllaDBDatacenter` (`spec.imagePullSecrets` of a
   `ScyllaCluster`). Existing cleanup Jobs are recreated with the pull secrets after the upgrade.
   [#3865](https://github.com/scylladb/scylla-operator/pull/3865)
+- Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is removed and its namespace is
+  kept. The operator registers clusters with ScyllaDB Manager only while the `scylla-manager` Service exists.
+  [#3881](https://github.com/scylladb/scylla-operator/pull/3881)
 
 ### Dependencies
 

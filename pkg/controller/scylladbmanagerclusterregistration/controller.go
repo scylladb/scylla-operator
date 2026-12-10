@@ -57,7 +57,7 @@ type Controller struct {
 	scyllaDBManagerClusterRegistrationLister scyllav1alpha1listers.ScyllaDBManagerClusterRegistrationLister
 	scyllaDBDatacenterLister                 scyllav1alpha1listers.ScyllaDBDatacenterLister
 	secretLister                             corev1listers.SecretLister
-	namespaceLister                          corev1listers.NamespaceLister
+	serviceLister                            corev1listers.ServiceLister
 
 	cachesToSync []cache.InformerSynced
 
@@ -73,7 +73,7 @@ func NewController(
 	scyllaDBManagerClusterRegistrationInformer scyllav1alpha1informers.ScyllaDBManagerClusterRegistrationInformer,
 	scyllaDBDatacenterInformer scyllav1alpha1informers.ScyllaDBDatacenterInformer,
 	secretInformer corev1informers.SecretInformer,
-	namespaceInformer corev1informers.NamespaceInformer,
+	serviceInformer corev1informers.ServiceInformer,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -86,13 +86,13 @@ func NewController(
 		scyllaDBManagerClusterRegistrationLister: scyllaDBManagerClusterRegistrationInformer.Lister(),
 		scyllaDBDatacenterLister:                 scyllaDBDatacenterInformer.Lister(),
 		secretLister:                             secretInformer.Lister(),
-		namespaceLister:                          namespaceInformer.Lister(),
+		serviceLister:                            serviceInformer.Lister(),
 
 		cachesToSync: []cache.InformerSynced{
 			scyllaDBManagerClusterRegistrationInformer.Informer().HasSynced,
 			scyllaDBDatacenterInformer.Informer().HasSynced,
 			secretInformer.Informer().HasSynced,
-			namespaceInformer.Informer().HasSynced,
+			serviceInformer.Informer().HasSynced,
 		},
 
 		eventRecorder: eventBroadcaster.NewRecorder(scheme.Scheme, corev1.EventSource{Component: "scylladbmanagerclusterregistration-controller"}),
@@ -136,10 +136,10 @@ func NewController(
 		DeleteFunc: smcrc.deleteSecret,
 	})
 
-	namespaceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-		AddFunc:    smcrc.addNamespace,
-		UpdateFunc: smcrc.updateNamespace,
-		DeleteFunc: smcrc.deleteNamespace,
+	serviceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    smcrc.addService,
+		UpdateFunc: smcrc.updateService,
+		DeleteFunc: smcrc.deleteService,
 	})
 
 	scyllaDBManagerClusterRegistrationInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -291,26 +291,26 @@ func (smcrc *Controller) deleteSecret(obj interface{}) {
 	)
 }
 
-func (smcrc *Controller) addNamespace(obj interface{}) {
+func (smcrc *Controller) addService(obj interface{}) {
 	smcrc.handlers.HandleAdd(
-		obj.(*corev1.Namespace),
-		smcrc.enqueueThroughGlobalScyllaDBManagerNamespace,
+		obj.(*corev1.Service),
+		smcrc.enqueueThroughGlobalScyllaDBManagerService,
 	)
 }
 
-func (smcrc *Controller) updateNamespace(old, cur interface{}) {
+func (smcrc *Controller) updateService(old, cur interface{}) {
 	smcrc.handlers.HandleUpdate(
-		old.(*corev1.Namespace),
-		cur.(*corev1.Namespace),
-		smcrc.enqueueThroughGlobalScyllaDBManagerNamespace,
-		smcrc.deleteNamespace,
+		old.(*corev1.Service),
+		cur.(*corev1.Service),
+		smcrc.enqueueThroughGlobalScyllaDBManagerService,
+		smcrc.deleteService,
 	)
 }
 
-func (smcrc *Controller) deleteNamespace(obj interface{}) {
+func (smcrc *Controller) deleteService(obj interface{}) {
 	smcrc.handlers.HandleDelete(
 		obj,
-		smcrc.enqueueThroughGlobalScyllaDBManagerNamespace,
+		smcrc.enqueueThroughGlobalScyllaDBManagerService,
 	)
 }
 
@@ -356,10 +356,10 @@ func (smcrc *Controller) enqueueThroughOwner(depth int, obj kubeinterfaces.Objec
 	}
 }
 
-func (smcrc *Controller) enqueueThroughGlobalScyllaDBManagerNamespace(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {
-	ns := obj.(*corev1.Namespace)
+func (smcrc *Controller) enqueueThroughGlobalScyllaDBManagerService(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {
+	svc := obj.(*corev1.Service)
 
-	if ns.Name != naming.ScyllaManagerNamespace {
+	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc) {
 		return
 	}
 
@@ -369,7 +369,7 @@ func (smcrc *Controller) enqueueThroughGlobalScyllaDBManagerNamespace(depth int,
 		return
 	}
 
-	klog.V(4).InfoS("Enqueuing ScyllaDBManagerClusterRegistrations for global ScyllaDB Manager Namespace")
+	klog.V(4).InfoS("Enqueuing ScyllaDBManagerClusterRegistrations for global ScyllaDB Manager Service")
 	for _, smcr := range smcrs {
 		smcrc.handlers.Enqueue(depth+1, smcr, op)
 	}

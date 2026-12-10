@@ -460,7 +460,7 @@ func (ncc *Controller) getClusterRoleBindings() (map[string]*rbacv1.ClusterRoleB
 }
 
 func (ncc *Controller) getRoles() (map[string]*rbacv1.Role, error) {
-	roles, err := ncc.roleLister.List(labels.SelectorFromSet(map[string]string{
+	roles, err := ncc.roleLister.Roles(naming.ScyllaOperatorNodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {
@@ -476,7 +476,7 @@ func (ncc *Controller) getRoles() (map[string]*rbacv1.Role, error) {
 }
 
 func (ncc *Controller) getRoleBindings() (map[string]*rbacv1.RoleBinding, error) {
-	roleBindings, err := ncc.roleBindingLister.List(labels.SelectorFromSet(map[string]string{
+	roleBindings, err := ncc.roleBindingLister.RoleBindings(naming.ScyllaOperatorNodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {
@@ -492,7 +492,7 @@ func (ncc *Controller) getRoleBindings() (map[string]*rbacv1.RoleBinding, error)
 }
 
 func (ncc *Controller) getServiceAccounts() (map[string]*corev1.ServiceAccount, error) {
-	sas, err := ncc.serviceAccountLister.List(labels.SelectorFromSet(map[string]string{
+	sas, err := ncc.serviceAccountLister.ServiceAccounts(naming.ScyllaOperatorNodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {

@@ -12,6 +12,7 @@ import (
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/test/envtest"
 	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -109,6 +110,80 @@ var _ = g.Describe("NodeConfig controller", func() {
 		o.Expect(err).NotTo(o.HaveOccurred())
 		o.Expect(current.UID).To(o.Equal(otherNS.UID))
 		o.Expect(current.DeletionTimestamp).To(o.BeNil())
+	})
+
+	g.It("ignores labelled Roles, RoleBindings and ServiceAccounts outside the node tuning namespace", func(ctx g.SpecContext) {
+		env := envtest.Setup(ctx)
+
+		const otherNamespace = "other"
+
+		g.By("Creating a ServiceAccount, Roles and a RoleBinding with the NodeConfig controller's label in another namespace")
+		_, err := env.TypedKubeClient().CoreV1().Namespaces().Create(ctx, &corev1.Namespace{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: otherNamespace,
+			},
+		}, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		otherLabels := map[string]string{
+			naming.NodeConfigNameLabel: naming.NodeConfigAppName,
+		}
+		otherServiceAccount, err := env.TypedKubeClient().CoreV1().ServiceAccounts(otherNamespace).Create(ctx, &corev1.ServiceAccount{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:   naming.PerftuneServiceAccountName,
+				Labels: otherLabels,
+			},
+		}, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+		var otherRoles []*rbacv1.Role
+		// The controller doesn't require a Role with the second name, so it would try to prune it if it listed Roles
+		// outside the node tuning namespace.
+		for _, name := range []string{naming.PerftuneServiceAccountName, "obsolete"} {
+			role, err := env.TypedKubeClient().RbacV1().Roles(otherNamespace).Create(ctx, &rbacv1.Role{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:   name,
+					Labels: otherLabels,
+				},
+			}, metav1.CreateOptions{})
+			o.Expect(err).NotTo(o.HaveOccurred())
+			otherRoles = append(otherRoles, role)
+		}
+		otherRoleBinding, err := env.TypedKubeClient().RbacV1().RoleBindings(otherNamespace).Create(ctx, &rbacv1.RoleBinding{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:   naming.PerftuneServiceAccountName,
+				Labels: otherLabels,
+			},
+			RoleRef: rbacv1.RoleRef{
+				APIGroup: "rbac.authorization.k8s.io",
+				Kind:     "Role",
+				Name:     naming.PerftuneServiceAccountName,
+			},
+		}, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		g.By("Starting the controller manager")
+		runControllerManager(ctx, env)
+		waitForNodeTuningNamespace(ctx, env)
+
+		g.By("Creating a Node and a NodeConfig selecting it")
+		createNode(ctx, env, "other-namespace")
+		nc := createNodeConfig(ctx, env, "other-namespace")
+		waitForNodeConfigNamespacedSyncs(ctx, env, nc)
+
+		g.By("Expecting the objects in the other namespace to stay as they are")
+		o.Consistently(func(eo o.Gomega) {
+			sa, err := env.TypedKubeClient().CoreV1().ServiceAccounts(otherNamespace).Get(ctx, otherServiceAccount.Name, metav1.GetOptions{})
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			eo.Expect(sa.ResourceVersion).To(o.Equal(otherServiceAccount.ResourceVersion))
+			for _, otherRole := range otherRoles {
+				role, err := env.TypedKubeClient().RbacV1().Roles(otherNamespace).Get(ctx, otherRole.Name, metav1.GetOptions{})
+				eo.Expect(err).NotTo(o.HaveOccurred())
+				eo.Expect(role.ResourceVersion).To(o.Equal(otherRole.ResourceVersion))
+			}
+			rb, err := env.TypedKubeClient().RbacV1().RoleBindings(otherNamespace).Get(ctx, otherRoleBinding.Name, metav1.GetOptions{})
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			eo.Expect(rb.ResourceVersion).To(o.Equal(otherRoleBinding.ResourceVersion))
+		}).WithTimeout(5 * time.Second).WithContext(ctx).Should(o.Succeed())
 	})
 })
 

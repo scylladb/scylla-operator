@@ -23,6 +23,10 @@
 - Added `spec.nodeTuningImagePullSecrets` to `ScyllaOperatorConfig`. The node setup DaemonSet and the tuning Jobs pull
   their images with the Secrets it lists, which have to be in the node tuning namespace.
   [#3873](https://github.com/scylladb/scylla-operator/pull/3873)
+- `ScyllaCluster` and `ScyllaDBDatacenter` have a new `spec.scyllaDBManager.cql` field. It references a Secret with the
+  CQL credentials that ScyllaDB Manager needs to back up and restore the schema when ScyllaDB requires authentication.
+  It can also reference a Secret with the client certificate that Manager uses to connect to ScyllaDB over TLS.
+  [#3892](https://github.com/scylladb/scylla-operator/pull/3892)
 - The `scylla-operator` Helm chart's `imagePullSecrets` value, which sets pull secrets for the operator and webhook
   server Pods, is now documented in `values.yaml` and the schema. The `scylla-manager` chart has a new
   `imagePullSecrets` value for the ScyllaDB Manager Deployment.

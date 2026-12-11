@@ -78,6 +78,81 @@ func Test_makeScyllaDBManagerClusterRegistrationForScyllaDBDatacenter(t *testing
 			},
 			expectedErr: nil,
 		},
+		{
+			name: "with ScyllaDB Manager CQL options",
+			sdc: &scyllav1alpha1.ScyllaDBDatacenter{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "basic",
+					Namespace: "scylla",
+				},
+				Spec: scyllav1alpha1.ScyllaDBDatacenterSpec{
+					ScyllaDBManager: &scyllav1alpha1.ScyllaDBManagerOptions{
+						CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+							CredentialsSecretRef: &scyllav1alpha1.LocalObjectReference{
+								Name: "manager-cql-credentials",
+							},
+							ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{
+								Name: "basic-local-user-admin",
+							},
+						},
+					},
+				},
+			},
+			expected: &scyllav1alpha1.ScyllaDBManagerClusterRegistration{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:        "scylladbdatacenter-basic-3tpwb",
+					Namespace:   "scylla",
+					Annotations: map[string]string{},
+					Labels: map[string]string{
+						"internal.scylla-operator.scylladb.com/global-scylladb-manager": "true",
+					},
+				},
+				Spec: scyllav1alpha1.ScyllaDBManagerClusterRegistrationSpec{
+					ScyllaDBClusterRef: scyllav1alpha1.LocalScyllaDBReference{
+						Kind: "ScyllaDBDatacenter",
+						Name: "basic",
+					},
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1alpha1.LocalObjectReference{
+							Name: "manager-cql-credentials",
+						},
+						ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{
+							Name: "basic-local-user-admin",
+						},
+					},
+				},
+			},
+			expectedErr: nil,
+		},
+		{
+			name: "with empty ScyllaDB Manager options",
+			sdc: &scyllav1alpha1.ScyllaDBDatacenter{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "basic",
+					Namespace: "scylla",
+				},
+				Spec: scyllav1alpha1.ScyllaDBDatacenterSpec{
+					ScyllaDBManager: &scyllav1alpha1.ScyllaDBManagerOptions{},
+				},
+			},
+			expected: &scyllav1alpha1.ScyllaDBManagerClusterRegistration{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:        "scylladbdatacenter-basic-3tpwb",
+					Namespace:   "scylla",
+					Annotations: map[string]string{},
+					Labels: map[string]string{
+						"internal.scylla-operator.scylladb.com/global-scylladb-manager": "true",
+					},
+				},
+				Spec: scyllav1alpha1.ScyllaDBManagerClusterRegistrationSpec{
+					ScyllaDBClusterRef: scyllav1alpha1.LocalScyllaDBReference{
+						Kind: "ScyllaDBDatacenter",
+						Name: "basic",
+					},
+				},
+			},
+			expectedErr: nil,
+		},
 	}
 
 	for _, tc := range tt {

@@ -54,6 +54,12 @@ func makeScyllaDBManagerClusterRegistrationForScyllaDBDatacenter(sdc *scyllav1al
 				Kind: scyllav1alpha1.ScyllaDBDatacenterGVK.Kind,
 				Name: sdc.Name,
 			},
+			CQL: func() *scyllav1alpha1.ScyllaDBManagerCQLOptions {
+				if sdc.Spec.ScyllaDBManager == nil || sdc.Spec.ScyllaDBManager.CQL == nil {
+					return nil
+				}
+				return sdc.Spec.ScyllaDBManager.CQL.DeepCopy()
+			}(),
 		},
 	}, nil
 }

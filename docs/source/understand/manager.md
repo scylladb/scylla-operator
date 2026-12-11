@@ -68,6 +68,62 @@ metadata:
 
 This prevents the Operator from creating registration and task resources for that cluster.
 
+## CQL credentials and client certificate
+
+Some Manager operations connect to ScyllaDB over CQL.
+For example, Manager backs up and restores the schema over CQL.
+When ScyllaDB requires authentication, for example with `PasswordAuthenticator`, Manager needs a CQL login.
+
+By default, the Operator registers the cluster with Manager without CQL credentials, and Manager connects without TLS.
+To give Manager a CQL login, set `.spec.scyllaDBManager.cql` on the `ScyllaCluster`:
+
+- `credentialsSecretRef` names a Secret in the same namespace that holds the `username` and `password` keys.
+  Any role that can log in can back up the schema.
+  To restore the schema, the role also needs the `CREATE` permission on `ALL KEYSPACES`.
+  If the schema has user-defined functions, the role also needs the `CREATE` permission on `ALL FUNCTIONS`.
+  If the schema has user-defined aggregates, the role also needs the `EXECUTE` permission on `ALL FUNCTIONS`.
+- `clientTLSKeyPairSecretRef` names a Secret in the same namespace that holds the `tls.crt` and `tls.key` keys.
+  ScyllaDB has to trust the certificate.
+  The `<cluster>-local-user-admin` Secret that the Operator creates is one such certificate.
+  When it's set and ScyllaDB has client encryption enabled, Manager connects over TLS.
+  When it's not set, Manager connects without TLS, and the credentials travel unencrypted.
+
+Both fields are optional.
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: scylla-manager-cql-credentials
+  namespace: scylla
+type: kubernetes.io/basic-auth
+stringData:
+  username: <username>
+  password: <password>
+---
+apiVersion: scylla.scylladb.com/v1
+kind: ScyllaCluster
+metadata:
+  name: scylla
+  namespace: scylla
+spec:
+  scyllaDBManager:
+    cql:
+      credentialsSecretRef:
+        name: scylla-manager-cql-credentials
+      clientTLSKeyPairSecretRef:
+        name: scylla-local-user-admin
+```
+
+The Operator watches the referenced Secrets.
+When you change a Secret, the Operator updates the cluster registration in Manager.
+When a referenced Secret or one of its keys is missing or empty, the `ScyllaDBManagerClusterRegistration` reports `Degraded` with the name of the Secret and the key.
+
+:::{note}
+When you remove `.spec.scyllaDBManager.cql`, the Operator stops sending the credentials and the client certificate, but Manager keeps the ones it has already stored.
+To delete them from Manager, run `sctool cluster update` with `--delete-cql-credentials` and `--delete-ssl-user-cert`.
+:::
+
 ## Security
 
 Because Manager is a shared instance, access to the `scylla-manager` namespace grants control over **all** registered clusters' repair and backup tasks.

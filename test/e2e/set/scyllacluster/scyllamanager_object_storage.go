@@ -10,13 +10,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gocql/gocql"
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
 	"github.com/scylladb/scylla-manager/v3/pkg/managerclient"
+	"github.com/scylladb/scylla-manager/v3/pkg/util/uuid"
 	scyllav1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1"
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/pointer"
+	scyllafixture "github.com/scylladb/scylla-operator/test/e2e/fixture/scylla"
 	"github.com/scylladb/scylla-operator/test/e2e/framework"
 	"github.com/scylladb/scylla-operator/test/e2e/utils"
 	"github.com/scylladb/scylla-operator/test/e2e/utils/verification"
@@ -24,6 +27,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	apimachineryutilrand "k8s.io/apimachinery/pkg/util/rand"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
 )
 
@@ -391,6 +395,317 @@ var _ = g.Describe("Scylla Manager integration", framework.SuiteParallel, framew
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		verification.VerifyCQLData(ctx, di)
+	})
+
+	g.It("should back up the schema of a cluster with authentication using CQL credentials and a client certificate", func(ctx g.SpecContext) {
+		const (
+			managerRoleName = "scylla_manager"
+			keyspaceName    = "manager_cql_credentials"
+		)
+
+		cm, _, err := scyllafixture.ScyllaDBConfigTemplate.RenderObject(map[string]any{
+			"config": strings.TrimPrefix(fmt.Sprintf(`
+authenticator: PasswordAuthenticator
+authorizer: CassandraAuthorizer
+auth_superuser_name: %s
+auth_superuser_salted_password: '%s'
+`, cqlAlternatorUser, cqlAlternatorPasswordSaltedHash), "\n"),
+		})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Creating a ScyllaDB config ConfigMap enabling AuthN+AuthZ")
+		cm, err = f.KubeClient().CoreV1().ConfigMaps(f.Namespace()).Create(ctx, cm, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		sc := f.GetDefaultScyllaCluster()
+		sc.Spec.Datacenter.Racks[0].Members = 1
+		sc.Spec.Datacenter.Racks[0].ScyllaConfig = cm.Name
+
+		objectStorageSettings, ok := f.GetClusterObjectStorageSettings()
+		o.Expect(ok).To(o.BeTrue(), "cluster object storage settings must be configured for this test")
+
+		setUpObjectStorageCredentials(ctx, f.Namespace(), f.Client, sc, objectStorageSettings)
+
+		objectStorageLocation := utils.LocationForScyllaManager(objectStorageSettings)
+
+		framework.By("Creating a ScyllaCluster with authentication")
+		sc, err = f.ScyllaClient().ScyllaV1().ScyllaClusters(f.Namespace()).Create(ctx, sc, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Waiting for the ScyllaCluster to roll out (RV=%s)", sc.ResourceVersion)
+		rolloutCtx, rolloutCtxCancel := utils.ContextForRollout(ctx, sc)
+		defer rolloutCtxCancel()
+		sc, err = controllerhelpers.WaitForScyllaClusterState(rolloutCtx, f.ScyllaClient().ScyllaV1().ScyllaClusters(sc.Namespace), sc.Name, controllerhelpers.WaitForStateOptions{}, utils.IsScyllaClusterRolledOut, utils.IsScyllaClusterRegisteredWithManager)
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		scyllaclusterverification.Verify(ctx, f.KubeClient(), f.ScyllaClient(), sc)
+		scyllaclusterverification.WaitForFullQuorum(ctx, f.KubeClient().CoreV1(), sc)
+
+		managerClusterID := *sc.Status.ManagerID
+
+		svcIP, err := utils.GetIdentityServiceIP(ctx, f.KubeClient().CoreV1(), sc)
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		cqlConfig := gocql.NewCluster(svcIP)
+		cqlConfig.Authenticator = gocql.PasswordAuthenticator{
+			Username: cqlAlternatorUser,
+			Password: cqlAlternatorPassword,
+		}
+		cqlConfig.Consistency = gocql.All
+		cqlSession, err := cqlConfig.CreateSession()
+		o.Expect(err).NotTo(o.HaveOccurred())
+		defer cqlSession.Close()
+
+		framework.By("Creating a keyspace to back up")
+		err = cqlSession.Query(fmt.Sprintf(`CREATE KEYSPACE %s WITH replication = {'class': 'NetworkTopologyStrategy'}`, keyspaceName)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+		err = cqlSession.Query(fmt.Sprintf(`CREATE TABLE %s.test (id int PRIMARY KEY, data text)`, keyspaceName)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Scheduling a backup for the ScyllaCluster")
+		scCopy := sc.DeepCopy()
+		scCopy.Spec.Backups = append(scCopy.Spec.Backups, scyllav1.BackupTaskSpec{
+			TaskSpec: scyllav1.TaskSpec{
+				SchedulerTaskSpec: scyllav1.SchedulerTaskSpec{
+					// A retry would race the manual runs this test starts, so every run is started explicitly.
+					NumRetries: pointer.Ptr[int64](0),
+				},
+				Name: "backup",
+			},
+			Location:  []string{objectStorageLocation},
+			Retention: 3,
+		})
+
+		patchData, err := controllerhelpers.GenerateMergePatch(sc, scCopy)
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		sc, err = f.ScyllaClient().ScyllaV1().ScyllaClusters(f.Namespace()).Patch(ctx, sc.Name, types.MergePatchType, patchData, metav1.PatchOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		taskSchedulingCtx, taskSchedulingCtxCancel := context.WithTimeoutCause(
+			ctx,
+			utils.ScyllaDBManagerTaskSyncTimeout,
+			fmt.Errorf("backup task %q has not been scheduled in ScyllaDB Manager in time", sc.Spec.Backups[0].Name),
+		)
+		defer taskSchedulingCtxCancel()
+
+		sc, err = controllerhelpers.WaitForScyllaClusterState(taskSchedulingCtx, f.ScyllaClient().ScyllaV1().ScyllaClusters(sc.Namespace), sc.Name, controllerhelpers.WaitForStateOptions{}, func(cluster *scyllav1.ScyllaCluster) (bool, error) {
+			for _, b := range cluster.Status.Backups {
+				if b.Name != sc.Spec.Backups[0].Name {
+					continue
+				}
+
+				if b.Error != nil {
+					return false, errors.New(*b.Error)
+				}
+
+				return b.ID != nil && len(*b.ID) != 0, nil
+			}
+
+			return false, nil
+		})
+		o.Expect(err).NotTo(o.HaveOccurred())
+		o.Expect(sc.Status.Backups).To(o.HaveLen(1))
+		backupTaskID := *sc.Status.Backups[0].ID
+
+		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Waiting for the backup to fail without CQL credentials")
+		backupTaskFailureCtx, backupTaskFailureCtxCancel := context.WithTimeoutCause(
+			ctx,
+			utils.ScyllaDBManagerTaskCompletionTimeout,
+			fmt.Errorf("backup task %q has not failed in time", backupTaskID),
+		)
+		defer backupTaskFailureCtxCancel()
+
+		o.Eventually(func(eo o.Gomega, ctx context.Context) {
+			backupProgress, err := managerClient.BackupProgress(ctx, managerClusterID, backupTaskID, "latest")
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			eo.Expect(backupProgress.Run).NotTo(o.BeNil())
+			eo.Expect(backupProgress.Run.Status).To(o.Equal(managerclient.TaskStatusError))
+			eo.Expect(backupProgress.Run.Cause).To(o.ContainSubstring("CQL credentials are required"))
+		}).
+			WithContext(backupTaskFailureCtx).
+			WithPolling(5 * time.Second).
+			Should(o.Succeed())
+
+		framework.By("Creating a CQL role for ScyllaDB Manager")
+		managerRolePassword := apimachineryutilrand.String(32)
+		err = cqlSession.Query(fmt.Sprintf(`CREATE ROLE %s WITH PASSWORD = '%s' AND LOGIN = true`, managerRoleName, managerRolePassword)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		err = cqlSession.Query(fmt.Sprintf(`GRANT CREATE ON ALL KEYSPACES TO %s`, managerRoleName)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		credentialsSecret, err := f.KubeClient().CoreV1().Secrets(f.Namespace()).Create(ctx, &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				GenerateName: "scylladb-manager-cql-credentials-",
+			},
+			Data: map[string][]byte{
+				"username": []byte(managerRoleName),
+				"password": []byte(managerRolePassword),
+			},
+		}, metav1.CreateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Setting CQL credentials and a client certificate for ScyllaDB Manager")
+		scCopy = sc.DeepCopy()
+		scCopy.Spec.ScyllaDBManager = &scyllav1.ScyllaDBManagerOptions{
+			CQL: &scyllav1.ScyllaDBManagerCQLOptions{
+				CredentialsSecretRef: &scyllav1.LocalObjectReference{
+					Name: credentialsSecret.Name,
+				},
+				ClientTLSKeyPairSecretRef: &scyllav1.LocalObjectReference{
+					Name: naming.GetScyllaClusterLocalUserAdminCertName(sc.Name),
+				},
+			},
+		}
+
+		patchData, err = controllerhelpers.GenerateMergePatch(sc, scCopy)
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		sc, err = f.ScyllaClient().ScyllaV1().ScyllaClusters(f.Namespace()).Patch(ctx, sc.Name, types.MergePatchType, patchData, metav1.PatchOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Waiting for ScyllaDB Manager to receive the CQL credentials")
+		var managedHash string
+		o.Eventually(func(eo o.Gomega, ctx context.Context) {
+			// Getting a single cluster omits the credentials, and listing reports them only as set, never their values.
+			managerClusters, err := managerClient.ListClusters(ctx)
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			eo.Expect(managerClusters).To(o.ContainElement(o.And(
+				o.HaveField("ID", managerClusterID),
+				o.HaveField("Username", o.Not(o.BeEmpty())),
+				o.HaveField("Password", o.Not(o.BeEmpty())),
+				o.HaveField("ForceTLSDisabled", o.BeFalse()),
+				o.HaveField("ForceNonSslSessionPort", o.BeFalse()),
+			)))
+
+			managerCluster, err := managerClient.GetCluster(ctx, managerClusterID)
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			managedHash = managerCluster.Labels[naming.ManagedHash]
+		}).
+			WithContext(ctx).
+			WithTimeout(utils.ScyllaDBManagerTaskSyncTimeout).
+			WithPolling(5 * time.Second).
+			Should(o.Succeed())
+
+		runBackupWithSchema := func(previousSnapshotTag string) string {
+			g.GinkgoHelper()
+
+			err := managerClient.StartTask(ctx, managerClusterID, managerclient.BackupTask, uuid.MustParse(backupTaskID), false)
+			o.Expect(err).NotTo(o.HaveOccurred())
+
+			backupTaskCompletionCtx, backupTaskCompletionCtxCancel := context.WithTimeoutCause(
+				ctx,
+				utils.ScyllaDBManagerTaskCompletionTimeout,
+				fmt.Errorf("backup task %q has not completed in time", backupTaskID),
+			)
+			defer backupTaskCompletionCtxCancel()
+
+			var snapshotTag string
+			o.Eventually(func(eo o.Gomega, ctx context.Context) {
+				verification.VerifyScyllaDBManagerBackupTaskCompleted(eo, ctx, managerClient, managerClusterID, backupTaskID)
+
+				backupProgress, err := managerClient.BackupProgress(ctx, managerClusterID, backupTaskID, "latest")
+				eo.Expect(err).NotTo(o.HaveOccurred())
+				snapshotTag = backupProgress.Progress.SnapshotTag
+				eo.Expect(snapshotTag).NotTo(o.Equal(previousSnapshotTag))
+			}).
+				WithContext(backupTaskCompletionCtx).
+				WithPolling(5 * time.Second).
+				Should(o.Succeed())
+
+			backupSchema, err := managerClient.BackupDescribeSchema(ctx, managerClusterID, snapshotTag, objectStorageLocation, "", "")
+			o.Expect(err).NotTo(o.HaveOccurred())
+			o.Expect(backupSchema.Schema).To(o.ContainElement(o.HaveField("Keyspace", keyspaceName)))
+
+			return snapshotTag
+		}
+
+		framework.By("Running a backup with the schema")
+		snapshotTag := runBackupWithSchema("")
+
+		framework.By("Rotating the password of the ScyllaDB Manager CQL role")
+		managerRolePassword = apimachineryutilrand.String(32)
+		err = cqlSession.Query(fmt.Sprintf(`ALTER ROLE %s WITH PASSWORD = '%s'`, managerRoleName, managerRolePassword)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		credentialsSecretCopy := credentialsSecret.DeepCopy()
+		credentialsSecretCopy.Data["password"] = []byte(managerRolePassword)
+		_, err = f.KubeClient().CoreV1().Secrets(f.Namespace()).Update(ctx, credentialsSecretCopy, metav1.UpdateOptions{})
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Waiting for ScyllaDB Manager to receive the rotated CQL credentials")
+		o.Eventually(func(eo o.Gomega, ctx context.Context) {
+			managerCluster, err := managerClient.GetCluster(ctx, managerClusterID)
+			eo.Expect(err).NotTo(o.HaveOccurred())
+			eo.Expect(managerCluster.Labels[naming.ManagedHash]).NotTo(o.Equal(managedHash))
+		}).
+			WithContext(ctx).
+			WithTimeout(utils.ScyllaDBManagerTaskSyncTimeout).
+			WithPolling(5 * time.Second).
+			Should(o.Succeed())
+
+		framework.By("Running a backup with the schema after the rotation")
+		snapshotTag = runBackupWithSchema(snapshotTag)
+
+		framework.By("Dropping the backed up keyspace")
+		// ScyllaDB Manager refuses to restore the schema over a keyspace that already exists.
+		err = cqlSession.Query(fmt.Sprintf(`DROP KEYSPACE %s`, keyspaceName)).WithContext(ctx).Exec()
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		scyllaManagerPods, err := f.KubeAdminClient().CoreV1().Pods(naming.ScyllaManagerNamespace).List(ctx, metav1.ListOptions{
+			LabelSelector: naming.ManagerSelector().String(),
+		})
+		o.Expect(err).NotTo(o.HaveOccurred())
+		o.Expect(scyllaManagerPods.Items).NotTo(o.BeEmpty())
+
+		scyllaManagerPod := scyllaManagerPods.Items[0]
+
+		framework.By("Creating a schema restore task")
+		stdout, stderr, err := utils.ExecWithOptions(ctx, f.AdminClientConfig(), f.KubeAdminClient().CoreV1(), utils.ExecOptions{
+			Command: []string{
+				"sctool",
+				"restore",
+				fmt.Sprintf("--cluster=%s", managerClusterID),
+				fmt.Sprintf("--location=%s", objectStorageLocation),
+				fmt.Sprintf("--snapshot-tag=%s", snapshotTag),
+				"--restore-schema",
+				fmt.Sprintf("--num-retries=%d", utils.ScyllaDBManagerTaskNumRetries),
+				fmt.Sprintf("--retry-wait=%s", utils.ScyllaDBManagerTaskRetryWait),
+			},
+			Namespace:     scyllaManagerPod.Namespace,
+			PodName:       scyllaManagerPod.Name,
+			ContainerName: "scylla-manager",
+			CaptureStdout: true,
+			CaptureStderr: true,
+		})
+		o.Expect(err).NotTo(o.HaveOccurred(), stdout, stderr)
+
+		_, schemaRestoreTaskID, err := managerClient.TaskSplit(ctx, managerClusterID, strings.TrimSpace(stdout))
+		o.Expect(err).NotTo(o.HaveOccurred())
+
+		framework.By("Waiting for schema restore to finish")
+		schemaRestoreTaskCompletionCtx, schemaRestoreTaskCompletionCtxCancel := context.WithTimeoutCause(
+			ctx,
+			utils.ScyllaDBManagerTaskCompletionTimeout,
+			fmt.Errorf("schema restore task %q has not completed in time", schemaRestoreTaskID),
+		)
+		defer schemaRestoreTaskCompletionCtxCancel()
+
+		o.Eventually(verification.VerifyScyllaDBManagerRestoreTaskCompleted).
+			WithContext(schemaRestoreTaskCompletionCtx).
+			WithPolling(5*time.Second).
+			WithArguments(managerClient, managerClusterID, schemaRestoreTaskID.String()).
+			Should(o.Succeed())
+
+		framework.By("Verifying that the schema restore recreated the keyspace")
+		var restoredTableName string
+		err = cqlSession.Query(`SELECT table_name FROM system_schema.tables WHERE keyspace_name = ?`, keyspaceName).WithContext(ctx).Scan(&restoredTableName)
+		o.Expect(err).NotTo(o.HaveOccurred())
+		o.Expect(restoredTableName).To(o.Equal("test"))
 	})
 
 	g.It("should discover cluster and sync errors for invalid tasks and invalid updates to existing tasks", func(ctx g.SpecContext) {

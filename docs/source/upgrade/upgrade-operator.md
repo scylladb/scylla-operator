@@ -21,6 +21,13 @@ Note that ScyllaDB Operator's dependencies also need to be updated to the versio
 
 Please refer to the [GitOps installation instructions](./../install-operator/install-with-gitops.md) for details.
 
+::::{collapse} Using a custom node tuning namespace
+
+Add the `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable to the `scylla-operator` container in the manifests of the release you upgrade to, as in the [GitOps installation instructions](./../install-operator/install-with-gitops.md).
+Without it, ScyllaDB Operator moves node tuning back to `scylla-operator-node-tuning`, with the caveats of [changing the tuning namespace](../understand/tuning.md#change-the-tuning-namespace).
+
+::::
+
 ## Upgrade via Helm
 
 ### Prerequisites
@@ -56,6 +63,13 @@ Replace `<release_name>` with the name of your Helm release for ScyllaDB Operato
    ```
    helm upgrade --version <version> <release_name> scylla/scylla-operator
    ```
+
+::::{collapse} Using a custom node tuning namespace
+
+If you pass values files to `helm upgrade`, keep `nodeTuningNamespace` in them.
+Without it, ScyllaDB Operator moves node tuning back to `scylla-operator-node-tuning`, with the caveats of [changing the tuning namespace](../understand/tuning.md#change-the-tuning-namespace).
+
+::::
 
 ## Upgrade steps for specific versions
 

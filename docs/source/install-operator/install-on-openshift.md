@@ -28,6 +28,13 @@ ScyllaDB Operator can be installed from the OpenShift software catalog using eit
 
 This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the web console](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-from-software-catalog-using-web-console_olm-adding-operators-to-a-cluster).
 
+::::{collapse} Using a custom node tuning namespace
+
+Setting a custom node tuning namespace isn't supported when you install ScyllaDB Operator from the web console.
+Install with the CLI instead.
+
+::::
+
 ### Procedure
 
 1. Navigate to **Ecosystem** → **Software Catalog**.
@@ -53,6 +60,25 @@ This procedure follows the generic Operator installation steps outlined in the u
 :::::::{group-tab} CLI
 
 This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-operator-from-software-catalog-using-cli_olm-adding-operators-to-a-cluster).
+
+::::{collapse} Using a custom node tuning namespace
+
+Node tuning runs in the `scylla-operator-node-tuning` namespace by default.
+To run it in another one, add the `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable to `spec.config.env` of the `Subscription` in step 5.
+[Tuning namespace and security](../understand/tuning.md#choose-the-tuning-namespace) says what the namespace needs.
+The highlighted lines are the ones you add:
+
+:::{code-block} yaml
+:emphasize-lines: 5,6
+spec:
+  # ...
+  config:
+    env:
+    - name: SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE
+      value: <namespace>
+:::
+
+::::
 
 ### Procedure
 

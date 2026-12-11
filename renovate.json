@@ -187,7 +187,8 @@
         "   make update",
         "   git add assets/config/config.yaml assets/monitoring/",
         "   git commit -m \"chore(deps): update generated files\" && git push --force",
-        "   ```"
+        "   ```",
+        "3. Once CI has built the image, check that the new dashboards, rules and Grafana and Prometheus versions work with the operator: run `/verify-monitoring-bump <this PR's number>` in Claude Code, or follow [its steps](https://github.com/scylladb/scylla-operator/blob/master/.claude/skills/verify-monitoring-bump/SKILL.md) by hand. Don't merge while it reports a failure."
       ]
     },
     {

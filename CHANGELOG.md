@@ -1,5 +1,6 @@
 # Table of Contents
 
+- [1.22.1](#1221)
 - [1.23.0](#1230)
 - [1.22.0](#1220)
 - [1.21.1](#1211)
@@ -51,6 +52,63 @@
 - Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.2`, adding the 2026.4 dashboards and moving the
   bundled Grafana to `13.3.2` and Prometheus to `v3.16.0`.
   [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+
+## [1.22.1](https://github.com/scylladb/scylla-operator/releases/tag/v1.22.1)
+
+Release date: 2026-11-03
+
+### Highlights
+
+- 🔒 Rebuilt the 1.22 images with updated Go dependencies on top of the current builder and base images, picking up
+  the security fixes released since 1.22.0. The release brings no changes to the Operator's behavior.
+- ⬆️ Updated the Kubernetes client libraries from `v0.36.4` to `v0.37.2` (Kubernetes 1.37).
+
+### Other changes
+
+- The core dump setup manifests now support OpenShift in addition to GKE, and the
+  [core dump collection guide](https://operator.docs.scylladb.com/v1.22/troubleshoot/configure-coredumps.html) covers
+  it. The manifests moved from `examples/gke/coredumps` to `examples/common/coredumps`, so links to the old path no
+  longer resolve on the `v1.22` branch.
+  [#3759](https://github.com/scylladb/scylla-operator/pull/3759)
+
+### Dependencies
+
+- Rebuilt the images on the current `quay.io/scylladb/scylla-operator-images:golang-1.27` builder image and
+  `quay.io/scylladb/scylla-operator-images:base-ubi-9.8-minimal` base image. The tags are the same as in 1.22.0, but
+  the images behind them have been updated since.
+- Updated `k8s.io/*` modules from `v0.36.4` to `v0.37.2`, moving the Kubernetes client libraries the Operator uses to
+  talk to the Kubernetes API from Kubernetes 1.36 to 1.37. The CRDs are regenerated from the new types, so the Pod
+  fields added in Kubernetes 1.37 are now accepted where the Operator's APIs embed Kubernetes ones. Apply the updated
+  CRDs when upgrading.
+  [#3823](https://github.com/scylladb/scylla-operator/pull/3823)
+- Updated `sigs.k8s.io/controller-runtime` from `v0.24.1` to `v0.25.2`.
+  [#3823](https://github.com/scylladb/scylla-operator/pull/3823)
+- Updated `github.com/prometheus-operator/prometheus-operator/pkg/client` from `v0.86.2` and
+  `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring` from `v0.93.0` to `v0.94.2`, realigning the
+  two modules on a single Prometheus Operator version. These define and access the `Prometheus` and `ServiceMonitor`
+  resources that the `ScyllaDBMonitoring` controller manages.
+  [#3823](https://github.com/scylladb/scylla-operator/pull/3823)
+- Updated the ScyllaDB Manager client modules (`github.com/scylladb/scylla-manager/v3/*`), used to communicate with
+  ScyllaDB Manager, to their `2026-10-30` revision.
+  [#3823](https://github.com/scylladb/scylla-operator/pull/3823)
+
+<details><summary>Other dependencies updates</summary>
+
+- `github.com/prometheus/client_golang` from `v1.24.1` to `v1.25.0`.
+- `github.com/grafana/grafana-openapi-client-go` to its `2026-10-15` revision.
+- `github.com/aws/aws-sdk-go-v2` from `v1.43.7` to `v1.47.5`, along with the rest of the AWS SDK modules and
+  `github.com/aws/smithy-go` from `v1.27.9` to `v1.28.7`.
+- `cloud.google.com/go/compute/metadata` from `v0.9.0` to `v0.10.0`.
+- `google.golang.org/grpc` from `v1.83.1` to `v1.85.0`.
+- `golang.org/x/*` modules, e.g. `golang.org/x/sys` from `v0.47.0` to `v0.49.0` and `golang.org/x/net` from `v0.58.0` to `v0.62.0`.
+- `github.com/go-openapi/*` modules, e.g. `runtime` from `v0.33.1` to `v0.33.4` and `strfmt` from `v0.27.0` to `v0.27.4`.
+- `github.com/godbus/dbus/v5` from `v5.2.2` to `v5.2.4`.
+- `github.com/onsi/ginkgo/v2` from `v2.32.1` to `v2.33.1` and `github.com/onsi/gomega` from `v1.42.1` to `v1.44.0`.
+- `github.com/magiconair/properties` from `v1.18.11` to `v1.18.12`.
+
+All of them landed in [#3823](https://github.com/scylladb/scylla-operator/pull/3823).
+
+</details>
 
 ## [1.23.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.23.0)
 

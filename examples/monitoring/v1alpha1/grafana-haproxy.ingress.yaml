@@ -5,7 +5,7 @@ metadata:
   namespace: "scylla"
   annotations:
     haproxy.org/server-ssl: "true"                               # HA Proxy should use TLS when connecting to the backend.
-    haproxy.org/server-ca: "default/example-grafana-serving-ca"  # HA Proxy should trust the Grafana serving certificate signed by this CA.
+    haproxy.org/server-ca: "scylla/example-grafana-serving-ca"   # HA Proxy should trust the Grafana serving certificate signed by this CA.
 spec:
   ingressClassName: haproxy
   tls:

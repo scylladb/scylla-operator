@@ -85,6 +85,58 @@ First, run the below command to create a dedicated 'scylla' namespace:
 kubectl --context="${CONTEXT_DC1}" create ns scylla
 ```
 
+::::::{collapse} Using private image registry: ScyllaDB images
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Create the image pull Secret in the `scylla` namespace:
+
+```shell
+kubectl --context="${CONTEXT_DC1}" -n=scylla create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Add these fields to the `spec` of the `ScyllaCluster` in `dc1.yaml` below, next to `agentVersion`:
+
+```yaml
+spec:
+  repository: registry.example.com/scylladb/scylla
+  agentRepository: registry.example.com/scylladb/scylla-manager-agent
+  imagePullSecrets:
+  - name: scylladb-registry
+```
+
+Replace `registry.example.com` with your registry.
+
+::::
+
+::::{group-tab} Node credentials
+
+Add these fields to the `spec` of the `ScyllaCluster` in `dc1.yaml` below, next to `agentVersion`:
+
+```yaml
+spec:
+  repository: registry.example.com/scylladb/scylla
+  agentRepository: registry.example.com/scylladb/scylla-manager-agent
+```
+
+Replace `registry.example.com` with your registry.
+
+::::
+
+::::{group-tab} OpenShift
+
+Apply `dc1.yaml` as it is: it sets the `agentVersion` that the `ImageSetConfiguration` mirrors, and the image mirror sets redirect the pulls.
+
+::::
+
+:::::
+
+::::::
+
 For this guide, let's assume that your cluster is running in `us-east-1` region and the nodes dedicated to running ScyllaDB nodes are running in zones `us-east-1a`, `us-east-1b` and `us-east-1c` correspondingly. If that is not the case, adjust the manifest accordingly.
 
 :::{include} ./../.internal/rf-warning.md
@@ -341,6 +393,58 @@ First, create a dedicated 'scylla' namespace:
 ```shell
 kubectl --context="${CONTEXT_DC2}" create ns scylla
 ```
+
+::::::{collapse} Using private image registry: ScyllaDB images
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Create the image pull Secret in the `scylla` namespace:
+
+```shell
+kubectl --context="${CONTEXT_DC2}" -n=scylla create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Add these fields to the `spec` of the `ScyllaCluster` in `dc2.yaml` below, next to `agentVersion`:
+
+```yaml
+spec:
+  repository: registry.example.com/scylladb/scylla
+  agentRepository: registry.example.com/scylladb/scylla-manager-agent
+  imagePullSecrets:
+  - name: scylladb-registry
+```
+
+Replace `registry.example.com` with your registry.
+
+::::
+
+::::{group-tab} Node credentials
+
+Add these fields to the `spec` of the `ScyllaCluster` in `dc2.yaml` below, next to `agentVersion`:
+
+```yaml
+spec:
+  repository: registry.example.com/scylladb/scylla
+  agentRepository: registry.example.com/scylladb/scylla-manager-agent
+```
+
+Replace `registry.example.com` with your registry.
+
+::::
+
+::::{group-tab} OpenShift
+
+Apply `dc2.yaml` as it is: it sets the `agentVersion` that the `ImageSetConfiguration` mirrors, and the image mirror sets redirect the pulls.
+
+::::
+
+:::::
+
+::::::
 
 Replace the values in `.spec.externalSeeds` of the below manifest with the Pod IP addresses that you retrieved earlier.
 The provided values are going to serve as initial contact points for the joining nodes of the second datacenter.

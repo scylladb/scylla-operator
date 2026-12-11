@@ -107,6 +107,7 @@ The Operator creates this namespace when it starts, before any NodeConfig exists
 Tuning pods are privileged, so the Operator creates the namespace with the `pod-security.kubernetes.io/enforce: privileged` label.
 The Operator never changes or deletes an existing namespace, so a Pod Security level set on it by an administrator is kept.
 The namespace is only accessible to cluster administrators.
+Image pull Secrets for the tuning Pods go in this namespace too, referenced by `ScyllaOperatorConfig` `spec.nodeTuningImagePullSecrets`.
 
 The tuning system uses four dedicated ServiceAccounts with minimal privileges:
 - `scylla-node-config` — for the DaemonSet pods.

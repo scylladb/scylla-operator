@@ -19,8 +19,73 @@ By the end, you will have a 3-node ScyllaDB cluster spread across 3 availability
 The default ScyllaDB utils image used by the operator for node tuning jobs contains a broken `systemctl` binary that fails on EKS nodes running `irqbalance`.
 Until this is fixed upstream, override the utils image with an older version that includes a working `systemctl`:
 
+::::::{collapse} Using private image registry: utils image workaround
+
+Run these commands instead of the command below, so that the `ScyllaOperatorConfig` keeps the images you set when you installed ScyllaDB Operator.
+
+Copy the older ScyllaDB image to your registry:
+
+```shell
+skopeo copy --all --preserve-digests docker://docker.io/scylladb/scylla:2025.1 docker://registry.example.com/scylladb/scylla:2025.1
+```
+
+Apply the whole `ScyllaOperatorConfig` with the older image.
+`--force-conflicts` lets the apply take over `scyllaUtilsImage`, which ScyllaDB Operator owns until you first set it.
+The apply removes the fields that an earlier `kubectl apply --server-side` set and the manifest leaves out, so add any other fields you've set, such as `configuredClusterDomain`:
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+:::{code-block} shell
+:substitutions:
+kubectl apply --server-side --force-conflicts -f=- <<EOF
+apiVersion: scylla.scylladb.com/v1alpha1
+kind: ScyllaOperatorConfig
+metadata:
+  name: cluster
+spec:
+  scyllaUtilsImage: registry.example.com/scylladb/scylla:2025.1
+  scyllaDBNodeExporterImage: registry.example.com/scylladb/scylladb-node-exporter:{{scyllaDBNodeExporterImageTag}}@{{scyllaDBNodeExporterImageDigest}}
+  unsupportedGrafanaImageOverride: registry.example.com/grafana/grafana:{{grafanaVersion}}
+  unsupportedBashToolsImageOverride: registry.example.com/ubi9/ubi:{{bashToolsImageTag}}@{{bashToolsImageDigest}}
+  nodeTuningImagePullSecrets:
+  - name: scylladb-registry
+EOF
+:::
+
+::::
+
+::::{group-tab} Node credentials
+
+:::{code-block} shell
+:substitutions:
+kubectl apply --server-side --force-conflicts -f=- <<EOF
+apiVersion: scylla.scylladb.com/v1alpha1
+kind: ScyllaOperatorConfig
+metadata:
+  name: cluster
+spec:
+  scyllaUtilsImage: registry.example.com/scylladb/scylla:2025.1
+  scyllaDBNodeExporterImage: registry.example.com/scylladb/scylladb-node-exporter:{{scyllaDBNodeExporterImageTag}}@{{scyllaDBNodeExporterImageDigest}}
+  unsupportedGrafanaImageOverride: registry.example.com/grafana/grafana:{{grafanaVersion}}
+  unsupportedBashToolsImageOverride: registry.example.com/ubi9/ubi:{{bashToolsImageTag}}@{{bashToolsImageDigest}}
+EOF
+:::
+
+::::
+
+:::::
+
+Replace `registry.example.com` with your registry.
+
+::::::
+
+`--force-conflicts` lets the apply take over `scyllaUtilsImage`, which ScyllaDB Operator owns until you first set it.
+The apply removes the fields that an earlier `kubectl apply --server-side` set and the manifest leaves out, so add any other fields you've set, such as `configuredClusterDomain`:
+
 :::{code-block} console
-kubectl apply --server-side -f=- <<EOF
+kubectl apply --server-side --force-conflicts -f=- <<EOF
 apiVersion: scylla.scylladb.com/v1alpha1
 kind: ScyllaOperatorConfig
 metadata:
@@ -43,6 +108,10 @@ Follow [Configure nodes](../before-you-deploy/configure-nodes.md), selecting the
 Create a ScyllaDB cluster with one rack per availability zone.
 The resource requests are sized for the OS, kubelet, and `DaemonSets` and follow the [ScyllaDB system requirements](https://docs.scylladb.com/manual/stable/getting-started/system-requirements.html) - see for general sizing guidance.
 Adjust if you use a different instance type.
+
+:::{include} /_snippets/private-registry/scyllacluster.md
+:relative-docs: ../
+:::
 
 :::{code-block} console
 :substitutions:

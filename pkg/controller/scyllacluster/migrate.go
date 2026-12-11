@@ -102,6 +102,22 @@ func MigrateV1ScyllaClusterSpecToV1Alpha1ScyllaDBDatacenterSpec(scName string, s
 				return pointer.Ptr(fmt.Sprintf("%s:%s", scSpec.AgentRepository, scSpec.AgentVersion))
 			}(),
 		},
+		ScyllaDBManager: func() *scyllav1alpha1.ScyllaDBManagerOptions {
+			if scSpec.ScyllaDBManager == nil {
+				return nil
+			}
+			return &scyllav1alpha1.ScyllaDBManagerOptions{
+				CQL: func() *scyllav1alpha1.ScyllaDBManagerCQLOptions {
+					if scSpec.ScyllaDBManager.CQL == nil {
+						return nil
+					}
+					return &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef:      migrateV1LocalObjectReferenceToV1Alpha1LocalObjectReference(scSpec.ScyllaDBManager.CQL.CredentialsSecretRef),
+						ClientTLSKeyPairSecretRef: migrateV1LocalObjectReferenceToV1Alpha1LocalObjectReference(scSpec.ScyllaDBManager.CQL.ClientTLSKeyPairSecretRef),
+					}
+				}(),
+			}
+		}(),
 		ImagePullSecrets:        scSpec.ImagePullSecrets,
 		DNSPolicy:               pointer.Ptr(scSpec.Network.GetDNSPolicy()),
 		DNSDomains:              scSpec.DNSDomains,
@@ -289,6 +305,15 @@ func MigrateV1ScyllaClusterSpecToV1Alpha1ScyllaDBDatacenterSpec(scName string, s
 			return new(*scSpec.EnableParallelNodeOperations)
 		}(),
 	}, apimachineryutilerrors.NewAggregate(migrateErrs)
+}
+
+func migrateV1LocalObjectReferenceToV1Alpha1LocalObjectReference(ref *scyllav1.LocalObjectReference) *scyllav1alpha1.LocalObjectReference {
+	if ref == nil {
+		return nil
+	}
+	return &scyllav1alpha1.LocalObjectReference{
+		Name: ref.Name,
+	}
 }
 
 func MigrateV1ScyllaClusterToV1Alpha1ScyllaDBDatacenter(sc *scyllav1.ScyllaCluster) (*scyllav1alpha1.ScyllaDBDatacenter, *internalapi.DatacenterUpgradeContext, error) {

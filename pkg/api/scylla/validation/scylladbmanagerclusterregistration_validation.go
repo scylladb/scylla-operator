@@ -46,6 +46,10 @@ func ValidateScyllaDBManagerClusterRegistrationSpec(spec *scyllav1alpha1.ScyllaD
 
 	allErrs = append(allErrs, ValidateLocalScyllaDBReference(&spec.ScyllaDBClusterRef, scyllaDBManagerClusterRegistrationSupportedLocalScyllaDBReferenceKinds, fldPath.Child("scyllaDBClusterRef"))...)
 
+	if spec.CQL != nil {
+		allErrs = append(allErrs, ValidateScyllaDBManagerCQLOptions(spec.CQL, fldPath.Child("cql"))...)
+	}
+
 	return allErrs
 }
 

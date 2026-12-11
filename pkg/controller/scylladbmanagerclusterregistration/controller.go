@@ -271,7 +271,7 @@ func (smcrc *Controller) deleteScyllaDBDatacenter(obj interface{}) {
 func (smcrc *Controller) addSecret(obj interface{}) {
 	smcrc.handlers.HandleAdd(
 		obj.(*corev1.Secret),
-		smcrc.enqueueThroughOwner,
+		smcrc.enqueueThroughSecret,
 	)
 }
 
@@ -279,7 +279,7 @@ func (smcrc *Controller) updateSecret(old, cur interface{}) {
 	smcrc.handlers.HandleUpdate(
 		old.(*corev1.Secret),
 		cur.(*corev1.Secret),
-		smcrc.enqueueThroughOwner,
+		smcrc.enqueueThroughSecret,
 		smcrc.deleteSecret,
 	)
 }
@@ -287,7 +287,7 @@ func (smcrc *Controller) updateSecret(old, cur interface{}) {
 func (smcrc *Controller) deleteSecret(obj interface{}) {
 	smcrc.handlers.HandleDelete(
 		obj.(*corev1.Secret),
-		smcrc.enqueueThroughOwner,
+		smcrc.enqueueThroughSecret,
 	)
 }
 
@@ -330,6 +330,45 @@ func (smcrc *Controller) enqueueThroughScyllaDBDatacenter(depth int, obj kubeint
 
 	klog.V(4).InfoSDepth(depth, "Enqueuing ScyllaDBManagerClusterRegistration for ScyllaDBDatacenter", "ScyllaDBDatacenter", klog.KObj(sdc), "ScyllaDBManagerClusterRegistration", klog.KObj(smcr))
 	smcrc.handlers.Enqueue(depth+1, smcr, op)
+}
+
+func (smcrc *Controller) enqueueThroughSecret(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {
+	smcrc.enqueueThroughOwner(depth+1, obj, op)
+	smcrc.enqueueThroughCQLSecretReference(depth+1, obj, op)
+}
+
+func (smcrc *Controller) enqueueThroughCQLSecretReference(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {
+	smcrs, err := smcrc.scyllaDBManagerClusterRegistrationLister.ScyllaDBManagerClusterRegistrations(obj.GetNamespace()).List(labels.Everything())
+	if err != nil {
+		apimachineryutilruntime.HandleError(err)
+		return
+	}
+
+	for _, smcr := range smcrs {
+		if !referencesCQLSecret(smcr, obj.GetName()) {
+			continue
+		}
+
+		klog.V(4).InfoSDepth(depth, "Enqueuing ScyllaDBManagerClusterRegistration for a referenced CQL Secret", "Secret", klog.KObj(obj), "ScyllaDBManagerClusterRegistration", klog.KObj(smcr))
+		smcrc.handlers.Enqueue(depth+1, smcr, op)
+	}
+}
+
+func referencesCQLSecret(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration, secretName string) bool {
+	cqlOptions := smcr.Spec.CQL
+	if cqlOptions == nil {
+		return false
+	}
+
+	if cqlOptions.CredentialsSecretRef != nil && cqlOptions.CredentialsSecretRef.Name == secretName {
+		return true
+	}
+
+	if cqlOptions.ClientTLSKeyPairSecretRef != nil && cqlOptions.ClientTLSKeyPairSecretRef.Name == secretName {
+		return true
+	}
+
+	return false
 }
 
 func (smcrc *Controller) enqueueThroughOwner(depth int, obj kubeinterfaces.ObjectInterface, op controllerhelpers.HandlerOperationType) {

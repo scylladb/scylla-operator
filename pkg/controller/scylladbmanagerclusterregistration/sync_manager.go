@@ -14,7 +14,9 @@ import (
 	"github.com/scylladb/scylla-operator/pkg/helpers/managerclienterrors"
 	oslices "github.com/scylladb/scylla-operator/pkg/helpers/slices"
 	"github.com/scylladb/scylla-operator/pkg/naming"
+	"github.com/scylladb/scylla-operator/pkg/pointer"
 	hashutil "github.com/scylladb/scylla-operator/pkg/util/hash"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/klog/v2"
 )
@@ -60,11 +62,17 @@ func (smcrc *Controller) syncManager(
 		return progressingConditions, fmt.Errorf("can't get auth token: %w", err)
 	}
 
+	cqlConnection, err := smcrc.getCQLConnection(smcr.Namespace, smcr.Spec.CQL)
+	if err != nil {
+		return progressingConditions, fmt.Errorf("can't get CQL connection options: %w", err)
+	}
+
 	requiredManagerCluster, err := makeRequiredScyllaDBManagerCluster(
 		scyllaDBManagerClusterName(smcr),
 		string(smcr.UID),
 		host,
 		authToken,
+		cqlConnection,
 	)
 	if err != nil {
 		return progressingConditions, fmt.Errorf("can't make required ScyllaDB Manager cluster: %w", err)
@@ -74,6 +82,28 @@ func (smcrc *Controller) syncManager(
 	if err != nil {
 		return progressingConditions, fmt.Errorf("can't get manager client: %w", err)
 	}
+
+	return smcrc.syncManagerCluster(ctx, smcr, status, managerClient, requiredManagerCluster)
+}
+
+type scyllaDBManagerClusterClient interface {
+	GetCluster(ctx context.Context, clusterID string) (*managerclient.Cluster, error)
+	ListClusters(ctx context.Context) (managerclient.ClusterSlice, error)
+	CreateCluster(ctx context.Context, cluster *managerclient.Cluster) (string, error)
+	UpdateCluster(ctx context.Context, cluster *managerclient.Cluster) error
+	DeleteCluster(ctx context.Context, clusterID string) error
+}
+
+func (smcrc *Controller) syncManagerCluster(
+	ctx context.Context,
+	smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration,
+	status *scyllav1alpha1.ScyllaDBManagerClusterRegistrationStatus,
+	managerClient scyllaDBManagerClusterClient,
+	requiredManagerCluster *managerclient.Cluster,
+) ([]metav1.Condition, error) {
+	var progressingConditions []metav1.Condition
+
+	requiredManagedHash := requiredManagerCluster.Labels[naming.ManagedHash]
 
 	managerCluster, found, err := getScyllaDBManagerCluster(ctx, smcr, managerClient)
 	if err != nil {
@@ -91,6 +121,7 @@ func (smcrc *Controller) syncManager(
 		}
 
 		status.ClusterID = &managerClusterID
+		status.ManagedHash = pointer.Ptr(requiredManagedHash)
 		progressingConditions = append(progressingConditions, metav1.Condition{
 			Type:               managerControllerProgressingCondition,
 			Status:             metav1.ConditionTrue,
@@ -123,7 +154,8 @@ func (smcrc *Controller) syncManager(
 
 	status.ClusterID = &managerCluster.ID
 
-	if ownerUIDLabelValue == string(smcr.UID) && requiredManagerCluster.Labels[naming.ManagedHash] == managerCluster.Labels[naming.ManagedHash] {
+	isManagedHashApplied := status.ManagedHash != nil && *status.ManagedHash == requiredManagedHash
+	if ownerUIDLabelValue == string(smcr.UID) && requiredManagedHash == managerCluster.Labels[naming.ManagedHash] && isManagedHashApplied {
 		// Cluster matches the desired state, nothing to do.
 		return progressingConditions, nil
 	}
@@ -143,6 +175,7 @@ func (smcrc *Controller) syncManager(
 		return progressingConditions, fmt.Errorf("can't update ScyllaDB Manager cluster %q: %s", managerCluster.Name, managerclienterrors.GetPayloadMessage(err))
 	}
 
+	status.ManagedHash = pointer.Ptr(requiredManagedHash)
 	progressingConditions = append(progressingConditions, metav1.Condition{
 		Type:               managerControllerProgressingCondition,
 		Status:             metav1.ConditionTrue,
@@ -167,6 +200,70 @@ func (smcrc *Controller) getAuthToken(ctx context.Context, authTokenSecretNamesp
 	return authToken, nil
 }
 
+// cqlConnection holds what ScyllaDB Manager uses to connect to ScyllaDB over CQL.
+// The zero value means no credentials and no client certificate.
+type cqlConnection struct {
+	username          string
+	password          string
+	clientCertificate []byte
+	clientKey         []byte
+}
+
+func (smcrc *Controller) getCQLConnection(namespace string, cqlOptions *scyllav1alpha1.ScyllaDBManagerCQLOptions) (cqlConnection, error) {
+	var connection cqlConnection
+
+	if cqlOptions == nil {
+		return connection, nil
+	}
+
+	if cqlOptions.CredentialsSecretRef != nil {
+		values, err := smcrc.getSecretValues(namespace, cqlOptions.CredentialsSecretRef.Name, corev1.BasicAuthUsernameKey, corev1.BasicAuthPasswordKey)
+		if err != nil {
+			return cqlConnection{}, fmt.Errorf("can't get CQL credentials: %w", err)
+		}
+
+		connection.username = string(values[0])
+		connection.password = string(values[1])
+	}
+
+	if cqlOptions.ClientTLSKeyPairSecretRef != nil {
+		values, err := smcrc.getSecretValues(namespace, cqlOptions.ClientTLSKeyPairSecretRef.Name, corev1.TLSCertKey, corev1.TLSPrivateKeyKey)
+		if err != nil {
+			return cqlConnection{}, fmt.Errorf("can't get CQL client TLS key pair: %w", err)
+		}
+
+		connection.clientCertificate = values[0]
+		connection.clientKey = values[1]
+	}
+
+	return connection, nil
+}
+
+// getSecretValues returns the values of the keys in the order they are given. Error messages name the Secret and
+// the key, never a value.
+func (smcrc *Controller) getSecretValues(namespace, name string, keys ...string) ([][]byte, error) {
+	secret, err := smcrc.secretLister.Secrets(namespace).Get(name)
+	if err != nil {
+		return nil, fmt.Errorf("can't get Secret %q: %w", naming.ManualRef(namespace, name), err)
+	}
+
+	values := make([][]byte, 0, len(keys))
+	for _, key := range keys {
+		value, ok := secret.Data[key]
+		if !ok {
+			return nil, fmt.Errorf("key %q is missing in Secret %q", key, naming.ObjRef(secret))
+		}
+
+		if len(value) == 0 {
+			return nil, fmt.Errorf("key %q in Secret %q is empty", key, naming.ObjRef(secret))
+		}
+
+		values = append(values, value)
+	}
+
+	return values, nil
+}
+
 func scyllaDBManagerClusterName(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration) string {
 	nameOverrideAnnotationValue, hasNameOverrideAnnotation := smcr.Annotations[naming.ScyllaDBManagerClusterRegistrationNameOverrideAnnotation]
 	if hasNameOverrideAnnotation {
@@ -181,14 +278,21 @@ func scyllaDBManagerClusterName(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegis
 	return namespacePrefix + smcr.Spec.ScyllaDBClusterRef.Kind + "/" + smcr.Spec.ScyllaDBClusterRef.Name
 }
 
-func makeRequiredScyllaDBManagerCluster(name, ownerUID, host, authToken string) (*managerclient.Cluster, error) {
+func makeRequiredScyllaDBManagerCluster(name, ownerUID, host, authToken string, cqlConnection cqlConnection) (*managerclient.Cluster, error) {
+	// Without a client certificate ScyllaDB Manager can't pass the client authentication ScyllaDB requires on its TLS
+	// CQL port, so TLS stays forced off.
+	hasClientCertificate := len(cqlConnection.clientCertificate) > 0
+
 	requiredManagerCluster := &managerclient.Cluster{
-		Name:      name,
-		Host:      host,
-		AuthToken: authToken,
-		// TODO: enable CQL over TLS when https://github.com/scylladb/scylla-operator/issues/1673 is completed
-		ForceNonSslSessionPort: true,
-		ForceTLSDisabled:       true,
+		Name:                   name,
+		Host:                   host,
+		AuthToken:              authToken,
+		Username:               cqlConnection.username,
+		Password:               cqlConnection.password,
+		SslUserCertFile:        cqlConnection.clientCertificate,
+		SslUserKeyFile:         cqlConnection.clientKey,
+		ForceNonSslSessionPort: !hasClientCertificate,
+		ForceTLSDisabled:       !hasClientCertificate,
 		Labels: map[string]string{
 			naming.OwnerUIDLabel: ownerUID,
 		},
@@ -205,7 +309,7 @@ func makeRequiredScyllaDBManagerCluster(name, ownerUID, host, authToken string) 
 	return requiredManagerCluster, nil
 }
 
-func getScyllaDBManagerCluster(ctx context.Context, smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration, managerClient *managerclient.Client) (*managerclient.Cluster, bool, error) {
+func getScyllaDBManagerCluster(ctx context.Context, smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration, managerClient scyllaDBManagerClusterClient) (*managerclient.Cluster, bool, error) {
 	managerClusterName := scyllaDBManagerClusterName(smcr)
 
 	if smcr.Status.ClusterID != nil {

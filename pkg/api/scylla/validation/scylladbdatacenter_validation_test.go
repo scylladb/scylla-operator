@@ -671,6 +671,55 @@ func TestValidateScyllaDBDatacenter(t *testing.T) {
 			expectedErrorString: `spec.rackTemplate.scyllaDBManagerAgent.customConfigSecretRef: Invalid value: "-hello": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`,
 		},
 		{
+			name: "valid ScyllaDB Manager CQL options",
+			datacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sdc := newValidScyllaDBDatacenter()
+				sdc.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef:      &scyllav1alpha1.LocalObjectReference{Name: "manager-cql-credentials"},
+						ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{Name: "basic-local-user-admin"},
+					},
+				}
+				return sdc
+			}(),
+			expectedErrorList:   nil,
+			expectedErrorString: "",
+		},
+		{
+			name: "empty ScyllaDB Manager CQL credentials Secret name",
+			datacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sdc := newValidScyllaDBDatacenter()
+				sdc.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1alpha1.LocalObjectReference{Name: ""},
+					},
+				}
+				return sdc
+			}(),
+			expectedErrorList: field.ErrorList{
+				&field.Error{Type: field.ErrorTypeRequired, Field: "spec.scyllaDBManager.cql.credentialsSecretRef.name", BadValue: "", Detail: ""},
+			},
+			expectedErrorString: `spec.scyllaDBManager.cql.credentialsSecretRef.name: Required value`,
+		},
+		{
+			name: "invalid ScyllaDB Manager CQL Secret names",
+			datacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sdc := newValidScyllaDBDatacenter()
+				sdc.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef:      &scyllav1alpha1.LocalObjectReference{Name: "Invalid_Name"},
+						ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{Name: "-hello"},
+					},
+				}
+				return sdc
+			}(),
+			expectedErrorList: field.ErrorList{
+				&field.Error{Type: field.ErrorTypeInvalid, Field: "spec.scyllaDBManager.cql.credentialsSecretRef.name", BadValue: "Invalid_Name", Detail: `a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`},
+				&field.Error{Type: field.ErrorTypeInvalid, Field: "spec.scyllaDBManager.cql.clientTLSKeyPairSecretRef.name", BadValue: "-hello", Detail: `a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`},
+			},
+			expectedErrorString: `[spec.scyllaDBManager.cql.credentialsSecretRef.name: Invalid value: "Invalid_Name": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*'), spec.scyllaDBManager.cql.clientTLSKeyPairSecretRef.name: Invalid value: "-hello": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')]`,
+		},
+		{
 			name: "unset enableParallelNodeOperations",
 			datacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
 				sdc := newValidScyllaDBDatacenter()

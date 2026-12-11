@@ -53,6 +53,10 @@ func ValidateScyllaDBDatacenterSpec(spec scyllav1alpha1.ScyllaDBDatacenterSpec, 
 	allErrs = append(allErrs, ValidateScyllaDBDatacenterScyllaDB(&spec.ScyllaDB, fldPath.Child("scyllaDB"))...)
 	allErrs = append(allErrs, ValidateScyllaDBDatacenterScyllaDBManagerAgent(spec.ScyllaDBManagerAgent, fldPath.Child("scyllaDBManagerAgent"))...)
 
+	if spec.ScyllaDBManager != nil {
+		allErrs = append(allErrs, ValidateScyllaDBDatacenterScyllaDBManagerOptions(spec.ScyllaDBManager, fldPath.Child("scyllaDBManager"))...)
+	}
+
 	if spec.ScyllaDB.AdditionalScyllaDBArguments != nil {
 		allErrs = append(allErrs, ValidateScyllaArgsIPFamily(spec.GetIPFamily(), spec.ScyllaDB.AdditionalScyllaDBArguments, fldPath.Child("scyllaDB", "additionalScyllaDBArguments"))...)
 	}
@@ -194,6 +198,45 @@ func ValidateScyllaDBDatacenterScyllaDBManagerAgent(scyllaDBManagerAgent *scylla
 		if err != nil {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("image"), *scyllaDBManagerAgent.Image, fmt.Sprintf("unable to parse image: %v", err)))
 		}
+	}
+
+	return allErrs
+}
+
+func ValidateScyllaDBDatacenterScyllaDBManagerOptions(options *scyllav1alpha1.ScyllaDBManagerOptions, fldPath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+
+	if options.CQL != nil {
+		allErrs = append(allErrs, ValidateScyllaDBManagerCQLOptions(options.CQL, fldPath.Child("cql"))...)
+	}
+
+	return allErrs
+}
+
+func ValidateScyllaDBManagerCQLOptions(options *scyllav1alpha1.ScyllaDBManagerCQLOptions, fldPath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+
+	if options.CredentialsSecretRef != nil {
+		allErrs = append(allErrs, validateSecretReferenceName(options.CredentialsSecretRef.Name, fldPath.Child("credentialsSecretRef", "name"))...)
+	}
+
+	if options.ClientTLSKeyPairSecretRef != nil {
+		allErrs = append(allErrs, validateSecretReferenceName(options.ClientTLSKeyPairSecretRef.Name, fldPath.Child("clientTLSKeyPairSecretRef", "name"))...)
+	}
+
+	return allErrs
+}
+
+func validateSecretReferenceName(name string, fldPath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+
+	if len(name) == 0 {
+		allErrs = append(allErrs, field.Required(fldPath, ""))
+		return allErrs
+	}
+
+	for _, msg := range apimachineryvalidation.NameIsDNSSubdomain(name, false) {
+		allErrs = append(allErrs, field.Invalid(fldPath, name, msg))
 	}
 
 	return allErrs

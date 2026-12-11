@@ -69,6 +69,49 @@ func TestValidateScyllaDBManagerClusterRegistration(t *testing.T) {
 			expectedErrorString: `metadata.labels[internal.scylla-operator.scylladb.com/global-scylladb-manager]: Invalid value: "invalid": must be "true"`,
 		},
 		{
+			name: "valid cql",
+			scyllaDBManagerClusterRegistration: func() *scyllav1alpha1.ScyllaDBManagerClusterRegistration {
+				smcr := newValidScyllaDBManagerClusterRegistration()
+
+				smcr.Spec.CQL = &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+					CredentialsSecretRef:      &scyllav1alpha1.LocalObjectReference{Name: "manager-cql-credentials"},
+					ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{Name: "basic-local-user-admin"},
+				}
+
+				return smcr
+			}(),
+			expectedErrorList:   nil,
+			expectedErrorString: ``,
+		},
+		{
+			name: "invalid cql Secret names",
+			scyllaDBManagerClusterRegistration: func() *scyllav1alpha1.ScyllaDBManagerClusterRegistration {
+				smcr := newValidScyllaDBManagerClusterRegistration()
+
+				smcr.Spec.CQL = &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+					CredentialsSecretRef:      &scyllav1alpha1.LocalObjectReference{Name: ""},
+					ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{Name: "-hello"},
+				}
+
+				return smcr
+			}(),
+			expectedErrorList: field.ErrorList{
+				&field.Error{
+					Type:     field.ErrorTypeRequired,
+					Field:    `spec.cql.credentialsSecretRef.name`,
+					BadValue: ``,
+					Detail:   ``,
+				},
+				&field.Error{
+					Type:     field.ErrorTypeInvalid,
+					Field:    `spec.cql.clientTLSKeyPairSecretRef.name`,
+					BadValue: `-hello`,
+					Detail:   `a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')`,
+				},
+			},
+			expectedErrorString: `[spec.cql.credentialsSecretRef.name: Required value, spec.cql.clientTLSKeyPairSecretRef.name: Invalid value: "-hello": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')]`,
+		},
+		{
 			name: "empty scyllaDBClusterRef name",
 			scyllaDBManagerClusterRegistration: func() *scyllav1alpha1.ScyllaDBManagerClusterRegistration {
 				smcr := newValidScyllaDBManagerClusterRegistration()

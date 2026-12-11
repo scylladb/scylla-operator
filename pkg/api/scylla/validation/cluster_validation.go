@@ -194,6 +194,10 @@ func ValidateScyllaClusterSpec(spec *scyllav1.ScyllaClusterSpec, fldPath *field.
 		allErrs = append(allErrs, ValidateBackupTaskSpec(&b, fldPath.Child("backups").Index(i))...)
 	}
 
+	if spec.ScyllaDBManager != nil {
+		allErrs = append(allErrs, ValidateScyllaClusterScyllaDBManagerOptions(spec.ScyllaDBManager, fldPath.Child("scyllaDBManager"))...)
+	}
+
 	if spec.GenericUpgrade != nil {
 		if spec.GenericUpgrade.FailureStrategy != scyllav1.GenericUpgradeFailureStrategyRetry {
 			allErrs = append(allErrs, field.NotSupported(fldPath.Child("genericUpgrade", "failureStrategy"), spec.GenericUpgrade.FailureStrategy, []string{string(scyllav1.GenericUpgradeFailureStrategyRetry)}))
@@ -225,6 +229,24 @@ func ValidateScyllaClusterSpec(spec *scyllav1.ScyllaClusterSpec, fldPath *field.
 	if spec.EnableParallelNodeOperations != nil && *spec.EnableParallelNodeOperations {
 		// spec.version is used verbatim as the tag of the ScyllaDB image, so there's no image reference to strip the version from.
 		allErrs = append(allErrs, validateEnabledParallelNodeOperationsScyllaDBVersion(spec.Version, fldPath.Child("enableParallelNodeOperations"))...)
+	}
+
+	return allErrs
+}
+
+func ValidateScyllaClusterScyllaDBManagerOptions(options *scyllav1.ScyllaDBManagerOptions, fldPath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+
+	if options.CQL != nil {
+		cqlFldPath := fldPath.Child("cql")
+
+		if options.CQL.CredentialsSecretRef != nil {
+			allErrs = append(allErrs, validateSecretReferenceName(options.CQL.CredentialsSecretRef.Name, cqlFldPath.Child("credentialsSecretRef", "name"))...)
+		}
+
+		if options.CQL.ClientTLSKeyPairSecretRef != nil {
+			allErrs = append(allErrs, validateSecretReferenceName(options.CQL.ClientTLSKeyPairSecretRef.Name, cqlFldPath.Child("clientTLSKeyPairSecretRef", "name"))...)
+		}
 	}
 
 	return allErrs

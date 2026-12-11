@@ -78,18 +78,18 @@ var _ = g.Describe("Node tuning controller with image pull secrets", func() {
 		g.By("Waiting for the node setup DaemonSet and the sysctls ConfigMap")
 		var ds *appsv1.DaemonSet
 		o.Eventually(func(eo o.Gomega, ctx context.Context) {
-			ds, err = env.TypedKubeClient().AppsV1().DaemonSets(naming.ScyllaOperatorNodeTuningNamespace).Get(ctx, fmt.Sprintf("%s-node-setup", nc.Name), metav1.GetOptions{})
+			ds, err = env.TypedKubeClient().AppsV1().DaemonSets(naming.DefaultScyllaOperatorNodeTuningNamespace).Get(ctx, fmt.Sprintf("%s-node-setup", nc.Name), metav1.GetOptions{})
 			eo.Expect(err).NotTo(o.HaveOccurred())
 
 			sysctlConfigMapName, err := naming.NodeConfigSysctlConfigMapName(nc)
 			eo.Expect(err).NotTo(o.HaveOccurred())
-			_, err = env.TypedKubeClient().CoreV1().ConfigMaps(naming.ScyllaOperatorNodeTuningNamespace).Get(ctx, sysctlConfigMapName, metav1.GetOptions{})
+			_, err = env.TypedKubeClient().CoreV1().ConfigMaps(naming.DefaultScyllaOperatorNodeTuningNamespace).Get(ctx, sysctlConfigMapName, metav1.GetOptions{})
 			eo.Expect(err).NotTo(o.HaveOccurred())
 		}).WithContext(ctx).WithTimeout(30 * time.Second).WithPolling(100 * time.Millisecond).Should(o.Succeed())
 
 		// There's no DaemonSet controller in envtest, so the node setup Pod the controller runs in is created here.
 		g.By("Creating the node setup Pod")
-		selfPod, err := env.TypedKubeClient().CoreV1().Pods(naming.ScyllaOperatorNodeTuningNamespace).Create(ctx, &corev1.Pod{
+		selfPod, err := env.TypedKubeClient().CoreV1().Pods(naming.DefaultScyllaOperatorNodeTuningNamespace).Create(ctx, &corev1.Pod{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: fmt.Sprintf("%s-envtest", ds.Name),
 				OwnerReferences: []metav1.OwnerReference{
@@ -242,14 +242,14 @@ func runNodeTuneController(ctx context.Context, e *envtest.Environment, fakes no
 	}
 
 	scyllaInformers := scyllainformers.NewSharedInformerFactory(e.ScyllaClient(), 0)
-	namespacedKubeInformers := kubeinformers.NewSharedInformerFactoryWithOptions(e.TypedKubeClient(), 0, kubeinformers.WithNamespace(naming.ScyllaOperatorNodeTuningNamespace))
+	namespacedKubeInformers := kubeinformers.NewSharedInformerFactoryWithOptions(e.TypedKubeClient(), 0, kubeinformers.WithNamespace(naming.DefaultScyllaOperatorNodeTuningNamespace))
 	localNodeScyllaCoreInformers := kubeinformers.NewSharedInformerFactoryWithOptions(e.TypedKubeClient(), 0, kubeinformers.WithTweakListOptions(
 		func(options *metav1.ListOptions) {
 			options.LabelSelector = naming.ScyllaSelector().String()
 			options.FieldSelector = fields.OneTermEqualSelector("spec.nodeName", node.Name).String()
 		},
 	))
-	selfPodInformers := kubeinformers.NewSharedInformerFactoryWithOptions(e.TypedKubeClient(), 0, kubeinformers.WithNamespace(naming.ScyllaOperatorNodeTuningNamespace), kubeinformers.WithTweakListOptions(
+	selfPodInformers := kubeinformers.NewSharedInformerFactoryWithOptions(e.TypedKubeClient(), 0, kubeinformers.WithNamespace(naming.DefaultScyllaOperatorNodeTuningNamespace), kubeinformers.WithTweakListOptions(
 		func(options *metav1.ListOptions) {
 			options.FieldSelector = fields.OneTermEqualSelector("metadata.name", podName).String()
 		},
@@ -267,7 +267,7 @@ func runNodeTuneController(ctx context.Context, e *envtest.Environment, fakes no
 		namespacedKubeInformers.Batch().V1().Jobs(),
 		namespacedKubeInformers.Core().V1().ConfigMaps(),
 		selfPodInformers.Core().V1().Pods(),
-		naming.ScyllaOperatorNodeTuningNamespace,
+		naming.DefaultScyllaOperatorNodeTuningNamespace,
 		podName,
 		node.Name,
 		node.UID,
@@ -309,7 +309,7 @@ func waitForTuningJobsImagePullSecrets(ctx context.Context, e *envtest.Environme
 	g.GinkgoHelper()
 
 	o.Eventually(func(eo o.Gomega, ctx context.Context) {
-		jobs, err := e.TypedKubeClient().BatchV1().Jobs(naming.ScyllaOperatorNodeTuningNamespace).List(ctx, metav1.ListOptions{
+		jobs, err := e.TypedKubeClient().BatchV1().Jobs(naming.DefaultScyllaOperatorNodeTuningNamespace).List(ctx, metav1.ListOptions{
 			LabelSelector: labels.SelectorFromSet(map[string]string{
 				naming.NodeConfigNameLabel: nc.Name,
 			}).String(),

@@ -80,6 +80,10 @@ function install-operator() {
   SCYLLA_OPERATOR_FEATURE_GATES="${SCYLLA_OPERATOR_FEATURE_GATES:-AllAlpha=true,AllBeta=true}"
   export SCYLLA_OPERATOR_FEATURE_GATES
 
+  # Empty leaves the operator's default node tuning namespace.
+  SO_NODE_TUNING_NAMESPACE="${SO_NODE_TUNING_NAMESPACE:-}"
+  export SO_NODE_TUNING_NAMESPACE
+
   SO_INSTALL_MODE="${SO_INSTALL_MODE:-manifests}"
   if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" && "${SO_INSTALL_MODE}" != "manifests" && "${SO_INSTALL_MODE}" != "helm" ]]; then
     echo "SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH is only supported when SO_INSTALL_MODE is 'manifests' or 'helm'" > /dev/stderr
@@ -186,6 +190,20 @@ patches:
       kind: Deployment
       name: scylla-operator
 EOF
+
+  if [[ -n "${SO_NODE_TUNING_NAMESPACE}" ]]; then
+    cat >> "${ARTIFACTS_DEPLOY_DIR}/operator/kustomization.yaml" << EOF
+- patch: |
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: "--node-tuning-namespace=${SO_NODE_TUNING_NAMESPACE}"
+  target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: scylla-operator
+EOF
+  fi
 
   if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
     cat >> "${ARTIFACTS_DEPLOY_DIR}/operator/kustomization.yaml" << EOF
@@ -297,6 +315,10 @@ additionalArgs:
 - "--feature-gates=${SCYLLA_OPERATOR_FEATURE_GATES}"
 EOF
 
+  if [[ -n "${SO_NODE_TUNING_NAMESPACE}" ]]; then
+    yq e --inplace '.nodeTuningNamespace = strenv(SO_NODE_TUNING_NAMESPACE)' "${ARTIFACTS_DEPLOY_DIR}/operator/values.yaml"
+  fi
+
   if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
     yq e --inplace '.imagePullSecrets = [{"name": "image-pull-secret"}]' "${ARTIFACTS_DEPLOY_DIR}/operator/values.yaml"
     create-namespace-with-image-pull-secret scylla-operator
@@ -358,6 +380,22 @@ patches:
         - name: SCYLLA_OPERATOR_FEATURE_GATES
           value: "${SCYLLA_OPERATOR_FEATURE_GATES}"
 EOF
+
+  if [[ -n "${SO_NODE_TUNING_NAMESPACE}" ]]; then
+    cat >> "${ARTIFACTS_DEPLOY_DIR}/olm/kustomization.yaml" << EOF
+- patch: |-
+    - op: add
+      path: /spec/config/env/-
+      value:
+        name: SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE
+        value: "${SO_NODE_TUNING_NAMESPACE}"
+  target:
+    group: operators.coreos.com
+    version: v1alpha1
+    kind: Subscription
+    name: scylladb-operator-subscription
+EOF
+  fi
 
   kubectl kustomize --load-restrictor=LoadRestrictionsNone "${ARTIFACTS_DEPLOY_DIR}/olm" | kubectl_create -f=-
 }

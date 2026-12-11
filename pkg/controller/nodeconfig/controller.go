@@ -73,15 +73,16 @@ type Controller struct {
 	queue    workqueue.TypedRateLimitingInterface[string]
 	handlers *controllerhelpers.Handlers[*scyllav1alpha1.NodeConfig]
 
-	operatorImage string
+	operatorImage       string
+	nodeTuningNamespace string
 }
 
 func isManagedByNodeConfigController(obj kubeinterfaces.ObjectInterface) bool {
 	return obj.GetLabels()[naming.NodeConfigNameLabel] == naming.NodeConfigAppName
 }
 
-func isNodeTuningNamespace(obj kubeinterfaces.ObjectInterface) bool {
-	return obj.GetName() == naming.ScyllaOperatorNodeTuningNamespace
+func (ncc *Controller) isNodeTuningNamespace(obj kubeinterfaces.ObjectInterface) bool {
+	return obj.GetName() == ncc.nodeTuningNamespace
 }
 
 func NewController(
@@ -99,6 +100,7 @@ func NewController(
 	serviceAccountInformer corev1informers.ServiceAccountInformer,
 	configMapInformer corev1informers.ConfigMapInformer,
 	operatorImage string,
+	nodeTuningNamespace string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -143,7 +145,8 @@ func NewController(
 			},
 		),
 
-		operatorImage: operatorImage,
+		operatorImage:       operatorImage,
+		nodeTuningNamespace: nodeTuningNamespace,
 	}
 
 	var err error
@@ -261,7 +264,7 @@ func (ncc *Controller) deleteDaemonSet(obj interface{}) {
 func (ncc *Controller) addNamespace(obj interface{}) {
 	ncc.handlers.HandleAdd(
 		obj.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 	)
 }
 
@@ -269,7 +272,7 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 	ncc.handlers.HandleUpdate(
 		old.(*corev1.Namespace),
 		cur.(*corev1.Namespace),
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 		ncc.deleteNamespace,
 	)
 }
@@ -277,7 +280,7 @@ func (ncc *Controller) updateNamespace(old, cur interface{}) {
 func (ncc *Controller) deleteNamespace(obj interface{}) {
 	ncc.handlers.HandleDelete(
 		obj,
-		ncc.handlers.EnqueueAllWithUntypedFilterFunc(isNodeTuningNamespace),
+		ncc.handlers.EnqueueAllWithUntypedFilterFunc(ncc.isNodeTuningNamespace),
 	)
 }
 

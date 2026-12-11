@@ -22,3 +22,7 @@ export SCYLLA_OPERATOR_FEATURE_GATES
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="${SO_SCYLLACLUSTER_STORAGECLASS_NAME=scylladb-local-xfs}"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
+# Node tuning runs in a namespace with a generated name, so that the suites don't rely on the default one.
+SO_NODE_TUNING_NAMESPACE="${SO_NODE_TUNING_NAMESPACE:-scylla-operator-node-tuning-$( printf '%05x' "$(( (RANDOM << 15 | RANDOM) & 0xfffff ))" )}"
+export SO_NODE_TUNING_NAMESPACE
+

@@ -262,8 +262,8 @@ func GetPodsForStatefulSet(ctx context.Context, client corev1client.CoreV1Interf
 	return utilsv1alpha1.GetPodsForStatefulSet(ctx, client, sts)
 }
 
-func GetDaemonSetsForNodeConfig(ctx context.Context, client appv1client.AppsV1Interface, nc *scyllav1alpha1.NodeConfig) ([]*appsv1.DaemonSet, error) {
-	daemonSetList, err := client.DaemonSets(naming.ScyllaOperatorNodeTuningNamespace).List(ctx, metav1.ListOptions{
+func GetDaemonSetsForNodeConfig(ctx context.Context, client appv1client.DaemonSetInterface, nc *scyllav1alpha1.NodeConfig) ([]*appsv1.DaemonSet, error) {
+	daemonSetList, err := client.List(ctx, metav1.ListOptions{
 		LabelSelector: labels.Set{
 			naming.NodeConfigNameLabel: nc.Name,
 		}.AsSelector().String(),

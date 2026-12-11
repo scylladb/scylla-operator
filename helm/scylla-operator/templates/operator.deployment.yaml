@@ -39,6 +39,9 @@ spec:
         args:
         - operator
         - --loglevel={{ .Values.logLevel }}
+        {{- with .Values.nodeTuningNamespace }}
+        - --node-tuning-namespace={{ . }}
+        {{- end }}
         {{- range $arg := .Values.additionalArgs }}
         - {{ $arg }}
         {{- end }}

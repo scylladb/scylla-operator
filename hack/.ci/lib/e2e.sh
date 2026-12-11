@@ -262,6 +262,11 @@ function run-e2e {
     exit 2
   fi
 
+  if [ -z "${SO_NODE_TUNING_NAMESPACE:-}" ]; then
+    echo "SO_NODE_TUNING_NAMESPACE can't be empty" > /dev/stderr
+    exit 2
+  fi
+
   if [ -z "${SO_SCYLLACLUSTER_NODE_SERVICE_TYPE+x}" ]; then
     echo "SO_SCYLLACLUSTER_NODE_SERVICE_TYPE can't be empty" > /dev/stderr
     exit 2
@@ -422,6 +427,7 @@ function run-e2e {
     "--parallelism=${SO_E2E_PARALLELISM}"
     "--timeout=${SO_E2E_TIMEOUT}"
     "--feature-gates=${SCYLLA_OPERATOR_FEATURE_GATES}"
+    "--node-tuning-namespace=${SO_NODE_TUNING_NAMESPACE}"
     "--ingress-controller-address=${ingress_controller_address}"
     "--ingress-controller-ingress-class-name=${ingress_class_name}"
     "--ingress-controller-custom-annotations=${ingress_custom_annotations}"

@@ -23,7 +23,6 @@ import (
 )
 
 const (
-	namespace      = "scylla-operator"
 	deploymentName = "scylla-operator"
 	containerName  = "scylla-operator"
 
@@ -45,7 +44,7 @@ type OperatorDeploymentModifier interface {
 func NewOperatorDeploymentModifier(ctx context.Context, f *framework.Framework) OperatorDeploymentModifier {
 	g.GinkgoHelper()
 
-	switch p := platform.DetectPlatform(ctx, f.KubeAdminClient()); p {
+	switch p := platform.DetectPlatform(ctx, f.KubeAdminClient(), framework.TestContext.ScyllaOperatorNamespace); p {
 	case platform.PlatformOLM:
 		return newOLMOperatorDeploymentModifier(ctx, f)
 	case platform.PlatformOther:
@@ -134,7 +133,7 @@ func waitForOperatorContainer(ctx context.Context, f *framework.Framework, condi
 	defer waitCtxCancel()
 	_, err := controllerhelpers.WaitForDeploymentState(
 		waitCtx,
-		f.KubeAdminClient().AppsV1().Deployments(namespace),
+		f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace),
 		deploymentName,
 		controllerhelpers.WaitForStateOptions{},
 		func(deploy *appsv1.Deployment) (bool, error) {
@@ -160,7 +159,7 @@ func waitForOperatorContainer(ctx context.Context, f *framework.Framework, condi
 func addRestoringCleaner(ctx context.Context, f *framework.Framework, resourceInfo collect.ResourceInfo, objectNamespace, objectName string) {
 	g.GinkgoHelper()
 
-	deploy, err := f.KubeAdminClient().AppsV1().Deployments(namespace).Get(ctx, deploymentName, metav1.GetOptions{})
+	deploy, err := f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Get(ctx, deploymentName, metav1.GetOptions{})
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	container, err := getOperatorContainer(deploy)

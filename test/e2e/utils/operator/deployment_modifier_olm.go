@@ -48,7 +48,7 @@ var _ OperatorDeploymentModifier = &olmOperatorDeploymentModifier{}
 func newOLMOperatorDeploymentModifier(ctx context.Context, f *framework.Framework) *olmOperatorDeploymentModifier {
 	g.GinkgoHelper()
 
-	deploy, err := f.KubeAdminClient().AppsV1().Deployments(namespace).Get(ctx, deploymentName, metav1.GetOptions{})
+	deploy, err := f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Get(ctx, deploymentName, metav1.GetOptions{})
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	subscription := getOLMSubscription(ctx, f, deploy)
@@ -98,7 +98,7 @@ func (m *olmOperatorDeploymentModifier) UnsetFlags(ctx context.Context, names ..
 func (m *olmOperatorDeploymentModifier) updateFlags(ctx context.Context, set map[string]string, unset []string) {
 	g.GinkgoHelper()
 
-	deploy, err := m.f.KubeAdminClient().AppsV1().Deployments(namespace).Get(ctx, deploymentName, metav1.GetOptions{})
+	deploy, err := m.f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Get(ctx, deploymentName, metav1.GetOptions{})
 	o.Expect(err).NotTo(o.HaveOccurred())
 
 	container, err := getOperatorContainer(deploy)

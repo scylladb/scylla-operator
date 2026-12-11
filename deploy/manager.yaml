@@ -38,7 +38,7 @@ spec:
           kubernetes.io/metadata.name: scylla-manager
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: scylla-operator
+          kubernetes.io/metadata.name: "scylla-operator"
 
 ---
 apiVersion: v1

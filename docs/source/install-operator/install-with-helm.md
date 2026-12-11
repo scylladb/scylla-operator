@@ -12,7 +12,8 @@ Helm does not support managing CustomResourceDefinition resources ([helm#5871](h
 :::
 
 :::{note}
-ScyllaDB Operator must run in the `scylla-operator` namespace.
+The commands on this page install ScyllaDB Operator into the `scylla-operator` namespace.
+To use another namespace, see [Install into another namespace](#install-into-another-namespace).
 :::
 
 ## Prerequisites
@@ -84,6 +85,18 @@ kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/webhook-
 ```
 
 **Expected output:** Both Deployments report `successfully rolled out`.
+
+### Install into another namespace
+
+The chart installs ScyllaDB Operator into the namespace of the release.
+To use another namespace, pass it to `--namespace` instead of `scylla-operator` when you install the chart.
+In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+Choose the namespace when you install ScyllaDB Operator.
+Moving an existing installation to another namespace isn't supported.
+A cluster can run only one ScyllaDB Operator, whatever its namespace.
+
+If you install ScyllaDB Manager, let ScyllaDB Operator through its NetworkPolicy, as described in [Install ScyllaDB Manager](../deploy-scylladb/install-scylladb-manager.md#if-scylladb-operator-runs-in-another-namespace).
 
 ## Install Prometheus Operator (optional)
 

@@ -9,7 +9,8 @@ For production deployments, replace the image reference in all manifests with a 
 :::
 
 :::{note}
-ScyllaDB Operator must run in the `scylla-operator` namespace.
+The manifests install ScyllaDB Operator into the `scylla-operator` namespace.
+To use another namespace, see [Install into another namespace](#install-into-another-namespace).
 :::
 
 ## Prerequisites
@@ -47,6 +48,8 @@ Install the ScyllaDB Operator:
 kubectl -n=scylla-operator apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
 :::
 
+To install it into another namespace, follow [Install into another namespace](#install-into-another-namespace) instead of this step.
+
 :::{caution}
 The ScyllaDB Operator deployment contains a `SCYLLA_OPERATOR_IMAGE` environment variable that must always match the operator's container image.
 If you pin the image to a specific version, update both the `image` field and the `SCYLLA_OPERATOR_IMAGE` value:
@@ -75,6 +78,70 @@ Wait for the operator to become ready:
 kubectl wait --for='condition=established' --timeout=60s crd/scyllaclusters.scylla.scylladb.com crd/nodeconfigs.scylla.scylladb.com crd/scyllaoperatorconfigs.scylla.scylladb.com crd/scylladbmonitorings.scylla.scylladb.com
 kubectl -n=scylla-operator rollout status --timeout=10m deployment.apps/{scylla-operator,webhook-server}
 :::
+
+### Install into another namespace
+
+Choose the namespace when you install ScyllaDB Operator.
+Moving an existing installation to another namespace isn't supported.
+A cluster can run only one ScyllaDB Operator, whatever its namespace.
+
+Download the manifest:
+
+:::{code-block} console
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
+:::
+
+In `operator.yaml`, replace `scylla-operator` with your namespace in these places:
+
+- the name of the Namespace
+- every `namespace: "scylla-operator"` field
+- the DNS name of the webhook Certificate
+- the `cert-manager.io/inject-ca-from` annotation of both webhook configurations
+
+Keep the other occurrences of `scylla-operator`, such as object names and labels.
+In the example below, `my-scylla-operator` is your namespace, and the highlighted lines are the ones you change:
+
+:::{code-block} yaml
+:emphasize-lines: 3,7,10,15,20,26
+# Namespace scylla-operator
+metadata:
+  name: my-scylla-operator
+---
+# Certificate scylla-operator-serving-cert
+metadata:
+  namespace: "my-scylla-operator"
+spec:
+  dnsNames:
+  - scylla-operator-webhook.my-scylla-operator.svc
+---
+# MutatingWebhookConfiguration and ValidatingWebhookConfiguration scylla-operator
+metadata:
+  annotations:
+    cert-manager.io/inject-ca-from: my-scylla-operator/scylla-operator-serving-cert
+webhooks:
+- clientConfig:
+    service:
+      name: scylla-operator-webhook
+      namespace: "my-scylla-operator"
+---
+# ClusterRoleBinding scylla-operator
+subjects:
+- kind: ServiceAccount
+  name: scylla-operator
+  namespace: "my-scylla-operator"
+:::
+
+Apply the edited manifest instead of `deploy/operator.yaml`:
+
+:::{code-block} console
+kubectl -n=my-scylla-operator apply --server-side -f=operator.yaml
+:::
+
+Then wait for the operator to become ready with the commands above.
+In those and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+If you install ScyllaDB Manager, let ScyllaDB Operator through its NetworkPolicy, as described in [Install ScyllaDB Manager](../deploy-scylladb/install-scylladb-manager.md#if-scylladb-operator-runs-in-another-namespace).
 
 ## Install Prometheus Operator (optional)
 

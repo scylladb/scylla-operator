@@ -62,6 +62,7 @@ type TestFrameworkOptions struct {
 	ObjectStorageOptions
 
 	ArtifactsDir                 string
+	ScyllaOperatorNamespace      string
 	CleanupPolicyUntyped         string
 	CleanupPolicy                framework.CleanupPolicyType
 	IngressController            *IngressControllerOptions
@@ -79,6 +80,7 @@ func NewTestFrameworkOptions(streams genericclioptions.IOStreams, userAgent stri
 	return &TestFrameworkOptions{
 		MultiDatacenterClientConfig: genericclioptions.NewMultiDatacenterClientConfig(userAgent),
 		ArtifactsDir:                "",
+		ScyllaOperatorNamespace:     "scylla-operator",
 		CleanupPolicyUntyped:        string(framework.CleanupPolicyAlways),
 		IngressController:           &IngressControllerOptions{},
 		ScyllaClusterOptionsUntyped: &ScyllaClusterOptions{
@@ -100,6 +102,7 @@ func (o *TestFrameworkOptions) AddFlags(cmd *cobra.Command) {
 	o.ObjectStorageOptions.AddFlags(cmd)
 
 	cmd.PersistentFlags().StringVarP(&o.ArtifactsDir, "artifacts-dir", "", o.ArtifactsDir, "A directory for storing test artifacts. No data is collected until set.")
+	cmd.PersistentFlags().StringVarP(&o.ScyllaOperatorNamespace, "scylla-operator-namespace", "", o.ScyllaOperatorNamespace, "Namespace ScyllaDB Operator is installed into, in every cluster.")
 	cmd.PersistentFlags().StringVarP(&o.CleanupPolicyUntyped, "delete-namespace-policy", "", o.CleanupPolicyUntyped, fmt.Sprintf("Namespace deletion policy. Allowed values are [%s].", strings.Join(
 		[]string{
 			string(framework.CleanupPolicyAlways),
@@ -274,6 +277,7 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 		RestConfig:                         o.ClientConfig.RestConfig,
 		WorkerRestConfigs:                  workerRestConfigs,
 		ArtifactsDir:                       o.ArtifactsDir,
+		ScyllaOperatorNamespace:            o.ScyllaOperatorNamespace,
 		CleanupPolicy:                      o.CleanupPolicy,
 		ScyllaClusterOptions:               o.scyllaClusterOptions,
 		ScyllaDBImageRef:                   o.ScyllaDBImageRef,

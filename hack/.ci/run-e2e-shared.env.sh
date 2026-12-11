@@ -6,6 +6,13 @@
 set -euExo pipefail
 shopt -s inherit_errexit
 
+source "$( dirname "${BASH_SOURCE[0]}" )/../lib/bash.sh"
+
+# The operator is installed into a namespace with a generated name, so that every suite runs against an operator
+# outside its default namespace.
+SO_SCYLLA_OPERATOR_NAMESPACE="${SO_SCYLLA_OPERATOR_NAMESPACE:-$( generate-name scylla-operator- )}"
+export SO_SCYLLA_OPERATOR_NAMESPACE
+
 crypto_key_buffer_size_multiplier=1
 if [[ -n "${SO_E2E_PARALLELISM:-}" && "${SO_E2E_PARALLELISM}" -ne 0 ]]; then
   crypto_key_buffer_size_multiplier="${SO_E2E_PARALLELISM}"

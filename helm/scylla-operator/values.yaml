@@ -10,7 +10,7 @@ image:
   # Overrides the image tag whose default is the chart appVersion.
   tag: ""
 
-# Secrets in the scylla-operator namespace used for pulling the image of Scylla Operator and webhook server pods.
+# Secrets in the release namespace used for pulling the image of Scylla Operator and webhook server pods.
 imagePullSecrets: [ ]
 
 # Scylla Operator log level, 0-9 (higher number means more detailed logs)

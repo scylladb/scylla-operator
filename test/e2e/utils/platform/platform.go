@@ -12,7 +12,6 @@ import (
 )
 
 const (
-	operatorNamespace      = "scylla-operator"
 	operatorDeploymentName = "scylla-operator"
 
 	olmOwnerKindLabel = "olm.owner.kind"
@@ -29,8 +28,9 @@ const (
 	PlatformOther Platform = "Other"
 )
 
-// DetectPlatform detects the platform from the operator Deployment, which OLM labels with the kind of its owner.
-func DetectPlatform(ctx context.Context, client kubernetes.Interface) Platform {
+// DetectPlatform detects the platform from the operator Deployment in the given namespace, which OLM labels with the
+// kind of its owner.
+func DetectPlatform(ctx context.Context, client kubernetes.Interface, operatorNamespace string) Platform {
 	g.GinkgoHelper()
 
 	deploy, err := client.AppsV1().Deployments(operatorNamespace).Get(ctx, operatorDeploymentName, metav1.GetOptions{})

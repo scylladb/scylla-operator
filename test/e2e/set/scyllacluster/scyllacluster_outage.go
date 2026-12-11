@@ -90,12 +90,12 @@ var _ = g.Describe("ScyllaCluster", framework.SuiteSerial, func() {
 		scyllaclusterverification.WaitForFullQuorum(ctx, f.KubeClient().CoreV1(), sc)
 
 		framework.By("Saving the original operator replica count")
-		operatorDeploy, err := f.KubeAdminClient().AppsV1().Deployments(operatorNamespace).Get(ctx, operatorDeploymentName, metav1.GetOptions{})
+		operatorDeploy, err := f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace).Get(ctx, operatorDeploymentName, metav1.GetOptions{})
 		o.Expect(err).NotTo(o.HaveOccurred())
 		originalOperatorReplicas := *operatorDeploy.Spec.Replicas
 		o.Expect(originalOperatorReplicas).To(o.BeNumerically(">", 0))
 
-		operatorDeployments := f.KubeAdminClient().AppsV1().Deployments(operatorNamespace)
+		operatorDeployments := f.KubeAdminClient().AppsV1().Deployments(framework.TestContext.ScyllaOperatorNamespace)
 
 		g.DeferCleanup(func(ctx context.Context) {
 			setOperatorDeploymentReplicasAndWaitForRollout(ctx, operatorDeployments, originalOperatorReplicas)

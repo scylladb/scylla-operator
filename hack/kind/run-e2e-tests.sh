@@ -116,6 +116,16 @@ esac
 
 source "${repo_root}/hack/kind/lib.sh"
 source "${repo_root}/hack/lib/kube.sh"
+
+# The setup installed the operator into a generated namespace, which the suites have to know.
+if [[ -z "${SO_SCYLLA_OPERATOR_NAMESPACE:-}" ]]; then
+  SO_SCYLLA_OPERATOR_NAMESPACE="$( find-scylla-operator-namespace )"
+  if [[ -z "${SO_SCYLLA_OPERATOR_NAMESPACE}" ]]; then
+    echo "ScyllaDB Operator isn't installed in kind cluster ${CLUSTER_NAME}" > /dev/stderr
+    exit 1
+  fi
+  export SO_SCYLLA_OPERATOR_NAMESPACE
+fi
 source "${repo_root}/hack/.ci/lib/e2e.sh"
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 

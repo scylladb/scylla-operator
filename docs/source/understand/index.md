@@ -37,6 +37,7 @@ ScyllaDB Operator installs into three namespaces:
   - **Node tuning agents** — privileged DaemonSets and Jobs created by the NodeConfig controller to set up disks, filesystems, and performance tuning on Kubernetes nodes.
 ```
 
+`scylla-operator` is the default namespace of ScyllaDB Operator; you can choose another one when you install it.
 Your ScyllaDB clusters run in your own namespaces, separate from the Operator.
 
 ## Custom resources
@@ -154,7 +155,7 @@ Additional controllers run **inside ScyllaDB pods** rather than in the Operator 
 ## Admission webhooks
 
 The Operator runs a webhook server that validates **create** and **update** operations on all public CRDs.
-The webhook server runs as a separate Deployment (`scylla-operator-webhook-server`) in the `scylla-operator` namespace and is exposed via a Service on port 443.
+The webhook server runs as a separate Deployment (`scylla-operator-webhook-server`) in the Operator's namespace and is exposed via a Service on port 443.
 
 TLS certificates for the webhook server are provisioned automatically using [cert-manager](https://cert-manager.io/).
 The `ValidatingWebhookConfiguration` is configured with a `caBundle` injected by cert-manager.

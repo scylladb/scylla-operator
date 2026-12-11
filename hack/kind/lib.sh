@@ -218,3 +218,15 @@ function push-images-to-kind-private-registry {
   export PROMETHEUS_DEFAULT_BASE_IMAGE
   echo "Prometheus default base image: ${PROMETHEUS_DEFAULT_BASE_IMAGE}"
 }
+
+# find-scylla-operator-namespace prints the namespace of the ScyllaDB Operator Deployment in the cluster KUBECONFIG
+# points at, or nothing if the operator isn't installed. It fails if the operator runs in more than one namespace.
+function find-scylla-operator-namespace {
+  local namespaces
+  namespaces="$( kubectl get deployments --all-namespaces --field-selector=metadata.name=scylla-operator -o=jsonpath='{range .items[*]}{.metadata.namespace}{"\n"}{end}' )"
+  if [[ "$( wc -l <<< "${namespaces}" )" -gt 1 ]]; then
+    echo "ScyllaDB Operator runs in more than one namespace: ${namespaces//$'\n'/, }" > /dev/stderr
+    exit 1
+  fi
+  echo "${namespaces}"
+}

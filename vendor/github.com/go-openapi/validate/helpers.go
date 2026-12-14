@@ -59,6 +59,10 @@ const (
 	swaggerOperationID      = "operationId"
 	swaggerSecurity         = "security"
 	swaggerCollectionFormat = "collectionFormat"
+	swaggerSwagger          = "swagger"
+
+	// swaggerVersion is the only value of the swagger field this package validates.
+	swaggerVersion = "2.0"
 
 	// securitySchemeOAuth2 is the only security scheme type whose requirements carry scopes.
 	securitySchemeOAuth2 = "oauth2"
@@ -162,10 +166,6 @@ type errorHelper struct {
 	// A collection of unexported helpers for error construction
 }
 
-func (h *errorHelper) sErr(err errors.Error, recycle bool) *Result {
-	return h.sErrAt(nil, err, recycle)
-}
-
 // sErrAt builds a Result from a standard errors.Error reported at a known location.
 func (h *errorHelper) sErrAt(at pathSegments, err errors.Error, recycle bool) *Result {
 	var result *Result
@@ -197,8 +197,17 @@ type pathHelper struct {
 	// A collection of unexported helpers for path validation
 }
 
+const (
+	// strippedParam replaces a path parameter in a stripped path. URL paths do not carry a NUL
+	// byte, so a literal segment such as /pets/X does not match a stripped /pets/{id}.
+	strippedParam = "\x00"
+
+	// strippedParamDisplay replaces strippedParam when a stripped path is printed.
+	strippedParamDisplay = "X"
+)
+
 func (h *pathHelper) stripParametersInPath(path string) string {
-	// Returns a path stripped from all path parameters, with multiple or trailing slashes removed.
+	// Returns a path with each path parameter replaced by strippedParam.
 	//
 	// Stripping is performed on a slash-separated basis, e.g '/a{/b}' remains a{/b} and not /a.
 	//  - Trailing "/" make a difference, e.g. /a/ !~ /a (ex: canary/bitbucket.org/swagger.json)
@@ -211,7 +220,7 @@ func (h *pathHelper) stripParametersInPath(path string) string {
 	strippedSegments := make([]string, len(segments))
 
 	for i, segment := range segments {
-		strippedSegments[i] = rexParsePathParam.ReplaceAllString(segment, "X")
+		strippedSegments[i] = rexParsePathParam.ReplaceAllLiteralString(segment, strippedParam)
 	}
 	return strings.Join(strippedSegments, "/")
 }
@@ -290,35 +299,39 @@ type paramHelper struct {
 
 func (h *paramHelper) safeExpandedParamsFor(path, method, operationID string, res *Result, s *SpecValidator) (params []spec.Parameter) {
 	operation, ok := s.expandedAnalyzer().OperationFor(method, path)
-	if ok {
-		// expand parameters first if necessary
-		resolvedParams := []spec.Parameter{}
-		for _, ppr := range operation.Parameters {
-			resolvedParam, red := h.resolveParam(path, method, operationID, &ppr, s) //#nosec
-			res.Merge(red)
-			if resolvedParam != nil {
-				resolvedParams = append(resolvedParams, *resolvedParam)
-			}
-		}
-		// remove params with invalid expansion from Slice
-		operation.Parameters = resolvedParams
+	if !ok {
+		return nil
+	}
 
-		// the analyzer keys parameters by name and location: walk those keys in
-		// order, so that findings about an operation's parameters come out the
-		// same way on every run
-		safeParams := s.expandedAnalyzer().SafeParamsFor(method, path,
-			func(_ spec.Parameter, err error) bool {
-				// since params have already been expanded, there are few causes for error
-				res.addErrorsAt(operationPath(path, method), someParametersBrokenMsg(path, method, operationID))
-				// original error from analyzer
-				res.addErrorsAt(operationPath(path, method), err)
-				return true
-			})
-		for _, k := range sortedKeys(safeParams) {
-			params = append(params, safeParams[k])
+	// expand parameters first if necessary
+	resolvedParams := []spec.Parameter{}
+	for _, ppr := range operation.Parameters {
+		resolvedParam, red := h.resolveParam(path, method, operationID, &ppr, s) //#nosec
+		res.Merge(red)
+		if resolvedParam != nil {
+			resolvedParams = append(resolvedParams, *resolvedParam)
 		}
 	}
-	return
+	// remove params with invalid expansion from Slice
+	operation.Parameters = resolvedParams
+
+	// the analyzer keys parameters by name and location: walk those keys in
+	// order, so that findings about an operation's parameters come out the
+	// same way on every run
+	safeParams := s.expandedAnalyzer().SafeParamsFor(method, path,
+		func(_ spec.Parameter, err error) bool {
+			// since params have already been expanded, there are few causes for error
+			res.addErrorsAt(operationPath(path, method), someParametersBrokenMsg(path, method, operationID))
+			// original error from analyzer
+			res.addErrorsAt(operationPath(path, method), err)
+			return true
+		})
+
+	for _, k := range sortedKeys(safeParams) {
+		params = append(params, safeParams[k])
+	}
+
+	return params
 }
 
 func (h *paramHelper) resolveParam(path, method, operationID string, param *spec.Parameter, s *SpecValidator) (*spec.Parameter, *Result) {
@@ -326,6 +339,7 @@ func (h *paramHelper) resolveParam(path, method, operationID string, param *spec
 	var err error
 	res := new(Result)
 	isRef := param.Ref.String() != ""
+
 	if s.spec.SpecFilePath() == "" {
 		err = spec.ExpandParameterWithOptions(param, s.spec.Spec(), nil, s.schemaOptions.expandOptions(""))
 	} else {
@@ -337,7 +351,9 @@ func (h *paramHelper) resolveParam(path, method, operationID string, param *spec
 		errorHelp.addPointerErrorAt(res, s.parameterPath(path, method, param.In, param.Name), err, param.Ref.String(), refPath)
 		return nil, res
 	}
+
 	res.Merge(h.checkExpandedParam(param, param.Name, param.In, operationID, s.parameterPath(path, method, param.In, param.Name), isRef))
+
 	return param, res
 }
 
@@ -347,6 +363,7 @@ func (h *paramHelper) checkExpandedParam(
 	// Secure parameter structure after $ref resolution
 	res := new(Result)
 	simpleZero := spec.SimpleSchema{}
+
 	// Try to explain why... best guess
 	switch {
 	case pr.In == swaggerBody && (pr.SimpleSchema != simpleZero && pr.Type != objectType):
@@ -366,6 +383,7 @@ func (h *paramHelper) checkExpandedParam(
 		// Other unexpected mishaps
 		res.addErrorsAt(at, invalidParameterDefinitionMsg(path, in, operation))
 	}
+
 	return res
 }
 
@@ -380,6 +398,7 @@ func (r *responseHelper) expandResponseRef(
 	// Ensure response is expanded
 	var err error
 	res := new(Result)
+
 	if s.spec.SpecFilePath() == "" {
 		// there is no physical document to resolve $ref in response
 		err = spec.ExpandResponseWithOptions(response, s.spec.Spec(), nil, s.schemaOptions.expandOptions(""))
@@ -407,5 +426,5 @@ func (r *responseHelper) responseMsgVariants(
 		responseCodeAsStr = strconv.Itoa(responseCode)
 		responseName = "response " + responseCodeAsStr
 	}
-	return
+	return responseName, responseCodeAsStr
 }

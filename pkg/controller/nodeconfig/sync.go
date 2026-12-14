@@ -94,8 +94,8 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		ncSelector,
 		controllerhelpers.ControlleeManagerGetObjectsFuncs[CT, *appsv1.DaemonSet]{
 			GetControllerUncachedFunc: ncc.scyllaClient.NodeConfigs().Get,
-			ListObjectsFunc:           ncc.daemonSetLister.DaemonSets(naming.ScyllaOperatorNodeTuningNamespace).List,
-			PatchObjectFunc:           ncc.kubeClient.AppsV1().DaemonSets(naming.ScyllaOperatorNodeTuningNamespace).Patch,
+			ListObjectsFunc:           ncc.daemonSetLister.DaemonSets(ncc.nodeTuningNamespace).List,
+			PatchObjectFunc:           ncc.kubeClient.AppsV1().DaemonSets(ncc.nodeTuningNamespace).Patch,
 		},
 	)
 	if err != nil {
@@ -109,8 +109,8 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		ncSelector,
 		controllerhelpers.ControlleeManagerGetObjectsFuncs[CT, *corev1.ConfigMap]{
 			GetControllerUncachedFunc: ncc.scyllaClient.NodeConfigs().Get,
-			ListObjectsFunc:           ncc.configMapLister.ConfigMaps(naming.ScyllaOperatorNodeTuningNamespace).List,
-			PatchObjectFunc:           ncc.kubeClient.CoreV1().ConfigMaps(naming.ScyllaOperatorNodeTuningNamespace).Patch,
+			ListObjectsFunc:           ncc.configMapLister.ConfigMaps(ncc.nodeTuningNamespace).List,
+			PatchObjectFunc:           ncc.kubeClient.CoreV1().ConfigMaps(ncc.nodeTuningNamespace).Patch,
 		},
 	)
 	if err != nil {
@@ -142,7 +142,7 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 		namespaceControllerDegradedCondition,
 		nc.Generation,
 		func() ([]metav1.Condition, error) {
-			return checkNamespace(tuningNamespace, nc.Generation), nil
+			return checkNamespace(ncc.nodeTuningNamespace, tuningNamespace, nc.Generation), nil
 		},
 	)
 	if err != nil {
@@ -416,12 +416,12 @@ func (ncc *Controller) sync(ctx context.Context, key string) error {
 
 // getNamespace returns the node tuning Namespace, or nil if it doesn't exist.
 func (ncc *Controller) getNamespace() (*corev1.Namespace, error) {
-	ns, err := ncc.namespaceLister.Get(naming.ScyllaOperatorNodeTuningNamespace)
+	ns, err := ncc.namespaceLister.Get(ncc.nodeTuningNamespace)
 	if apierrors.IsNotFound(err) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("can't get Namespace %q: %w", naming.ScyllaOperatorNodeTuningNamespace, err)
+		return nil, fmt.Errorf("can't get Namespace %q: %w", ncc.nodeTuningNamespace, err)
 	}
 
 	return ns, nil
@@ -460,7 +460,7 @@ func (ncc *Controller) getClusterRoleBindings() (map[string]*rbacv1.ClusterRoleB
 }
 
 func (ncc *Controller) getRoles() (map[string]*rbacv1.Role, error) {
-	roles, err := ncc.roleLister.List(labels.SelectorFromSet(map[string]string{
+	roles, err := ncc.roleLister.Roles(ncc.nodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {
@@ -476,7 +476,7 @@ func (ncc *Controller) getRoles() (map[string]*rbacv1.Role, error) {
 }
 
 func (ncc *Controller) getRoleBindings() (map[string]*rbacv1.RoleBinding, error) {
-	roleBindings, err := ncc.roleBindingLister.List(labels.SelectorFromSet(map[string]string{
+	roleBindings, err := ncc.roleBindingLister.RoleBindings(ncc.nodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {
@@ -492,7 +492,7 @@ func (ncc *Controller) getRoleBindings() (map[string]*rbacv1.RoleBinding, error)
 }
 
 func (ncc *Controller) getServiceAccounts() (map[string]*corev1.ServiceAccount, error) {
-	sas, err := ncc.serviceAccountLister.List(labels.SelectorFromSet(map[string]string{
+	sas, err := ncc.serviceAccountLister.ServiceAccounts(ncc.nodeTuningNamespace).List(labels.SelectorFromSet(map[string]string{
 		naming.NodeConfigNameLabel: naming.NodeConfigAppName,
 	}))
 	if err != nil {

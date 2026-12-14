@@ -16,6 +16,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+// testNodeTuningNamespace differs from the default node tuning namespace, so the tests catch places that ignore the
+// configured one.
+const testNodeTuningNamespace = "custom-node-tuning"
+
 func Test_makeSysctlConfigMap(t *testing.T) {
 	t.Parallel()
 
@@ -73,7 +77,7 @@ func Test_makeSysctlConfigMap(t *testing.T) {
 			expected: &corev1.ConfigMap{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "test-sysctl-rh5ie",
-					Namespace: "scylla-operator-node-tuning",
+					Namespace: testNodeTuningNamespace,
 					Labels: map[string]string{
 						"app.kubernetes.io/name":                        "scylla-node-config",
 						"scylla-operator.scylladb.com/node-config-name": "test",
@@ -110,7 +114,7 @@ func Test_makeSysctlConfigMap(t *testing.T) {
 			expected: &corev1.ConfigMap{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "test-sysctl-rh5ie",
-					Namespace: "scylla-operator-node-tuning",
+					Namespace: testNodeTuningNamespace,
 					Labels: map[string]string{
 						"app.kubernetes.io/name":                        "scylla-node-config",
 						"scylla-operator.scylladb.com/node-config-name": "test",
@@ -172,7 +176,7 @@ func Test_makeSysctlConfigMap(t *testing.T) {
 			expected: &corev1.ConfigMap{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "test-sysctl-rh5ie",
-					Namespace: "scylla-operator-node-tuning",
+					Namespace: testNodeTuningNamespace,
 					Labels: map[string]string{
 						"app.kubernetes.io/name":                        "scylla-node-config",
 						"scylla-operator.scylladb.com/node-config-name": "test",
@@ -207,7 +211,7 @@ vm.vfs_cache_pressure = 2000
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := makeSysctlConfigMap(tc.nc)
+			got, err := makeSysctlConfigMap(tc.nc, testNodeTuningNamespace)
 
 			if !reflect.DeepEqual(err, tc.expectedErr) {
 				t.Fatalf("expected and actual errors differ: %s", cmp.Diff(tc.expectedErr, err, cmpopts.EquateErrors()))
@@ -281,7 +285,11 @@ func Test_makeNodeSetupDaemonSet(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			ds := makeNodeSetupDaemonSet(nc, "docker.io/scylladb/scylla-operator:latest", "docker.io/scylladb/scylla:2025.1.5", tc.imagePullSecrets)
+			ds := makeNodeSetupDaemonSet(nc, testNodeTuningNamespace, "docker.io/scylladb/scylla-operator:latest", "docker.io/scylladb/scylla:2025.1.5", tc.imagePullSecrets)
+
+			if ds.Namespace != testNodeTuningNamespace {
+				t.Errorf("expected the DaemonSet in Namespace %q, got %q", testNodeTuningNamespace, ds.Namespace)
+			}
 
 			if diff := cmp.Diff(tc.expectedImagePullSecrets, ds.Spec.Template.Spec.ImagePullSecrets); diff != "" {
 				t.Errorf("expected and actual image pull secrets differ: %s", diff)

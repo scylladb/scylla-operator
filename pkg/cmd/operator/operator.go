@@ -41,10 +41,11 @@ type OperatorOptions struct {
 	monitoringClient           monitoringversionedclient.Interface
 	dynamicClusterDomainGetter *clusterdomain.DynamicClusterDomain
 
-	ConcurrentSyncs  int
-	OperatorImage    string
-	CQLSIngressPort  int
-	CryptoKeyOptions CryptoKeyOptions
+	ConcurrentSyncs     int
+	OperatorImage       string
+	CQLSIngressPort     int
+	NodeTuningNamespace string
+	CryptoKeyOptions    CryptoKeyOptions
 }
 
 func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
@@ -53,10 +54,11 @@ func NewOperatorOptions(streams genericclioptions.IOStreams) *OperatorOptions {
 		InClusterReflection: genericclioptions.InClusterReflection{},
 		LeaderElection:      genericclioptions.NewLeaderElection(),
 
-		ConcurrentSyncs:  50,
-		OperatorImage:    "",
-		CQLSIngressPort:  0,
-		CryptoKeyOptions: DefaultCryptoKeyOptions(),
+		ConcurrentSyncs:     50,
+		OperatorImage:       "",
+		CQLSIngressPort:     0,
+		NodeTuningNamespace: naming.DefaultScyllaOperatorNodeTuningNamespace,
+		CryptoKeyOptions:    DefaultCryptoKeyOptions(),
 	}
 }
 
@@ -103,6 +105,7 @@ func (o *OperatorOptions) AddFlags(cmd *cobra.Command) {
 	cmd.Flags().IntVarP(&o.ConcurrentSyncs, "concurrent-syncs", "", o.ConcurrentSyncs, "The number of ScyllaCluster objects that are allowed to sync concurrently.")
 	cmd.Flags().StringVarP(&o.OperatorImage, "image", "", o.OperatorImage, "Image of the operator used.")
 	cmd.Flags().IntVarP(&o.CQLSIngressPort, "cqls-ingress-port", "", o.CQLSIngressPort, "Port on which is the ingress controller listening for secure CQL connections.")
+	cmd.Flags().StringVarP(&o.NodeTuningNamespace, "node-tuning-namespace", "", o.NodeTuningNamespace, "Namespace that node tuning runs in. The operator creates it if it doesn't exist.")
 	o.CryptoKeyOptions.AddFlags(cmd)
 }
 
@@ -120,6 +123,10 @@ func (o *OperatorOptions) Validate() error {
 
 	if len(o.OperatorImage) == 0 {
 		errs = append(errs, errors.New("operator image can't be empty"))
+	}
+
+	for _, msg := range apimachineryutilvalidation.IsDNS1123Label(o.NodeTuningNamespace) {
+		errs = append(errs, fmt.Errorf("invalid node tuning namespace %q: %s", o.NodeTuningNamespace, msg))
 	}
 
 	msg := apimachineryutilvalidation.IsInRange(o.CQLSIngressPort, 0, 65535)
@@ -235,6 +242,7 @@ func (o *OperatorOptions) run(ctx context.Context, streams genericclioptions.IOS
 		CQLSIngressPort:     o.CQLSIngressPort,
 		ConcurrentSyncs:     o.ConcurrentSyncs,
 		ResyncPeriod:        resyncPeriod,
+		NodeTuningNamespace: o.NodeTuningNamespace,
 	})
 	if err != nil {
 		return fmt.Errorf("can't create controller manager: %w", err)

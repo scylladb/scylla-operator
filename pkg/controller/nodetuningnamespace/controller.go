@@ -7,7 +7,6 @@ import (
 	"fmt"
 
 	"github.com/scylladb/scylla-operator/pkg/ctrlclient"
-	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/resourceapply"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -38,14 +37,16 @@ const (
 type Controller struct {
 	client        ctrlclient.ReadYourWritesClient
 	eventRecorder record.EventRecorder
+	namespace     string
 }
 
 var _ reconcile.Reconciler = &Controller{}
 
-func NewController(c ctrlclient.ReadYourWritesClient, eventRecorder record.EventRecorder) *Controller {
+func NewController(c ctrlclient.ReadYourWritesClient, eventRecorder record.EventRecorder, namespace string) *Controller {
 	return &Controller{
 		client:        c,
 		eventRecorder: eventRecorder,
+		namespace:     namespace,
 	}
 }
 
@@ -55,11 +56,11 @@ func (c *Controller) SetupWithManager(mgr ctrlmanager.Manager, options controlle
 	return ctrlbuilder.ControllerManagedBy(mgr).
 		Named(ControllerName).
 		For(&corev1.Namespace{}, ctrlbuilder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
-			return obj.GetName() == naming.ScyllaOperatorNodeTuningNamespace
+			return obj.GetName() == c.namespace
 		}))).
 		WatchesRawSource(source.Func(func(ctx context.Context, q workqueue.TypedRateLimitingInterface[reconcile.Request]) error {
 			q.Add(reconcile.Request{
-				NamespacedName: client.ObjectKey{Name: naming.ScyllaOperatorNodeTuningNamespace},
+				NamespacedName: client.ObjectKey{Name: c.namespace},
 			})
 			return nil
 		})).

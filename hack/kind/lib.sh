@@ -11,6 +11,33 @@ KIND_REGISTRY_NAME="kind-registry"
 KIND_REGISTRY_PORT="${KIND_REGISTRY_PORT:-5001}"
 KIND_REGISTRY_HOST="localhost"
 
+# find-node-tuning-namespace prints the node tuning namespace of the ScyllaDB Operator installed in the cluster
+# KUBECONFIG points at, or nothing if the operator isn't installed.
+function find-node-tuning-namespace {
+  local deployment
+  if ! deployment="$( kubectl -n=scylla-operator get deployment/scylla-operator -o=json --ignore-not-found )"; then
+    return 1
+  fi
+  if [[ -z "${deployment}" ]]; then
+    return 0
+  fi
+
+  # The flag takes precedence over the environment variable, and its last occurrence wins.
+  jq -r '
+    .spec.template.spec.containers[] | select(.name == "scylla-operator") |
+    (.args // []) as $args |
+    [
+      ([range(0; $args | length) as $i |
+        if ($args[$i] | startswith("--node-tuning-namespace=")) then ($args[$i] | ltrimstr("--node-tuning-namespace="))
+        elif $args[$i] == "--node-tuning-namespace" then $args[$i + 1]
+        else empty end
+      ] | last),
+      (.env // [] | map(select(.name == "SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE") | .value) | last),
+      "scylla-operator-node-tuning"
+    ] | map(select(. != null)) | first
+  ' <<< "${deployment}"
+}
+
 # start-kind-node-dbus installs and starts the system D-Bus daemon on every node of the KinD cluster.
 # The node setup DaemonSet of a NodeConfig talks to the node's systemd over the system bus, which the kindest/node
 # image doesn't ship. Nodes that already run it are left as they are.

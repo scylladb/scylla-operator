@@ -124,6 +124,13 @@ export REENTRANT
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-standard}"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
+# Rerunning the setup on a cluster that already runs the operator keeps its node tuning namespace, instead of moving
+# node tuning into a newly generated one.
+if [[ -z "${SO_NODE_TUNING_NAMESPACE:-}" ]]; then
+  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace )"
+  export SO_NODE_TUNING_NAMESPACE
+fi
+
 source "${repo_root}/hack/.ci/run-e2e-shared.env.sh"
 
 # Build the operator image, or copy the one SO_IMAGE names, and push it to the local registry.

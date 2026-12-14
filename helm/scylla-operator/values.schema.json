@@ -37,6 +37,12 @@
         "nodeSelector": {
             "type": "object"
         },
+        "nodeTuningNamespace": {
+            "description": "nodeTuningNamespace is the namespace node tuning runs in. Empty leaves the operator's default, scylla-operator-node-tuning.",
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$"
+        },
         "resources": {
             "type": "object",
             "properties": {

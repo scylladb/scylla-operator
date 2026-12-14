@@ -100,6 +100,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 	ntnc := nodetuningnamespace.NewController(
 		m.client,
 		m.mgr.GetEventRecorderFor("nodetuningnamespace-controller"),
+		o.NodeTuningNamespace,
 	)
 	err = ntnc.SetupWithManager(m.mgr, controller.Options{})
 	if err != nil {
@@ -155,6 +156,7 @@ func (m *Manager) registerControllers(ctx context.Context) error {
 		serviceAccounts,
 		configMaps,
 		o.OperatorImage,
+		o.NodeTuningNamespace,
 	)
 	if err != nil {
 		return fmt.Errorf("can't create nodeconfig controller: %w", err)

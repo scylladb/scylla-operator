@@ -3,6 +3,7 @@
 package nodeconfig
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -27,7 +28,7 @@ func Test_checkNamespace(t *testing.T) {
 					Type:               "NamespaceControllerProgressing",
 					Status:             metav1.ConditionTrue,
 					Reason:             "WaitingForNamespace",
-					Message:            `Waiting for Namespace "scylla-operator-node-tuning" to be created.`,
+					Message:            fmt.Sprintf("Waiting for Namespace %q to be created.", testNodeTuningNamespace),
 					ObservedGeneration: 2,
 				},
 			},
@@ -37,7 +38,7 @@ func Test_checkNamespace(t *testing.T) {
 			name: "terminating Namespace",
 			ns: &corev1.Namespace{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:              "scylla-operator-node-tuning",
+					Name:              testNodeTuningNamespace,
 					DeletionTimestamp: new(metav1.Now()),
 				},
 			},
@@ -46,7 +47,7 @@ func Test_checkNamespace(t *testing.T) {
 					Type:               "NamespaceControllerProgressing",
 					Status:             metav1.ConditionTrue,
 					Reason:             "WaitingForNamespace",
-					Message:            `Waiting for Namespace "scylla-operator-node-tuning" to finish terminating and to be recreated.`,
+					Message:            fmt.Sprintf("Waiting for Namespace %q to finish terminating and to be recreated.", testNodeTuningNamespace),
 					ObservedGeneration: 2,
 				},
 			},
@@ -56,7 +57,7 @@ func Test_checkNamespace(t *testing.T) {
 			name: "existing Namespace",
 			ns: &corev1.Namespace{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "scylla-operator-node-tuning",
+					Name: testNodeTuningNamespace,
 				},
 			},
 			expectedConditions: nil,
@@ -68,7 +69,7 @@ func Test_checkNamespace(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			gotConditions := checkNamespace(tc.ns, 2)
+			gotConditions := checkNamespace(testNodeTuningNamespace, tc.ns, 2)
 			if diff := cmp.Diff(tc.expectedConditions, gotConditions); diff != "" {
 				t.Errorf("expected and actual conditions differ: %s", diff)
 			}

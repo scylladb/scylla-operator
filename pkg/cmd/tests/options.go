@@ -10,6 +10,7 @@ import (
 	scyllav1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1"
 	"github.com/scylladb/scylla-operator/pkg/genericclioptions"
 	oslices "github.com/scylladb/scylla-operator/pkg/helpers/slices"
+	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/test/e2e/framework"
 	"github.com/spf13/cobra"
 	apimachineryutilerrors "k8s.io/apimachinery/pkg/util/errors"
@@ -72,6 +73,7 @@ type TestFrameworkOptions struct {
 	ScyllaDBUpdateFromImageRef   string
 	ScyllaDBUpgradeFromImageRef  string
 	PrivateRegistryDockerConfig  string
+	NodeTuningNamespace          string
 	DryRun                       bool
 }
 
@@ -92,6 +94,7 @@ func NewTestFrameworkOptions(streams genericclioptions.IOStreams, userAgent stri
 		ObjectStorageOptions:         NewObjectStorageOptions(),
 		ScyllaDBImageRef:             framework.ScyllaDBImageRefForVersion(configassets.Project.Operator.ScyllaDBVersion),
 		ScyllaDBManagerAgentImageRef: fmt.Sprintf("%s:%s", configassets.ScyllaDBManagerAgentImageRepository, configassets.Project.Operator.ScyllaDBManagerAgentVersion),
+		NodeTuningNamespace:          naming.DefaultScyllaOperatorNodeTuningNamespace,
 	}
 }
 
@@ -141,6 +144,7 @@ func (o *TestFrameworkOptions) AddFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBImageRef, "scylladb-image-ref", "", o.ScyllaDBImageRef, "Image reference of ScyllaDB to use.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBManagerAgentImageRef, "scylladb-manager-agent-image-ref", "", o.ScyllaDBManagerAgentImageRef, "Image reference of ScyllaDB Manager Agent to use.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBUpdateFromImageRef, scyllaDBUpdateFromImageRefFlagKey, "", o.ScyllaDBUpdateFromImageRef, "Image reference of ScyllaDB to update from. Empty finds the highest lower version of the same minor in the default repository, and skips the update tests when there is none.")
+	cmd.PersistentFlags().StringVarP(&o.NodeTuningNamespace, "node-tuning-namespace", "", o.NodeTuningNamespace, "Namespace the operator runs node tuning in, as set by its --node-tuning-namespace flag.")
 	cmd.PersistentFlags().StringVarP(&o.PrivateRegistryDockerConfig, "private-registry-docker-config-path", "", o.PrivateRegistryDockerConfig, "Path to a Docker config JSON file with the credentials for the private image registry the operator and its workloads are installed from. It must have credentials for exactly one registry.")
 	cmd.PersistentFlags().StringVarP(&o.ScyllaDBUpgradeFromImageRef, scyllaDBUpgradeFromImageRefFlagKey, "", o.ScyllaDBUpgradeFromImageRef, "Image reference of ScyllaDB to upgrade from. Empty finds the highest version of the nearest lower minor in the default repository, and skips the upgrade tests when there is none.")
 }
@@ -287,6 +291,7 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 		ClusterObjectStorageSettings:       o.ClusterObjectStorageSettings,
 		WorkerClusterObjectStorageSettings: o.WorkerClusterObjectStorageSettings,
 		PrivateRegistry:                    privateRegistry,
+		NodeTuningNamespace:                o.NodeTuningNamespace,
 	}
 
 	if o.IngressController != nil {

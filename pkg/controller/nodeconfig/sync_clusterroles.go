@@ -16,7 +16,7 @@ import (
 
 func (ncc *Controller) makeClusterRoles() []*rbacv1.ClusterRole {
 	clusterRoles := []*rbacv1.ClusterRole{
-		NodeConfigClusterRole(),
+		NodeConfigClusterRole(ncc.nodeTuningNamespace),
 	}
 
 	return clusterRoles

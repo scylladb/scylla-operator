@@ -210,7 +210,9 @@ const (
 	ScyllaManagerServiceName                = "scylla-manager"
 	StandaloneScyllaDBManagerControllerName = "scylla-manager-controller"
 
-	ScyllaOperatorNodeTuningNamespace = "scylla-operator-node-tuning"
+	// DefaultScyllaOperatorNodeTuningNamespace is the default namespace for node tuning, which the operator's
+	// --node-tuning-namespace flag overrides.
+	DefaultScyllaOperatorNodeTuningNamespace = "scylla-operator-node-tuning"
 
 	ScyllaClusterMemberClusterRoleName = "scyllacluster-member"
 

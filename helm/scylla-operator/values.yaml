@@ -15,6 +15,9 @@ imagePullSecrets: [ ]
 
 # Scylla Operator log level, 0-9 (higher number means more detailed logs)
 logLevel: 2
+# Namespace that node tuning runs in. The operator creates it if it doesn't exist.
+# Empty leaves the operator's default, scylla-operator-node-tuning.
+nodeTuningNamespace: ""
 # Additional arguments to pass to Scylla Operator container.
 additionalArgs: [ ]
 # Resources allocated to Scylla Operator pods

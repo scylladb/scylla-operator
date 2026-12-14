@@ -47,7 +47,7 @@ ref="v${tag}"
 tmp_dir=$( mktemp -d )
 trap 'rm -rf "${tmp_dir}"' EXIT
 
-for file in '00_namespace.yaml' '10_csidriver.yaml' '10_driver_serviceaccount.yaml' '10_provisioner_clusterrole.yaml' '20_provisioner_clusterrolebinding.yaml' '50_daemonset.yaml'; do
+for file in '00_namespace.yaml' '10_csidriver.yaml' '10_driver_serviceaccount.yaml' '10_provisioner_clusterrole.yaml' '20_provisioner_clusterrolebinding.yaml' '10_resizer_clusterrole.yaml' '20_resizer_clusterrolebinding.yaml' '20_resizer_leaderelection_role.yaml' '50_daemonset.yaml'; do
     curl --fail --retry 5 --retry-all-errors -L "$( get-url "${ref}" "deploy/kubernetes/local-csi-driver/${file}" )" -o "${tmp_dir}/${file}"
 done
 
@@ -60,6 +60,9 @@ yq '.' "${tmp_dir}/00_namespace.yaml" > "${target_dir}/00_namespace.yaml"
 yq '.' "${tmp_dir}/10_csidriver.yaml" > "${target_dir}/10_csidriver.yaml"
 yq '.' "${tmp_dir}/10_driver_serviceaccount.yaml" > "${target_dir}/10_serviceaccount.yaml"
 yq '.' "${tmp_dir}/20_provisioner_clusterrolebinding.yaml" > "${target_dir}/20_clusterrolebinding.yaml"
+yq '.' "${tmp_dir}/10_resizer_clusterrole.yaml" > "${target_dir}/10_resizer_clusterrole.yaml"
+yq '.' "${tmp_dir}/20_resizer_clusterrolebinding.yaml" > "${target_dir}/20_resizer_clusterrolebinding.yaml"
+yq '.' "${tmp_dir}/20_resizer_leaderelection_role.yaml" > "${target_dir}/20_resizer_leaderelection_role.yaml"
 yq '.' "${tmp_dir}/storageclass_xfs.yaml" > "${target_dir}/00_scylladb-local-xfs.storageclass.yaml"
 
 # The upstream provisioner ClusterRole becomes the aggregated definition holding the platform independent rules.

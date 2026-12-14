@@ -264,7 +264,7 @@ The Local CSI Driver is needed for provisioning `PersistentVolumes` for `ScyllaC
 
 :::{code-block} console
 :substitutions:
-kubectl -n=local-csi-driver apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/common/local-volume-provisioner/local-csi-driver/{00_clusterrole_def,00_clusterrole_def_openshift,00_clusterrole,00_namespace,00_scylladb-local-xfs.storageclass,10_csidriver,10_serviceaccount,20_clusterrolebinding,50_daemonset}.yaml
+kubectl -n=local-csi-driver apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/common/local-volume-provisioner/local-csi-driver/{00_clusterrole_def,00_clusterrole_def_openshift,00_clusterrole,00_namespace,00_scylladb-local-xfs.storageclass,10_csidriver,10_serviceaccount,10_resizer_clusterrole,20_clusterrolebinding,20_resizer_clusterrolebinding,20_resizer_leaderelection_role,50_daemonset}.yaml
 :::
 
 Wait for the driver to roll out:

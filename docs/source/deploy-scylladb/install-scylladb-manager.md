@@ -10,6 +10,13 @@ With Manager installed, ScyllaDB Operator can:
 
 For details on how Manager integrates with the Operator, see [ScyllaDB Manager](../understand/manager.md).
 
+:::{tip}
+The **Install ScyllaDB Manager** step has collapsed sections that customize the installation: **Using custom ScyllaDB Manager namespace** to install ScyllaDB Manager into a namespace other than `scylla-manager`, **Using custom ScyllaDB Operator namespace** for a ScyllaDB Operator installed into a namespace other than `scylla-operator`, and **Using private image registry** to install with images from a private registry.
+Open the sections you need before you run the step's commands.
+Each section says whether its commands replace the step's commands or come after them, and the changes of several sections add up.
+Choose the namespace of ScyllaDB Manager when you install it: moving ScyllaDB Manager to another namespace means [replacing it](../understand/manager.md#choose-the-scylladb-manager-namespace).
+:::
+
 ## Prerequisites
 
 - ScyllaDB Operator installed and running.
@@ -20,16 +27,71 @@ For details on how Manager integrates with the Operator, see [ScyllaDB Manager](
 
 ## Install ScyllaDB Manager
 
-ScyllaDB Manager deploys into the `scylla-manager` namespace.
+ScyllaDB Manager deploys into the `scylla-manager` namespace by default.
 It runs a small internal ScyllaCluster for its own state.
 
 :::{note}
-ScyllaDB Manager must be installed in the `scylla-manager` namespace.
-The Operator connects to Manager through the `scylla-manager` Service in this namespace and registers clusters with Manager only while that Service exists.
+The Operator connects to Manager through the `scylla-manager` Service in Manager's namespace and registers clusters with Manager only while that Service exists.
 :::
 
 ::::::::{tabs}
 :::::::{tab} GitOps (manifests)
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+Run these commands instead of applying `deploy/manager.yaml` directly.
+If other sections of this step also change `manager.yaml`, make all the changes in one copy of the file and apply it once.
+
+Download the manifest:
+
+```{code-block} shell
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/manager.yaml
+```
+
+In `manager.yaml`, replace `scylla-manager` with your namespace in these places:
+
+- the name of the Namespace
+- every `namespace` field, including the unquoted one of the ScyllaCluster `scylla-manager-cluster`
+- the first namespace selector of the NetworkPolicy `scylla-manager-and-scylla-operator-to-scylla-pod`, which admits ScyllaDB Manager
+
+Keep the other occurrences of `scylla-manager`, such as object names, labels and the database host in the ConfigMap.
+[Choose the ScyllaDB Manager namespace](../understand/manager.md#choose-the-scylladb-manager-namespace) says what the namespace needs.
+In the example below, `my-scylla-manager` is your namespace, and the highlighted lines are the ones you change:
+
+```{code-block} yaml
+:emphasize-lines: 3,7,15
+# Namespace scylla-manager
+metadata:
+  name: my-scylla-manager
+---
+# ConfigMap, NetworkPolicy, Service, ServiceAccount, Deployment and ScyllaCluster
+metadata:
+  namespace: "my-scylla-manager"
+---
+# NetworkPolicy scylla-manager-and-scylla-operator-to-scylla-pod
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "my-scylla-manager"
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "scylla-operator"
+```
+
+Apply the edited manifest:
+
+```shell
+kubectl -n=my-scylla-manager apply --server-side -f=manager.yaml
+```
+
+In the commands that follow and in the rest of this documentation, use your namespace where they use the `scylla-manager` namespace, for example in `-n=scylla-manager`.
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace unless you tell it otherwise.
+Open the **Using custom ScyllaDB Manager namespace** section of the guide you installed ScyllaDB Operator with, [GitOps](../install-operator/install-with-gitops.md), [Helm](../install-operator/install-with-helm.md) or [OpenShift](../install-operator/install-on-openshift.md), and make its change if you haven't yet.
+
+::::
 
 ::::{collapse} Using custom ScyllaDB Operator namespace
 
@@ -83,6 +145,25 @@ kubectl -n=scylla-manager apply --server-side -f=https://raw.githubusercontent.c
 :::::::
 
 :::::::{tab} Helm
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+The chart installs ScyllaDB Manager into the namespace of the release.
+Pass your namespace to `--namespace` instead of `scylla-manager` in the `helm install` command below.
+[Choose the ScyllaDB Manager namespace](../understand/manager.md#choose-the-scylladb-manager-namespace) says what the namespace needs.
+In the example below, `my-scylla-manager` is your namespace:
+
+```shell
+helm install scylla-manager scylla/scylla-manager \
+  --create-namespace \
+  --namespace my-scylla-manager
+```
+
+In the commands that follow and in the rest of this documentation, use your namespace where they use the `scylla-manager` namespace, for example in `-n=scylla-manager`.
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace unless you tell it otherwise.
+Open the **Using custom ScyllaDB Manager namespace** section of the guide you installed ScyllaDB Operator with, [GitOps](../install-operator/install-with-gitops.md), [Helm](../install-operator/install-with-helm.md) or [OpenShift](../install-operator/install-on-openshift.md), and make its change if you haven't yet.
+
+::::
 
 ::::{collapse} Using custom ScyllaDB Operator namespace
 

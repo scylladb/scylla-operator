@@ -39,6 +39,11 @@
   a release recorded in another namespace moves the operator there unless `namespaceOverride` is `scylla-operator`.
   The `scylla-manager` chart has a new `scyllaOperatorNamespace` value for its NetworkPolicy.
   [#3885](https://github.com/scylladb/scylla-operator/pull/3885)
+- ScyllaDB Manager can be installed into a namespace other than `scylla-manager`. The operator registers clusters with
+  ScyllaDB Manager in the namespace set with its new `--global-scylladb-manager-namespace` flag, the
+  `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable, or the `scyllaDBManagerNamespace` value of
+  the `scylla-operator` Helm chart. The `scylla-manager` chart installs ScyllaDB Manager into the release namespace.
+  [#3904](https://github.com/scylladb/scylla-operator/pull/3904)
 
 ### Bug fixes
 

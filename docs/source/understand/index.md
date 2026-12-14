@@ -32,7 +32,7 @@ ScyllaDB Operator installs into three namespaces:
 * - `scylla-operator`
   - Two Deployments: the **controller manager** (`scylla-operator`) that runs all controllers, and the **webhook server** (`webhook-server`) that validates API requests. Both run with 2 replicas by default and are protected by PodDisruptionBudgets.
 * - `scylla-manager`
-  - **ScyllaDB Manager** — a separate component that coordinates repair and backup tasks. It uses a small internal ScyllaDB cluster as its own database. Deployed optionally.
+  - **ScyllaDB Manager** — a separate component that coordinates repair and backup tasks. It uses a small internal ScyllaDB cluster as its own database. Deployed optionally. The name is [configurable](manager.md#choose-the-scylladb-manager-namespace).
 * - `scylla-operator-node-tuning`
   - **Node tuning agents** — privileged DaemonSets and Jobs created by the NodeConfig controller to set up disks, filesystems, and performance tuning on Kubernetes nodes. The name is [configurable](tuning.md#choose-the-tuning-namespace).
 ```

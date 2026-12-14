@@ -12,7 +12,7 @@ Helm does not support managing CustomResourceDefinition resources ([helm#5871](h
 :::
 
 :::{tip}
-Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using custom ScyllaDB Manager namespace** to register ScyllaDB clusters with a ScyllaDB Manager installed into a namespace other than `scylla-manager`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections you need in each step before you run the step's commands.
 Each section says whether its commands replace the step's commands or come after them, and the changes of several sections in one step add up.
 Choose the namespace of ScyllaDB Operator when you install it: moving an existing installation to another namespace isn't supported.
@@ -104,6 +104,36 @@ helm install scylla-operator scylla/scylla-operator \
 ```
 
 In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+::::
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace.
+To install ScyllaDB Manager into another namespace, set the chart's `scyllaDBManagerNamespace` value to it, so that ScyllaDB Operator registers clusters with ScyllaDB Manager there.
+
+Put the value in a values file, so that you can pass it to `helm upgrade` too:
+
+```shell
+cat > my-operator-values.yaml <<EOF
+scyllaDBManagerNamespace: "my-scylla-manager"
+EOF
+```
+
+Replace `my-scylla-manager` with the namespace of ScyllaDB Manager, and add `--values my-operator-values.yaml` to the `helm install` command below.
+If other sections of this step also create a values file, put all the values in one file and install the chart with it once.
+
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Operator.
+
+If ScyllaDB Operator is already installed, add the line to the values file you installed it with, or create the file if you installed it without one.
+Then pass the file to `helm upgrade` with the version of the chart you run, and with the name and namespace of your release.
+`--reuse-values` keeps the values the release already has:
+
+```shell
+helm upgrade --version <version> --namespace <release_namespace> <release_name> scylla/scylla-operator --reuse-values --values my-operator-values.yaml
+```
+
+Charts before 1.24 don't have the value, so with those, make the change when you [upgrade ScyllaDB Operator](../upgrade/upgrade-operator.md).
 
 ::::
 

@@ -5,17 +5,29 @@ ScyllaDB Operator integrates with Manager so that you can define repair and back
 
 ## Deployment model
 
-ScyllaDB Manager runs as a **single, shared Deployment** in the `scylla-manager` namespace.
+ScyllaDB Manager runs as a **single, shared Deployment** in its own namespace, `scylla-manager` unless you [choose another one](#choose-the-scylladb-manager-namespace).
 One Manager instance serves all ScyllaDB clusters in the Kubernetes cluster.
 
 Manager requires a small ScyllaDB database to store its own state (task definitions, run history, cluster metadata).
-This is provided by a dedicated `ScyllaCluster` resource named `scylla-manager-cluster` in the `scylla-manager` namespace, running in developer mode with minimal resources (1 node, 1 CPU, 200 MiB memory).
+This is provided by a dedicated `ScyllaCluster` resource named `scylla-manager-cluster` in Manager's namespace, running in developer mode with minimal resources (1 node, 1 CPU, 200 MiB memory).
 
 :::{note}
 The backing ScyllaCluster has the annotation `scylla-operator.scylladb.com/disable-global-scylladb-manager-integration: "true"` to prevent it from being registered with the very Manager instance it supports.
 :::
 
 Manager depends on ScyllaDB Operator — the Operator must be installed first because the backing cluster uses the `ScyllaCluster` CRD. Additionally, a [NodeConfig](../deploy-scylladb/before-you-deploy/configure-nodes.md) must be applied and the [ScyllaDB Local CSI Driver](https://github.com/scylladb/local-csi-driver) must be installed to provide storage for the backing cluster.
+
+### Choose the ScyllaDB Manager namespace
+
+ScyllaDB Manager runs in the namespace you install it into.
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the namespace set by the `--global-scylladb-manager-namespace` flag of the `scylla-operator` Deployment, or the `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable, which the flag takes precedence over.
+Install ScyllaDB Manager into your namespace and point ScyllaDB Operator at it, as the **Using custom ScyllaDB Manager namespace** sections of [Install ScyllaDB Manager](../deploy-scylladb/install-scylladb-manager.md) and of [Install with GitOps](../install-operator/install-with-gitops.md), [Install with Helm](../install-operator/install-with-helm.md) and [Install on OpenShift](../install-operator/install-on-openshift.md) show.
+
+Use a namespace dedicated to ScyllaDB Manager, to which only cluster administrators have access, as [Security](#security) explains.
+Don't run your own ScyllaDB clusters there: the NetworkPolicy of ScyllaDB Manager applies to every ScyllaDB Pod in its namespace, so it would cut off their clients.
+
+Moving ScyllaDB Manager to another namespace means installing a new ScyllaDB Manager: it registers your clusters with new IDs and without their task history, and the old one keeps running its schedules until you uninstall it.
+Keep the setting when you [upgrade the Operator](../upgrade/upgrade-operator.md): without it, the Operator looks for ScyllaDB Manager in `scylla-manager` again and stops registering clusters with yours.
 
 ## Manager Agent
 
@@ -70,17 +82,17 @@ This prevents the Operator from creating registration and task resources for tha
 
 ## Security
 
-Because Manager is a shared instance, access to the `scylla-manager` namespace grants control over **all** registered clusters' repair and backup tasks.
+Because Manager is a shared instance, access to Manager's namespace grants control over **all** registered clusters' repair and backup tasks.
 
 :::{caution}
-Only cluster administrators should have access to the `scylla-manager` namespace.
+Only cluster administrators should have access to Manager's namespace.
 Namespace-level RBAC should restrict non-admin users from viewing or modifying resources there.
 :::
 
 The Manager Agent authenticates with Manager using an auth token.
 The Operator generates and distributes these tokens automatically — one per cluster — via Secrets in the cluster's namespace.
 
-A `NetworkPolicy` in the `scylla-manager` namespace allows Manager to reach the backing ScyllaDB cluster pods within that namespace.
+A `NetworkPolicy` in Manager's namespace allows Manager to reach the backing ScyllaDB cluster pods within that namespace.
 
 ## Multi-datacenter Manager integration
 

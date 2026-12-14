@@ -4,12 +4,8 @@ This page walks you through installing ScyllaDB Operator and all its dependencie
 
 ScyllaDB Operator is a Red Hat OpenShift Certified Operator. It is available in the embedded software catalog and can be installed through the OpenShift web console or CLI.
 
-:::{note}
-**ScyllaDB Manager must run in the `scylla-manager` namespace**. Using a different namespace for it is [not currently supported](https://github.com/scylladb/scylla-operator/issues/2563).
-:::
-
 :::{tip}
-Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using custom ScyllaDB Manager namespace** to register ScyllaDB clusters with a ScyllaDB Manager installed into a namespace other than `scylla-manager`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections you need in each step before you run the step's commands.
 With a private registry, ScyllaDB Operator and its workloads keep their default image references: image mirror sets redirect the pulls to your registry, and the global pull secret authenticates them.
 Choose the namespace of ScyllaDB Operator when you install it: moving an existing installation to another namespace isn't supported.
@@ -70,6 +66,35 @@ In the commands that follow and in the rest of this documentation, use your name
 
 ::::
 
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace.
+To install ScyllaDB Manager into another namespace, set the `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable of ScyllaDB Operator to it in the `Subscription`, so that ScyllaDB Operator registers clusters with ScyllaDB Manager there.
+After step 7, or if ScyllaDB Operator is already installed, edit the `Subscription`:
+
+```shell
+kubectl -n=scylla-operator edit subscriptions.operators.coreos.com/scylladb-operator
+```
+
+Add the highlighted lines under its `spec`.
+If it already has `config.env`, for example with `ROLEARN`, add only the variable to it and keep the others.
+In the example below, `my-scylla-manager` is the namespace of ScyllaDB Manager:
+
+```{code-block} yaml
+:emphasize-lines: 3,4,5,6
+# Subscription scylladb-operator
+spec:
+  config:
+    env:
+    - name: SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE
+      value: "my-scylla-manager"
+```
+
+OLM then adds the variable to the ScyllaDB Operator Deployment, which restarts ScyllaDB Operator with it.
+ScyllaDB Operator versions before 1.24 ignore the variable: it takes effect once OLM upgrades ScyllaDB Operator to 1.24 or later.
+
+::::
+
 ::::{collapse} Using private image registry: catalog source
 
 In step 2, select ScyllaDB Operator from the `CatalogSource` that oc-mirror generated instead of the **Certified** one.
@@ -115,6 +140,36 @@ In steps 3 to 7, use your namespace instead of `scylla-operator`.
 That includes the `namespace` fields of the `OperatorGroup` and the `Subscription`, and the `operators.coreos.com/scylladb-operator.scylla-operator` label selector in step 6, which becomes `operators.coreos.com/scylladb-operator.<your-namespace>`.
 
 In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+::::
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace.
+To install ScyllaDB Manager into another namespace, set the `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable of ScyllaDB Operator to it in the `Subscription`, so that ScyllaDB Operator registers clusters with ScyllaDB Manager there.
+
+In step 5, add the variable to the `Subscription`: in the AWS STS manifest, add it to `config.env` after `ROLEARN`, and in the generic one, add the highlighted lines under `spec`.
+In the example below, `my-scylla-manager` is the namespace of ScyllaDB Manager:
+
+```{code-block} yaml
+:emphasize-lines: 4,5,6,7
+# Subscription scylladb-operator
+spec:
+  # ...
+  config:
+    env:
+    - name: SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE
+      value: "my-scylla-manager"
+```
+
+If ScyllaDB Operator is already installed, add the variable to its `Subscription` instead, and keep the variables that are already in its `config.env`:
+
+```shell
+kubectl -n=scylla-operator edit subscriptions.operators.coreos.com/scylladb-operator
+```
+
+OLM then adds the variable to the ScyllaDB Operator Deployment, which restarts ScyllaDB Operator with it.
+ScyllaDB Operator versions before 1.24 ignore the variable: it takes effect once OLM upgrades ScyllaDB Operator to 1.24 or later.
 
 ::::
 

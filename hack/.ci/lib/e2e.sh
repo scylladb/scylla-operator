@@ -294,6 +294,11 @@ function run-e2e {
     exit 2
   fi
 
+  if [ -z "${SO_SCYLLADB_MANAGER_NAMESPACE:-}" ]; then
+    echo "SO_SCYLLADB_MANAGER_NAMESPACE can't be empty" > /dev/stderr
+    exit 2
+  fi
+
   if [ -z "${ARTIFACTS+x}" ]; then
     echo "ARTIFACTS can't be empty" > /dev/stderr
     exit 2
@@ -432,6 +437,7 @@ function run-e2e {
     "--color=false"
     "--artifacts-dir=/tmp/artifacts"
     "--operator-namespace=${SO_OPERATOR_NAMESPACE}"
+    "--scylladb-manager-namespace=${SO_SCYLLADB_MANAGER_NAMESPACE}"
     "--parallelism=${SO_E2E_PARALLELISM}"
     "--timeout=${SO_E2E_TIMEOUT}"
     "--feature-gates=${SCYLLA_OPERATOR_FEATURE_GATES}"

@@ -48,8 +48,9 @@ make kind-setup
 
 `make kind-setup` is idempotent (that is, can be re-run safely, e.g. to pick up code changes).
 
-Like in CI, the operator is installed into a namespace with a generated name, such as `scylla-operator-x7k2p`. Rerunning
-the setup on the same cluster keeps that namespace. To pick the namespace yourself, set `SO_OPERATOR_NAMESPACE`.
+Like in CI, the operator and ScyllaDB Manager are installed into namespaces with generated names, such as
+`scylla-operator-x7k2p` and `scylla-manager-b4dq9`. Rerunning the setup on the same cluster keeps those namespaces. To
+pick the namespaces yourself, set `SO_OPERATOR_NAMESPACE` and `SO_SCYLLADB_MANAGER_NAMESPACE`.
 
 You can skip building the operator image by setting the `SO_IMAGE` environment variable:
 

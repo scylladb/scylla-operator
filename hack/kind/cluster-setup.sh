@@ -130,6 +130,11 @@ if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
   SO_OPERATOR_NAMESPACE="$( find-operator-namespace )"
   export SO_OPERATOR_NAMESPACE
 fi
+# Likewise for ScyllaDB Manager, which the operator is pointed at.
+if [[ -z "${SO_SCYLLADB_MANAGER_NAMESPACE:-}" ]]; then
+  SO_SCYLLADB_MANAGER_NAMESPACE="$( find-scylladb-manager-namespace )"
+  export SO_SCYLLADB_MANAGER_NAMESPACE
+fi
 
 # Rerunning the setup on a cluster that already runs the operator keeps its node tuning namespace, instead of moving
 # node tuning into a newly generated one.

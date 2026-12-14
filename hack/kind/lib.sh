@@ -252,14 +252,33 @@ function push-images-to-kind-private-registry {
   echo "Prometheus default base image: ${PROMETHEUS_DEFAULT_BASE_IMAGE}"
 }
 
-# find-operator-namespace prints the namespace of the ScyllaDB Operator Deployment in the cluster KUBECONFIG
-# points at, or nothing if the operator isn't installed. It fails if the operator runs in more than one namespace.
-function find-operator-namespace {
+# find-deployment-namespace prints the namespace of the Deployment with the given name in the cluster KUBECONFIG points
+# at, or nothing if there's none. It fails if there's such a Deployment in more than one namespace.
+# $1 - Deployment name
+function find-deployment-namespace {
+  if [[ "$#" -ne 1 ]]; then
+    echo -e "Missing arguments.\nUsage: ${FUNCNAME[0]} <deployment_name>" > /dev/stderr
+    exit 1
+  fi
+
   local namespaces
-  namespaces="$( kubectl get deployments --all-namespaces --field-selector=metadata.name=scylla-operator -o=jsonpath='{range .items[*]}{.metadata.namespace}{"\n"}{end}' )"
+  namespaces="$( kubectl get deployments --all-namespaces --field-selector="metadata.name=${1}" -o=jsonpath='{range .items[*]}{.metadata.namespace}{"\n"}{end}' )"
   if [[ "$( wc -l <<< "${namespaces}" )" -gt 1 ]]; then
-    echo "ScyllaDB Operator runs in more than one namespace: ${namespaces//$'\n'/, }" > /dev/stderr
+    echo "Deployment ${1} runs in more than one namespace: ${namespaces//$'\n'/, }" > /dev/stderr
     exit 1
   fi
   echo "${namespaces}"
+}
+
+# find-operator-namespace prints the namespace of the ScyllaDB Operator Deployment in the cluster KUBECONFIG
+# points at, or nothing if the operator isn't installed. It fails if the operator runs in more than one namespace.
+function find-operator-namespace {
+  find-deployment-namespace scylla-operator
+}
+
+# find-scylladb-manager-namespace prints the namespace of the ScyllaDB Manager Deployment in the cluster KUBECONFIG
+# points at, or nothing if ScyllaDB Manager isn't installed. It fails if ScyllaDB Manager runs in more than one
+# namespace.
+function find-scylladb-manager-namespace {
+  find-deployment-namespace scylla-manager
 }

@@ -126,6 +126,11 @@ if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
   fi
   export SO_OPERATOR_NAMESPACE
 fi
+# Likewise for ScyllaDB Manager, unless the setup skipped it.
+if [[ -z "${SO_SCYLLADB_MANAGER_NAMESPACE:-}" ]]; then
+  SO_SCYLLADB_MANAGER_NAMESPACE="$( find-scylladb-manager-namespace )"
+  export SO_SCYLLADB_MANAGER_NAMESPACE
+fi
 
 source "${repo_root}/hack/.ci/lib/e2e.sh"
 
@@ -153,7 +158,7 @@ build-and-push-operator-image "${repo_root}" SO_IMAGE
 # gathered even when pulling from the private registry fails. The tests use the images cluster-setup.sh copied to the
 # private registry, pinned to the digests the ScyllaDB Manager's ScyllaCluster runs.
 if [[ "${SO_KIND_PRIVATE_REGISTRY:-false}" == "true" ]]; then
-  manager_scyllacluster="$( kubectl -n=scylla-manager get scyllaclusters.scylla.scylladb.com/scylla-manager-cluster -o=json )"
+  manager_scyllacluster="$( kubectl -n="${SO_SCYLLADB_MANAGER_NAMESPACE}" get scyllaclusters.scylla.scylladb.com/scylla-manager-cluster -o=json )"
   SCYLLADB_IMAGE_REF="$( jq -er '"\(.spec.repository):\(.spec.version)"' <<< "${manager_scyllacluster}" )"
   export SCYLLADB_IMAGE_REF
   SCYLLADB_MANAGER_AGENT_IMAGE_REF="$( jq -er '"\(.spec.agentRepository):\(.spec.agentVersion)"' <<< "${manager_scyllacluster}" )"

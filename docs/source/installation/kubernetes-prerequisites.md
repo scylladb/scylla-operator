@@ -49,7 +49,7 @@ nodeGroups:
 ::::{group-tab} OpenShift
 
 In Red Hat OpenShift, you can configure CPU Manager policy to `static` by creating a `KubeletConfig` resource and configuring it to select the `MachineConfigPool` dedicated to your ScyllaDB nodes.
-Please follow the steps outlined in the Red Hat documentation: [Setting up CPU Manager](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/scalability_and_performance/using-cpu-manager#setting_up_cpu_manager_using-cpu-manager-and-topology-manager).
+Please follow the steps outlined in the Red Hat documentation: [Set up CPU Manager](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/optimize-setting_up_cpu_manager).
 
 ::::
 

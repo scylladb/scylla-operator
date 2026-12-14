@@ -27,7 +27,7 @@ ScyllaDB Operator can be installed in a Red Hat OpenShift cluster from the softw
 This procedure describes how to install and subscribe to ScyllaDB Operator from software catalog by using the OpenShift Container Platform web console.
 
 :::{note}
-This procedure aims to follow the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the web console](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-from-software-catalog-using-web-console_olm-adding-operators-to-a-cluster).
+This procedure aims to follow the generic Operator installation steps outlined in the upstream documentation: [Install from the software catalog by using the web console](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/extend-olm_installing_from_software_catalog_using_web_console_admin).
 You can refer to it for more detailed instructions, or follow the below steps for a more contained, ScyllaDB Operator specific guidance.
 :::
 
@@ -58,7 +58,7 @@ You can refer to it for more detailed instructions, or follow the below steps fo
 This procedure describes how to install and subscribe to ScyllaDB Operator from software catalog by using the CLI.
 
 :::{note}
-This procedure aims to follow the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-operator-from-software-catalog-using-cli_olm-adding-operators-to-a-cluster).
+This procedure aims to follow the generic Operator installation steps outlined in the upstream documentation: [Install from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/extend-olm_installing_from_software_catalog_using_cli_admin).
 You can refer to it for more detailed instructions, or follow the below steps for a more contained, ScyllaDB Operator specific guidance.
 :::
 

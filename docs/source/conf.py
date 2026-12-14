@@ -185,10 +185,10 @@ linkcheck_anchors_ignore_for_url = [
 linkcheck_timeout = 180  # Increase from default for slow sites like docs.redhat.com.
 linkcheck_retries = 3   # Retry 3 times before failing to handle transient network issues.
 
-# docs.redhat.com blocks a User-Agent containing "Mozilla", which is what Sphinx sends by default.
-# Overriding with a plain non-browser UA bypasses the restriction.
+# docs.redhat.com returns 403 to most User-Agents, including the one Sphinx sends by default, browsers' and
+# python-requests', but not to curl's.
 linkcheck_request_headers = {
     'https://docs.redhat.com/': {
-        'User-Agent': 'python-requests/2.32.5',
+        'User-Agent': 'curl/8.11.1',
     },
 }

@@ -72,7 +72,7 @@ The [OKE cluster setup guide](../../install-operator/provision-infrastructure/se
 
 :::{tab} OpenShift
 Create a `KubeletConfig` resource targeting the `MachineConfigPool` dedicated to your ScyllaDB nodes.
-See [Setting up CPU Manager](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/scalability_and_performance/using-cpu-manager#setting_up_cpu_manager_using-cpu-manager-and-topology-manager) in the Red Hat OpenShift documentation for detailed steps.
+See [Set up CPU Manager](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/optimize-setting_up_cpu_manager) in the Red Hat OpenShift documentation for detailed steps.
 :::
 
 ::::

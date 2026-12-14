@@ -98,7 +98,7 @@ Usually, only important bug fixes are eligible for being backported.
 This may depend on the situation and assessment of the maintainers.
 
 ## CI/CD
-We use [Prow](https://prow.scylla-operator.scylladb.com/) for our CI/CD. Before we publish any image, it must pass the E2E suite.
+We use Prow for our CI/CD. Before we publish any image, it must pass the E2E suite.
 
 ### Automated promotions
 

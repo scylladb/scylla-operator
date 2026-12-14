@@ -6,3 +6,37 @@
     background-color: var(--gray-950);
     color: var(--white);
 }
+
+/* Make collapsible sections stand out, and keep their content in a frame so it's clear where it ends. */
+.sphinx_collapse {
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--link-color);
+    border-radius: 4px;
+    margin: 0 0 1.5rem;
+}
+
+.sphinx_collapse__label {
+    background-color: var(--navigation-bg);
+    color: var(--link-color);
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+    padding: 10px 16px;
+}
+
+.sphinx_collapse__icon {
+    border-top-color: var(--link-color) !important;
+    flex-shrink: 0;
+    margin-left: 0;
+    margin-right: 10px;
+    transition: transform 0.15s;
+}
+
+.sphinx_collapse__input:not(:checked) ~ .sphinx_collapse__label .sphinx_collapse__icon {
+    transform: rotate(-90deg);
+}
+
+.sphinx_collapse__content {
+    margin-top: 0;
+    padding: 16px 16px 0;
+}

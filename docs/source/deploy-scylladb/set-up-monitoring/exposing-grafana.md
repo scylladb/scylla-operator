@@ -7,6 +7,10 @@ For accessing the Grafana service from outside the Kubernetes cluster we documen
 Use whatever method fits your use case best.
 :::
 
+The commands and the `Ingress` manifest in this guide use the `scylla` namespace, where the `ScyllaDBMonitoring` runs.
+If it runs in another namespace, replace `scylla` with it in the commands.
+Download the `Ingress` manifest too, replace `scylla` in its `metadata.namespace` and its `haproxy.org/server-ca` annotation, and apply your copy instead of the URL.
+
 ## Prerequisites
 
 This assumes that you have already deployed a `ScyllaDBMonitoring` in your cluster. If you haven't done so, please follow the [ScyllaDB Monitoring setup](setup.md) guide first.
@@ -15,6 +19,17 @@ In the example below we're using the HAProxy Ingress Controller. You can deploy 
 third-party example. If you already have it (or another Ingress Controller) deployed in your cluster, you can skip the below steps.
 
 ### Install HAProxy Ingress
+
+::::{collapse} Using private image registry: HAProxy Ingress
+
+The HAProxy Ingress example isn't part of ScyllaDB Operator, so the copy commands don't cover it.
+To install it from your registry, download `examples/third-party/haproxy-ingress.yaml`, change it as below, and apply your copy instead of the URL in the command below:
+
+- Copy the images of its Deployments to your registry, and point the manifest at them.
+- Make sure the Pods can pull them: create the `haproxy-ingress` namespace and an image pull Secret in it before you apply the manifest, and add the Secret to the Deployments, or give the nodes credentials for your registry.
+  On OpenShift, add the images to your `ImageSetConfiguration` instead, run `oc mirror` again and apply the image mirror sets it generates.
+
+::::
 
 Deploy HAProxy Ingress using kubectl:
 :::{code-block} shell

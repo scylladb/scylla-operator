@@ -8,11 +8,42 @@ ScyllaDB Operator is a Red Hat OpenShift Certified Operator. It is available in 
 **ScyllaDB Operator must run in the `scylla-operator` namespace** and **ScyllaDB Manager must run in the `scylla-manager` namespace**. Using different namespaces for these components is [not currently supported](https://github.com/scylladb/scylla-operator/issues/2563).
 :::
 
+:::{tip}
+To install with images from a private registry, open the **Using private image registry** section of each step before you run the step's commands.
+ScyllaDB Operator and its workloads keep their default image references: image mirror sets redirect the pulls to your registry, and the global pull secret authenticates them.
+:::
+
 ## Prerequisites
 
 - An OpenShift Container Platform cluster meeting the [infrastructure requirements](provision-infrastructure/index.md).
 - An account with `cluster-admin` permissions.
 - [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) or [OpenShift CLI (`oc`)](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/cli_tools/openshift-cli-oc) configured to communicate with the cluster.
+
+:::{include} /_snippets/private-registry/openshift-mirror.md
+:relative-docs: ../
+:::
+
+::::{collapse} Using private image registry: registry credentials
+
+Image pull Secrets in a Pod's namespace aren't used for the pulls that a mirror set redirects, and the OLM `Subscription` can't add image pull Secrets to the ScyllaDB Operator Deployments.
+Add your registry's credentials to the [global cluster pull secret](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/images/managing-images#images-update-global-pull-secret_using-image-pull-secrets) instead.
+Run `read` on its own first, and type your registry password when it waits for it, so the password stays out of your shell history:
+
+```shell
+read -rs REGISTRY_PASSWORD
+```
+
+Then run:
+
+```shell
+(umask 077 && oc get secret/pull-secret -n openshift-config --template='{{index .data ".dockerconfigjson" | base64decode}}' > pull-secret.json)
+oc registry login --registry=registry.example.com --auth-basic="<username>:${REGISTRY_PASSWORD}" --to=pull-secret.json
+unset REGISTRY_PASSWORD
+oc set data secret/pull-secret -n openshift-config --from-file=.dockerconfigjson=pull-secret.json
+rm pull-secret.json
+```
+
+::::
 
 :::{tip}
 All `kubectl` commands in this guide can be executed using the OpenShift CLI (`oc`) instead.
@@ -27,6 +58,12 @@ ScyllaDB Operator can be installed from the OpenShift software catalog using eit
 :::::::{group-tab} Web Console
 
 This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the web console](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-from-software-catalog-using-web-console_olm-adding-operators-to-a-cluster).
+
+::::{collapse} Using private image registry: catalog source
+
+In step 2, select ScyllaDB Operator from the `CatalogSource` that oc-mirror generated instead of the **Certified** one.
+
+::::
 
 ### Procedure
 
@@ -53,6 +90,12 @@ This procedure follows the generic Operator installation steps outlined in the u
 :::::::{group-tab} CLI
 
 This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-operator-from-software-catalog-using-cli_olm-adding-operators-to-a-cluster).
+
+::::{collapse} Using private image registry: catalog source
+
+In step 5, set `source` in the `Subscription` to the name of the `CatalogSource` that oc-mirror generated instead of `certified-operators`.
+
+::::
 
 ### Procedure
 

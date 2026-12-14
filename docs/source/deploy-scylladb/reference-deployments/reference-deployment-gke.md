@@ -29,6 +29,10 @@ The resource requests are sized for `n2-highmem-16` (16 vCPU, 128 GiB RAM), leav
 See the [ScyllaDB system requirements](https://docs.scylladb.com/manual/stable/getting-started/system-requirements.html) for general sizing guidance.
 Adjust if you use a different machine type.
 
+:::{include} /_snippets/private-registry/scyllacluster.md
+:relative-docs: ../
+:::
+
 :::{code-block} console
 :substitutions:
 kubectl apply --server-side -f=- <<EOF

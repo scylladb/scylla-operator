@@ -23,6 +23,34 @@ Both `NodeConfig` placement and `ScyllaCluster` rack placement must reference th
 
 `NodeConfig` manifests are platform-specific because disk device paths and naming conventions differ.
 
+::::::{collapse} Using private image registry: node tuning images
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+`NodeConfig` runs node tuning with the images and the image pull Secret that the `ScyllaOperatorConfig` sets.
+If you haven't set them yet, follow the **Using private image registry: images that ScyllaDB Operator deploys** section of [Install with GitOps](../../install-operator/install-with-gitops.md#install-scylladb-operator) or [Install with Helm](../../install-operator/install-with-helm.md#install-scylladb-operator) before you apply a `NodeConfig`.
+
+::::
+
+::::{group-tab} Node credentials
+
+`NodeConfig` runs node tuning with the images that the `ScyllaOperatorConfig` sets.
+If you haven't set them yet, follow the **Using private image registry: images that ScyllaDB Operator deploys** section of [Install with GitOps](../../install-operator/install-with-gitops.md#install-scylladb-operator) or [Install with Helm](../../install-operator/install-with-helm.md#install-scylladb-operator) before you apply a `NodeConfig`.
+
+::::
+
+::::{group-tab} OpenShift
+
+Apply the `NodeConfig` as below: the image mirror sets redirect the pulls.
+
+::::
+
+:::::
+
+::::::
+
 ::::{tabs}
 
 :::{tab} GKE
@@ -260,7 +288,116 @@ scylladb-nodepool-1   True        False         False      5m
 
 ## Install Local CSI Driver
 
-The Local CSI Driver is needed for provisioning `PersistentVolumes` for `ScyllaClusters` using the mounted storage:
+The Local CSI Driver is needed for provisioning `PersistentVolumes` for `ScyllaClusters` using the mounted storage.
+
+::::::{collapse} Using private image registry: Local CSI driver
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Run these commands instead of the `kubectl apply` command below.
+
+Create the `local-csi-driver` namespace and the image pull Secret in it, so the Secret is there when the driver Pods start:
+
+```shell
+kubectl create namespace local-csi-driver
+kubectl -n=local-csi-driver create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Download the driver manifests into a new directory:
+
+:::{code-block} shell
+:substitutions:
+cd "$(mktemp -d)"
+curl -fsSL --remote-name-all https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/common/local-volume-provisioner/local-csi-driver/{00_clusterrole_def,00_clusterrole_def_openshift,00_clusterrole,00_namespace,00_scylladb-local-xfs.storageclass,10_csidriver,10_serviceaccount,20_clusterrolebinding,50_daemonset}.yaml
+:::
+
+In `50_daemonset.yaml`, point the images of the four containers at your registry and add the image pull Secret to the DaemonSet.
+The highlighted lines are the ones you change or add:
+
+:::{code-block} yaml
+:substitutions:
+:emphasize-lines: 5,6,9,11,13,15
+# DaemonSet local-csi-driver
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+      - name: scylladb-registry
+      containers:
+      - name: local-csi-driver
+        image: registry.example.com/scylladb/local-csi-driver:{{localCSIDriverImageTag}}@{{localCSIDriverImageDigest}}
+      - name: csi-driver-registrar
+        image: registry.example.com/sig-storage/csi-node-driver-registrar:{{csiNodeDriverRegistrarImageTag}}@{{csiNodeDriverRegistrarImageDigest}}
+      - name: liveness-probe
+        image: registry.example.com/sig-storage/livenessprobe:{{csiLivenessProbeImageTag}}@{{csiLivenessProbeImageDigest}}
+      - name: csi-provisioner
+        image: registry.example.com/sig-storage/csi-provisioner:{{csiProvisionerImageTag}}@{{csiProvisionerImageDigest}}
+:::
+
+Replace `registry.example.com` with your registry, and apply the manifests:
+
+```shell
+kubectl -n=local-csi-driver apply --server-side -f=.
+```
+
+::::
+
+::::{group-tab} Node credentials
+
+Run these commands instead of the `kubectl apply` command below.
+
+Download the driver manifests into a new directory:
+
+:::{code-block} shell
+:substitutions:
+cd "$(mktemp -d)"
+curl -fsSL --remote-name-all https://raw.githubusercontent.com/{{repository}}/{{revision}}/examples/common/local-volume-provisioner/local-csi-driver/{00_clusterrole_def,00_clusterrole_def_openshift,00_clusterrole,00_namespace,00_scylladb-local-xfs.storageclass,10_csidriver,10_serviceaccount,20_clusterrolebinding,50_daemonset}.yaml
+:::
+
+In `50_daemonset.yaml`, point the images of the four containers at your registry.
+The highlighted lines are the ones you change or add:
+
+:::{code-block} yaml
+:substitutions:
+:emphasize-lines: 7,9,11,13
+# DaemonSet local-csi-driver
+spec:
+  template:
+    spec:
+      containers:
+      - name: local-csi-driver
+        image: registry.example.com/scylladb/local-csi-driver:{{localCSIDriverImageTag}}@{{localCSIDriverImageDigest}}
+      - name: csi-driver-registrar
+        image: registry.example.com/sig-storage/csi-node-driver-registrar:{{csiNodeDriverRegistrarImageTag}}@{{csiNodeDriverRegistrarImageDigest}}
+      - name: liveness-probe
+        image: registry.example.com/sig-storage/livenessprobe:{{csiLivenessProbeImageTag}}@{{csiLivenessProbeImageDigest}}
+      - name: csi-provisioner
+        image: registry.example.com/sig-storage/csi-provisioner:{{csiProvisionerImageTag}}@{{csiProvisionerImageDigest}}
+:::
+
+Replace `registry.example.com` with your registry, and apply the manifests:
+
+```shell
+kubectl -n=local-csi-driver apply --server-side -f=.
+```
+
+::::
+
+::::{group-tab} OpenShift
+
+Install the driver with the command below: the image mirror sets redirect the pulls.
+
+::::
+
+:::::
+
+::::::
+
+Install the driver:
 
 :::{code-block} console
 :substitutions:

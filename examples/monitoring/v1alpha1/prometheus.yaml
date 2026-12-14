@@ -7,7 +7,8 @@ spec:
   serviceAccountName: "prometheus"
   serviceName: "prometheus"
 # [/names]
-  version: "v3.5.0"
+  # Set by make update from assets/config/config.yaml; don't edit by hand.
+  version: "v3.16.0"
   securityContext:
     runAsNonRoot: true
     runAsUser: 65534

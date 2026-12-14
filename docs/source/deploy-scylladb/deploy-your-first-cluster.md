@@ -49,6 +49,10 @@ Do not configure networking, listen addresses, broadcast addresses, or seed node
 
 ### Create a ScyllaCluster
 
+:::{include} /_snippets/private-registry/scyllacluster.md
+:relative-docs: ../
+:::
+
 :::{code-block} bash
 :substitutions:
 kubectl apply --server-side -f=- <<EOF

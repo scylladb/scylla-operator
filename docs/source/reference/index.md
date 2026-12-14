@@ -6,6 +6,7 @@ Specifications, support matrices, and lookup tables for ScyllaDB Operator.
 :maxdepth: 1
 
 api/index
+container-images
 feature-gates
 ipv6-configuration
 releases

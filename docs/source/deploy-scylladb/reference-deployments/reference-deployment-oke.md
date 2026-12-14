@@ -29,6 +29,10 @@ The resource requests are sized for `VM.DenseIO2.8` (8 OCPUs, 120 GB RAM), leavi
 See the [ScyllaDB system requirements](https://docs.scylladb.com/manual/stable/getting-started/system-requirements.html) for general sizing guidance.
 Adjust if you use a different shape.
 
+:::{include} /_snippets/private-registry/scyllacluster.md
+:relative-docs: ../
+:::
+
 :::{code-block} console
 :substitutions:
 kubectl apply --server-side -f=- <<EOF

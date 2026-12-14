@@ -25,6 +25,8 @@ Choose the installation method that matches your environment:
 - **[Helm](install-with-helm.md)** — install using Helm charts.
 - **[OpenShift](install-on-openshift.md)** — install via the Operator Lifecycle Manager (OLM) software catalog on Red Hat OpenShift.
 
+For an air-gapped installation, or to install from your organization's private registry, see [Air-gapped installation](air-gapped-installation.md).
+
 :::{toctree}
 :hidden:
 
@@ -32,4 +34,5 @@ provision-infrastructure/index
 install-with-gitops
 install-with-helm
 install-on-openshift
+air-gapped-installation
 :::

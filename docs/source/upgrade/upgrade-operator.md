@@ -10,6 +10,16 @@ We value the stability of our APIs and all API changes are backwards compatible.
 If any additional steps are required for a specific version upgrade, they will be documented in the [Upgrade steps for specific versions](#upgrade-steps-for-specific-versions) section below.
 :::
 
+:::{tip}
+To upgrade with images from a private registry, switch this documentation to the version you upgrade to, so that the commands copy and set the images of that version.
+Then open the **Using private image registry** section of each step before you run the step's commands.
+:::
+
+:::{caution}
+If the Pods pull from a private registry with image pull Secrets, rolling ScyllaDB Operator back to a version earlier than 1.24 drops `ScyllaOperatorConfig` `spec.nodeTuningImagePullSecrets` and `ScyllaDBMonitoring` `spec.imagePullSecrets`.
+Node tuning, Grafana and Prometheus Pods then can't pull from your registry, and cleanup Jobs don't use the `ScyllaCluster`'s image pull Secrets.
+:::
+
 ## Upgrade via GitOps (kubectl)
 
 A typical upgrade flow using GitOps (kubectl) requires re-applying the manifests using ones from the release you want to upgrade to.
@@ -20,6 +30,17 @@ Please refer to the [ScyllaDB Manager installation instructions](./../deploy-scy
 Note that ScyllaDB Operator's dependencies also need to be updated to the versions compatible with the target ScyllaDB Operator version.
 
 Please refer to the [GitOps installation instructions](./../install-operator/install-with-gitops.md) for details.
+
+::::{collapse} Using private image registry: copy the images and keep your changes
+
+:::{include} /_snippets/mirror-images.md
+:relative-docs: ../
+:::
+
+Then re-apply the manifests of the target version with the same changes as when you installed them, as described in the **Using private image registry** sections of the [GitOps installation instructions](../install-operator/install-with-gitops.md) and the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
+The namespaces and Secrets that those sections create already exist.
+
+::::
 
 ## Upgrade via Helm
 
@@ -33,7 +54,26 @@ Please refer to the [GitOps installation instructions](./../install-operator/ins
   helm repo update
   ```
 
+::::{collapse} Using private image registry: copy the images and upgrade the dependencies
+
+:::{include} /_snippets/mirror-images.md
+:relative-docs: ../
+:::
+
+Then upgrade cert-manager and Prometheus Operator with the same changes as when you installed them, as described in their **Using private image registry** sections of the [Helm installation instructions](../install-operator/install-with-helm.md).
+The namespaces and Secrets that those sections create already exist.
+
+::::
+
 ### Upgrade ScyllaDB Manager
+
+::::{collapse} Using private image registry: ScyllaDB Manager
+
+Set `<version>` in the command below to the version of this documentation, whose chart uses the images you copied by default.
+If you installed ScyllaDB Manager with a values file, add `--values my-manager-values.yaml` to the command, with that file: it only sets the repositories, so the chart's default tags apply.
+On OpenShift, run the command without a values file: the image mirror sets redirect the pulls.
+
+::::
 
 Replace `<release_name>` and `<release_namespace>` with the name and namespace of your Helm release for ScyllaDB Manager and replace `<version>` with the version number you want to install:
 
@@ -42,6 +82,20 @@ helm upgrade --version <version> --namespace <release_namespace> <release_name> 
 ```
 
 ### Upgrade ScyllaDB Operator 
+
+::::{collapse} Using private image registry: ScyllaDB Operator
+
+Set the tag of the ScyllaDB Operator image to the target version in the values file you installed ScyllaDB Operator with, `my-operator-values.yaml`, and keep the rest of the file:
+
+:::{code-block} yaml
+:substitutions:
+image:
+  tag: {{latestStableVersion}}
+:::
+
+Then add `--values my-operator-values.yaml` to the `helm upgrade` command in step 2.
+
+::::
 
 Replace `<release_name>` and `<release_namespace>` with the name and namespace of your Helm release for ScyllaDB Operator and replace `<version>` with the version number you want to install:
 
@@ -57,6 +111,30 @@ Replace `<release_name>` and `<release_namespace>` with the name and namespace o
    ```
    helm upgrade --version <version> --namespace <release_namespace> <release_name> scylla/scylla-operator
    ```
+
+:::{include} /_snippets/private-registry/scyllaoperatorconfig.md
+:relative-docs: ../
+:::
+
+## Upgrade on OpenShift
+
+:::{include} /_snippets/private-registry/openshift-mirror.md
+:relative-docs: ../
+:::
+
+::::{collapse} Using private image registry: catalog source
+
+If the catalog's tag changed since you installed ScyllaDB Operator, for example after an OpenShift upgrade, the generated `CatalogSource` has a new name.
+Point the `Subscription` at it:
+
+```shell
+kubectl -n=scylla-operator patch subscription/scylladb-operator --type=merge -p='{"spec":{"source":"<catalog-source-name>"}}'
+```
+
+::::
+
+OLM upgrades ScyllaDB Operator to the new versions in the catalog of its `Subscription`.
+With the **Manual** update approval strategy, review and approve the `InstallPlan` of each version, as described in [Install on OpenShift](../install-operator/install-on-openshift.md).
 
 ## Upgrade steps for specific versions
 

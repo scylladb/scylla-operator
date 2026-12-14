@@ -28,8 +28,12 @@ ScyllaDB Manager must be installed in the `scylla-manager` namespace.
 The Operator connects to Manager through the `scylla-manager` Service in this namespace and registers clusters with Manager only while that Service exists.
 :::
 
-::::{tabs}
-:::{tab} GitOps (manifests)
+::::::::{tabs}
+:::::::{tab} GitOps (manifests)
+
+:::{include} /_snippets/private-registry/scylla-manager-gitops.md
+:relative-docs: ../
+:::
 
 Apply the manifest:
 
@@ -38,9 +42,103 @@ Apply the manifest:
 kubectl -n=scylla-manager apply --server-side -f=https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/manager.yaml
 ```
 
+:::::::
+
+:::::::{tab} Helm
+
+::::::{collapse} Using private image registry: ScyllaDB Manager
+
+:::::{tabs}
+
+::::{group-tab} Image pull Secrets
+
+Run these commands instead of the `helm install` command below.
+
+Create the `scylla-manager` namespace and the image pull Secret in it, so the Secret is there when the ScyllaDB Manager Pods start:
+
+```shell
+kubectl create namespace scylla-manager
+kubectl -n=scylla-manager create secret generic scylladb-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson=<path-to-docker-config-json>
+```
+
+Create a values file that points the ScyllaDB Manager image and the images of its `ScyllaCluster` at your registry, and references the Secret in both:
+
+```shell
+cat > my-manager-values.yaml <<EOF
+image:
+  # The chart adds "/scylla-manager" to the repository.
+  repository: registry.example.com/scylladb
+imagePullSecrets:
+- name: scylladb-registry
+scylla:
+  scyllaImage:
+    repository: registry.example.com/scylladb/scylla
+  agentImage:
+    repository: registry.example.com/scylladb/scylla-manager-agent
+  imagePullSecrets:
+  - name: scylladb-registry
+EOF
+```
+
+Replace `registry.example.com` with your registry, and install the chart of this version with the values file:
+
+:::{code-block} shell
+:substitutions:
+helm install scylla-manager scylla/scylla-manager \
+  --version {{latestStableRelease}} \
+  --namespace scylla-manager \
+  --values my-manager-values.yaml
 :::
 
-:::{tab} Helm
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Manager.
+
+::::
+
+::::{group-tab} Node credentials
+
+Run these commands instead of the `helm install` command below.
+
+Create a values file that points the ScyllaDB Manager image and the images of its `ScyllaCluster` at your registry:
+
+```shell
+cat > my-manager-values.yaml <<EOF
+image:
+  # The chart adds "/scylla-manager" to the repository.
+  repository: registry.example.com/scylladb
+scylla:
+  scyllaImage:
+    repository: registry.example.com/scylladb/scylla
+  agentImage:
+    repository: registry.example.com/scylladb/scylla-manager-agent
+EOF
+```
+
+Replace `registry.example.com` with your registry, and install the chart of this version with the values file:
+
+:::{code-block} shell
+:substitutions:
+helm install scylla-manager scylla/scylla-manager \
+  --version {{latestStableRelease}} \
+  --create-namespace \
+  --namespace scylla-manager \
+  --values my-manager-values.yaml
+:::
+
+Keep the values file: you pass it to `helm upgrade` when you upgrade ScyllaDB Manager.
+
+::::
+
+::::{group-tab} OpenShift
+
+Install the chart with the command below: the image mirror sets redirect the pulls.
+
+::::
+
+:::::
+
+::::::
 
 Install the Helm chart:
 
@@ -50,8 +148,8 @@ helm install scylla-manager scylla/scylla-manager \
   --namespace scylla-manager
 ```
 
-:::
-::::
+:::::::
+::::::::
 
 Wait for Manager to become available:
 

@@ -54,6 +54,7 @@ var DefaultTransport = &http.Transport{
 var DefaultTLSConfig = func() *tls.Config {
 	return &tls.Config{
 		InsecureSkipVerify: true,
+		MinVersion:         tls.VersionTLS13,
 	}
 }
 

@@ -1,6 +1,6 @@
 ::::{collapse} Using private image registry: mirror the catalog and the images with oc-mirror
 
-Mirror the ScyllaDB Operator catalog and the images that ScyllaDB Operator and its workloads use to your registry with the [oc-mirror plugin v2](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/disconnected_environments/about-installing-oc-mirror-v2).
+Mirror the ScyllaDB Operator catalog and the images that ScyllaDB Operator and its workloads use to your registry with the [oc-mirror plugin v2](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/disconnected_environments-oc_mirror_v2_about).
 The ScyllaDB Operator bundle lists only the ScyllaDB Operator image, so the `ImageSetConfiguration` lists the other images in `additionalImages`.
 Images that their components reference by tag are listed by tag, and images referenced by digest are listed by digest.
 

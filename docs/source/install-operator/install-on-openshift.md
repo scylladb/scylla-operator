@@ -17,7 +17,7 @@ ScyllaDB Operator and its workloads keep their default image references: image m
 
 - An OpenShift Container Platform cluster meeting the [infrastructure requirements](provision-infrastructure/index.md).
 - An account with `cluster-admin` permissions.
-- [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) or [OpenShift CLI (`oc`)](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/cli_tools/openshift-cli-oc) configured to communicate with the cluster.
+- [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) or [OpenShift CLI (`oc`)](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/get_started-install_and_use_the_openshift_cli_oc_intro) configured to communicate with the cluster.
 
 :::{include} /_snippets/private-registry/openshift-mirror.md
 :relative-docs: ../
@@ -26,7 +26,7 @@ ScyllaDB Operator and its workloads keep their default image references: image m
 ::::{collapse} Using private image registry: registry credentials
 
 Image pull Secrets in a Pod's namespace aren't used for the pulls that a mirror set redirects, and the OLM `Subscription` can't add image pull Secrets to the ScyllaDB Operator Deployments.
-Add your registry's credentials to the [global cluster pull secret](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/images/managing-images#images-update-global-pull-secret_using-image-pull-secrets) instead.
+Add your registry's credentials to the [global cluster pull secret](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/secure-images_update_global_pull_secret) instead.
 Run `read` on its own first, and type your registry password when it waits for it, so the password stays out of your shell history:
 
 ```shell
@@ -57,7 +57,7 @@ ScyllaDB Operator can be installed from the OpenShift software catalog using eit
 
 :::::::{group-tab} Web Console
 
-This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the web console](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-from-software-catalog-using-web-console_olm-adding-operators-to-a-cluster).
+This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Install from the software catalog by using the web console](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/extend-olm_installing_from_software_catalog_using_web_console_admin).
 
 ::::{collapse} Using private image registry: catalog source
 
@@ -89,7 +89,7 @@ In step 2, select ScyllaDB Operator from the `CatalogSource` that oc-mirror gene
 
 :::::::{group-tab} CLI
 
-This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Installing from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks#olm-installing-operator-from-software-catalog-using-cli_olm-adding-operators-to-a-cluster).
+This procedure follows the generic Operator installation steps outlined in the upstream documentation: [Install from the software catalog by using the CLI](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/extend-olm_installing_from_software_catalog_using_cli_admin).
 
 ::::{collapse} Using private image registry: catalog source
 

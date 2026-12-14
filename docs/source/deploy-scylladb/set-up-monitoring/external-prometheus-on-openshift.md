@@ -74,7 +74,7 @@ You should see the encoded token printed to the console.
 
 OpenShift uses a self-signed CA to sign the certificates for its internal services. To allow Grafana to trust the OpenShift UWM Prometheus instance,
 you need to create a `ConfigMap` that, when properly annotated, will be populated with the OpenShift service CA certificate.
-Please refer to the [OpenShift documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/security_and_compliance/certificate-types-and-descriptions#cert-types-service-ca-certificates)
+Please refer to the [OpenShift documentation](https://docs.redhat.com/en/documentation/red_hat_openshift/4.20/secure-customize_certificates_add_service_serving_configmap)
 for more details on this mechanism.
 
 The following manifest will create such a `ConfigMap`:

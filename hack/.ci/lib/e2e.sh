@@ -177,7 +177,9 @@ EOF
 
   ls -l "${1}"
 
-  kubectl -n=gather-artifacts delete pod/must-gather --wait=false
+  # The artifacts are already collected, so a transient API error (e.g. a TLS handshake timeout) while cleaning up must
+  # not fail the caller under errexit.
+  kubectl -n=gather-artifacts delete pod/must-gather --wait=false || echo "kubectl delete failed, leaving the must-gather pod behind" > /dev/stderr
 
   if [[ "${exit_code}" -ne "0" ]]; then
     echo "Collecting artifacts using must-gather failed"

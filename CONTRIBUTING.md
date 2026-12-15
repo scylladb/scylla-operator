@@ -66,7 +66,7 @@ Internal refactoring, test improvements, and CI changes typically don't require 
 
 ### Code review
 
-Refer to [The Standard of Code Review](https://github.com/golang/go/wiki/CodeReviewComments) for best practices when conducting peer reviews or responding to feedback.
+Refer to [The Standard of Code Review](https://go.dev/wiki/CodeReviewComments) for best practices when conducting peer reviews or responding to feedback.
 
 ### Submitting
 

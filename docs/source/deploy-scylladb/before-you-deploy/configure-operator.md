@@ -50,7 +50,7 @@ status:
   - `scylladb-node-exporter` image that ScyllaDB Operator runs as a sidecar to expose node-level OS metrics for ScyllaDB clusters. For versions before 2026.3.0, this field is ineffective because node-exporter is bundled and run directly within `scyllaDBImage`.
   - Latest scylladb-node-exporter image.
 * - `nodeTuningImagePullSecrets`
-  - Image pull Secrets for the node tuning Pods, in the `scylla-operator-node-tuning` namespace. See [Air-gapped installation](../../install-operator/air-gapped-installation.md).
+  - Image pull Secrets for the node tuning Pods, in the [node tuning namespace](../../understand/tuning.md#tuning-namespace-and-security), `scylla-operator-node-tuning` by default. See [Air-gapped installation](../../install-operator/air-gapped-installation.md).
   - None.
 * - `configuredClusterDomain`
   - Kubernetes cluster domain. Must be a fully qualified domain name.

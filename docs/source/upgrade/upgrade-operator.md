@@ -11,8 +11,9 @@ If any additional steps are required for a specific version upgrade, they will b
 :::
 
 :::{tip}
-To upgrade with images from a private registry, switch this documentation to the version you upgrade to, so that the commands copy and set the images of that version.
-Then open the **Using private image registry** section of each step before you run the step's commands.
+Some steps have collapsed sections for customized installations: **Using private image registry** for installations with images from a private registry, and **Using a custom node tuning namespace** for installations that run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Open the sections that apply to your installation in each step before you run the step's commands.
+To upgrade with images from a private registry, first switch this documentation to the version you upgrade to, so that the commands copy and set the images of that version.
 :::
 
 :::{caution}
@@ -39,6 +40,13 @@ Please refer to the [GitOps installation instructions](./../install-operator/ins
 
 Then re-apply the manifests of the target version with the same changes as when you installed them, as described in the **Using private image registry** sections of the [GitOps installation instructions](../install-operator/install-with-gitops.md) and the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
 The namespaces and Secrets that those sections create already exist.
+
+::::
+
+::::{collapse} Using a custom node tuning namespace: keep the setting
+
+Add the `--node-tuning-namespace` flag to the arguments of the `scylla-operator` container in the manifests of the target version, as in the **Using a custom node tuning namespace** section of the [GitOps installation instructions](../install-operator/install-with-gitops.md).
+Without it, ScyllaDB Operator moves node tuning back to `scylla-operator-node-tuning`, and changing the node tuning namespace of an existing installation isn't supported.
 
 ::::
 
@@ -94,6 +102,14 @@ image:
 :::
 
 Then add `--values my-operator-values.yaml` to the `helm upgrade` command in step 2.
+
+::::
+
+::::{collapse} Using a custom node tuning namespace: ScyllaDB Operator
+
+If you pass values files or `--set` to the `helm upgrade` command in step 2, set `nodeTuningNamespace` in them.
+Helm then uses only the values you pass, so without it, ScyllaDB Operator moves node tuning back to `scylla-operator-node-tuning`, and changing the node tuning namespace of an existing installation isn't supported.
+Only when you pass no values at all does `helm upgrade` reuse the values of the installed release, including `nodeTuningNamespace`.
 
 ::::
 

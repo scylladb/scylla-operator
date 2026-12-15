@@ -4,18 +4,17 @@
 #
 # This script performs the steps necessary to certify the OLM bundle for a given ScyllaDB Operator tag.
 # It postprocesses the OLM bundle, creates a new branch in the target repository (fork of certified-operators),
-# and triggers the certification pipeline. A version that's already in certified-operators or has an open PR from the
-# bot is left unchanged.
+# and opens a PR in certified-operators, where Red Hat's hosted pipeline certifies and merges it. The script doesn't wait
+# for the pipeline. A version that's already in certified-operators or has an open PR from the bot is left unchanged.
 #
 # Usage: certify-bundle.sh <tag> <ssh_scylladb_operator_cd_bot_key_path>
 # The working directory must be a checkout of the repository at <tag>, which the bundle is taken from.
 # Environment:
-#   KUBECONFIG          required, kubeconfig of the cluster the certification pipeline runs in
-#   GH_TOKEN            required by gh unless it's logged in otherwise
+#   GH_TOKEN            required by gh unless it's logged in otherwise, has to belong to the bot to open the PR
 #   SUBMIT              optional, "true" opens the PR in certified-operators, defaults to "false"
 #   TARGET_BRANCH       optional, branch to push to in the fork, defaults to scylladb-operator-<version>
 #   OPERATOR_IMAGE_REF  optional, passed through to postprocess-bundle.sh
-# Exits 0 without changes for an existing submission, otherwise with the status of the pipelinerun.
+# Exits 0 without changes for an existing submission.
 
 set -euExo pipefail
 shopt -s inherit_errexit
@@ -61,14 +60,6 @@ if [[ -n "${BASH_REMATCH[4]}" ]]; then
   channel="dev"
 fi
 
-# Ensure required environment variables are set.
-
-# KUBECONFIG must be set to point to the kubeconfig file of the cluster where the certification pipeline runs.
-if [[ -z "${KUBECONFIG+x}" ]]; then
-  echo "Error: KUBECONFIG environment variable must be set" >&2
-  exit 1
-fi
-
 # Set defaults for optional environment variables.
 
 OPERATOR_IMAGE_REF="${OPERATOR_IMAGE_REF:-}"
@@ -83,8 +74,9 @@ if [[ "${TARGET_BRANCH}" == "main" ]]; then
   exit 1
 fi
 
-# Leave an existing submission unchanged, since the PR is only opened once the pipeline passes and the branch is
-# force-pushed. To replace the bundle of an open PR, close it and run the certification again.
+# Leave an existing submission unchanged, since force-pushing its branch would restart the hosted pipeline. To retry a
+# failed pipeline, comment `/pipeline restart operator-hosted-pipeline` on the PR. To replace the bundle of an open PR,
+# close it and run the certification again.
 
 certified_operators_repo=redhat-openshift-ecosystem/certified-operators
 
@@ -140,38 +132,21 @@ cp -r "${release_root}/bundle/"{manifests,metadata} "${target_dir}/"
   git config user.name "ScyllaDB Operator Continuous Delivery Bot"
   git config user.email "251034767+scylladb-operator-cd-bot@users.noreply.github.com"
   git add .
-  # https://github.com/redhat-openshift-ecosystem/certification-releases/blob/main/4.9/ga/troubleshooting.md#pull-request-title
+  # https://github.com/redhat-openshift-ecosystem/certified-operators/blob/1fe9b64473d36508f34bd1ad2a8df63e6e755fb5/README.md#pull-request
   git commit -s -am "operator scylladb-operator (${version})"
   # The branch is rebuilt from upstream main on every run, so a retry of a failed run has to replace it.
   git push --force "${target_repo}" "HEAD:refs/heads/${TARGET_BRANCH}"
 )
 
-# Create a volume claim template file for the pipeline workspace.
-workspace_volume_claim_template_file="${temp_dir}/workspace-volume-claim-template.yaml"
-touch "${workspace_volume_claim_template_file}"
+if [[ "${SUBMIT}" != "true" ]]; then
+  exit 0
+fi
 
-cat <<EOF > "${workspace_volume_claim_template_file}"
-spec:
-  accessModes:
-  - ReadWriteOnce
-  resources:
-    requests:
-      storage: 5Gi
-EOF
-
-# Execute the certification pipeline.
-
-tkn pipeline start operator-ci-pipeline \
-  --kubeconfig="${KUBECONFIG}" \
-  --namespace=oco \
-  --workspace name=pipeline,volumeClaimTemplateFile="${workspace_volume_claim_template_file}" \
-  --param git_repo_url=https://github.com/scylladb-operator-cd-bot/certified-operators \
-  --param git_branch="${TARGET_BRANCH}" \
-  --param bundle_path="operators/scylladb-operator/${version}" \
-  --param env=prod \
-  --param pin_digests=true \
-  --param upstream_repo_name=redhat-openshift-ecosystem/certified-operators \
-  --param submit="${SUBMIT}" \
-  --use-param-defaults \
-  --showlog \
-  --exit-with-pipelinerun-error
+# Red Hat requires this title format for PRs opened by hand.
+# https://github.com/redhat-openshift-ecosystem/certified-operators/blob/1fe9b64473d36508f34bd1ad2a8df63e6e755fb5/README.md#pull-request
+pr_url="$( gh api "repos/${certified_operators_repo}/pulls" \
+  -f title="operator scylladb-operator (${version})" \
+  -f head="scylladb-operator-cd-bot:${TARGET_BRANCH}" \
+  -f base=main \
+  --jq .html_url )"
+echo "::notice::Submitted version ${version} in ${pr_url}."

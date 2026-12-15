@@ -304,7 +304,7 @@ jobs:
     runs-on: hosted-runners-standard-pool
     container:
       image: quay.io/scylladb/scylla-operator-images:kube-tools
-    timeout-minutes: 180
+    timeout-minutes: 30
     steps:
     - name: Checkout the release
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -321,13 +321,6 @@ jobs:
         path: tooling
         persist-credentials: false
 
-    - name: Materialize the cluster kubeconfig
-      id: kubeconfig
-      uses: ./tooling/.github/actions/materialize-secret
-      with:
-        name: OPENSHIFT_CERTIFICATION_CLUSTER_KUBECONFIG
-        content: ${{ secrets.OPENSHIFT_CERTIFICATION_CLUSTER_KUBECONFIG }}
-
     - name: Materialize the cd-bot SSH key
       id: ssh-key
       uses: ./tooling/.github/actions/materialize-secret
@@ -341,8 +334,8 @@ jobs:
       env:
         TAG: ${{ needs.plan-release.outputs.tag }}
         SUBMIT: "true"
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        KUBECONFIG: ${{ steps.kubeconfig.outputs.path }}
+        # GITHUB_TOKEN can't open a PR in certified-operators, so this is the cd-bot's token.
+        GH_TOKEN: ${{ secrets.CERTIFICATION_GITHUB_TOKEN_PR_SUBMISSION }}
         SSH_KEY: ${{ steps.ssh-key.outputs.path }}
       # The script takes the bundle from the working directory, which is the release checkout.
       working-directory: release

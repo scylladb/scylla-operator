@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	v1 "k8s.io/api/core/v1"
@@ -247,6 +248,10 @@ type Receiver struct {
 	WebexConfigs []WebexConfig `json:"webexConfigs,omitempty"`
 	// msteamsConfigs defines the list of MSTeams configurations.
 	// It requires Alertmanager >= 0.26.0.
+	// Deprecated: Microsoft is deprecating the creation and usage
+	// of Microsoft 365 connectors via Microsoft Teams.
+	// Consider migrating to Flow-based MSTeamsV2.
+	// https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/
 	// +listType=atomic
 	// +optional
 	MSTeamsConfigs []MSTeamsConfig `json:"msteamsConfigs,omitempty"`
@@ -504,6 +509,12 @@ type SlackConfig struct {
 	// It requires Alertmanager >= v0.32.0.
 	// +optional
 	UpdateMessage *bool `json:"updateMessage,omitempty"` // nolint:kubeapilinter
+	// postUpdatesToThread posts subsequent notifications of an alert group as
+	// replies in the thread of the initial message instead of new channel messages.
+	// Please note that Webhook URLs do not support threads.
+	// It requires Alertmanager >= v0.35.0.
+	// +optional
+	PostUpdatesToThread *bool `json:"postUpdatesToThread,omitempty"` // nolint:kubeapilinter
 }
 
 // SlackAction configures a single Slack action that is sent with each
@@ -1185,7 +1196,7 @@ type TelegramConfig struct {
 	ChatID int64 `json:"chatID,omitempty"`
 	// messageThreadID defines the Telegram Group Topic ID for threaded messages.
 	// This allows sending messages to specific topics within Telegram groups.
-	// It requires Alertmanager >= 0.26.0.
+	// It requires Alertmanager >= 0.28.0.
 	// +optional
 	MessageThreadID *int64 `json:"messageThreadID,omitempty"`
 	// message defines the message template for the Telegram notification.
@@ -1345,6 +1356,13 @@ type RocketChatConfig struct {
 	// +kubebuilder:validation:MinItems=1
 	// +optional
 	Actions []RocketChatActionConfig `json:"actions,omitempty"`
+	// messageText is a top-level message text, shown above the attachment
+	// and used in desktop and push notifications.
+	// If unset, notifications show only a generic placeholder.
+	// It requires Alertmanager >= v0.35.0.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	MessageText *string `json:"messageText,omitempty"`
 	// httpConfig defines the HTTP client configuration for RocketChat API requests.
 	// +optional
 	HTTPConfig *HTTPConfig `json:"httpConfig,omitempty"`
@@ -1452,10 +1470,11 @@ func (in Matcher) String() string {
 }
 
 // Validate the Matcher returns an error if the matcher is invalid
-// Validates only non-deprecated matching fields
 func (in Matcher) Validate() error {
-	// nothing to do
 	if in.MatchType == "" {
+		if in.Regex {
+			return validateMatcherRegex(in.Value)
+		}
 		return nil
 	}
 
@@ -1465,6 +1484,21 @@ func (in Matcher) Validate() error {
 
 	if strings.TrimSpace(in.Name) == "" {
 		return errors.New("matcher 'name' is required")
+	}
+
+	if in.MatchType == MatchRegexp || in.MatchType == MatchNotRegexp {
+		return validateMatcherRegex(in.Value)
+	}
+
+	return nil
+}
+
+// validateMatcherRegex compiles the value the same way as Alertmanager does
+// because an invalid expression makes Alertmanager reject the whole
+// configuration.
+func validateMatcherRegex(value string) error {
+	if _, err := regexp.Compile("^(?:" + value + ")$"); err != nil {
+		return fmt.Errorf("invalid regular expression in matcher 'value': %w", err)
 	}
 
 	return nil

@@ -3,6 +3,7 @@ package operator
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/scylladb/scylla-operator/pkg/gather/collect"
@@ -15,6 +16,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	apimachineryutilerrors "k8s.io/apimachinery/pkg/util/errors"
+	apimachineryutilsets "k8s.io/apimachinery/pkg/util/sets"
+	apimachineryutilvalidation "k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/klog/v2"
 	"k8s.io/kubectl/pkg/util/templates"
 )
@@ -36,6 +39,10 @@ var (
 		#       unless some other resource requests them collected.)
 		scylla-operator must-gather -n my-namespace
 		
+		# Collect archive of all resources related to scyllacluster and its APIs
+		# when ScyllaDB Operator, ScyllaDB Manager and node tuning run in custom namespaces.
+		scylla-operator must-gather --additional-namespace=my-scylla-operator --additional-namespace=my-scylla-manager --additional-namespace=my-node-tuning
+
 		# Collect archive of all resources present in the Kubernetes cluster.
 		scylla-operator must-gather --all-resources
 
@@ -48,13 +55,15 @@ var (
 type MustGatherOptions struct {
 	*GatherBaseOptions
 
-	AllResources bool
+	AllResources         bool
+	AdditionalNamespaces []string
 }
 
 func NewMustGatherOptions(streams genericclioptions.IOStreams) *MustGatherOptions {
 	options := &MustGatherOptions{
-		GatherBaseOptions: NewGatherBaseOptions("scylla-operator-must-gather"),
-		AllResources:      false,
+		GatherBaseOptions:    NewGatherBaseOptions("scylla-operator-must-gather"),
+		AllResources:         false,
+		AdditionalNamespaces: []string{},
 	}
 
 	return options
@@ -64,6 +73,7 @@ func (o *MustGatherOptions) AddFlags(flagset *pflag.FlagSet) {
 	o.GatherBaseOptions.AddFlags(flagset)
 
 	flagset.BoolVarP(&o.AllResources, "all-resources", "", o.AllResources, "Gather will discover preferred API resources from the apiserver.")
+	flagset.StringArrayVarP(&o.AdditionalNamespaces, "additional-namespace", "", o.AdditionalNamespaces, fmt.Sprintf("Namespace to collect in addition to the default ones (%s). Can be specified multiple times. Use it when ScyllaDB Operator, ScyllaDB Manager or node tuning run in custom namespaces. It has no effect with --all-resources, which collects every namespace.", strings.Join(defaultCollectedNamespaces, ", ")))
 }
 
 func NewMustGatherCmd(streams genericclioptions.IOStreams) *cobra.Command {
@@ -107,6 +117,12 @@ func (o *MustGatherOptions) Validate() error {
 	var errs []error
 
 	errs = append(errs, o.GatherBaseOptions.Validate())
+
+	for _, ns := range o.AdditionalNamespaces {
+		for _, msg := range apimachineryutilvalidation.IsDNS1123Label(ns) {
+			errs = append(errs, fmt.Errorf("invalid additional namespace %q: %s", ns, msg))
+		}
+	}
 
 	return apimachineryutilerrors.NewAggregate(errs)
 }
@@ -238,12 +254,15 @@ func (o *MustGatherOptions) collectDefaultResources(ctx context.Context, collect
 		}
 	}
 
-	for _, ns := range defaultCollectedNamespaces {
+	additionalNamespaces := apimachineryutilsets.New(o.AdditionalNamespaces...)
+	namespaces := apimachineryutilsets.New(defaultCollectedNamespaces...).Union(additionalNamespaces)
+	for _, ns := range apimachineryutilsets.List(namespaces) {
 		if err := collector.CollectResourceObject(ctx, &collect.ResourceInfo{
 			Scope:    meta.RESTScopeRoot,
 			Resource: corev1.SchemeGroupVersion.WithResource("namespaces"),
 		}, "", ns); err != nil {
-			if apierrors.IsNotFound(err) {
+			// The default namespaces don't have to exist, but a missing namespace that the user asked for is an error.
+			if apierrors.IsNotFound(err) && !additionalNamespaces.Has(ns) {
 				klog.InfoS("Namespace not found", "Namespace", ns)
 			} else {
 				errs = append(errs, fmt.Errorf("can't collect namespace %q: %w", ns, err))

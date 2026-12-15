@@ -67,6 +67,10 @@ When you are done using must-gather, remove the Kubernetes resources created for
 
 ## Run must-gather
 
+:::{note}
+If ScyllaDB Operator, ScyllaDB Manager or node tuning run in namespaces other than the default ones, [pass their namespaces](#collect-custom-namespaces) to the command below.
+:::
+
 Run the must-gather container image, mounting your kubeconfig and a local directory for the output:
 
 ::::::{tabs}
@@ -118,6 +122,24 @@ grep -r -l '^kind: Secret' <must-gather-directory>
 
 Redact or delete sensitive information if necessary.
 
+## Collect custom namespaces
+
+By default, must-gather collects the resources in the `scylla-operator`, `scylla-manager` and `scylla-operator-node-tuning` namespaces.
+It doesn't detect other namespaces that ScyllaDB Operator, ScyllaDB Manager or node tuning run in.
+Pass each of them with the `--additional-namespace` flag:
+
+```bash
+scylla-operator must-gather \
+    --additional-namespace="<scylladb-operator-namespace>" \
+    --additional-namespace="<scylladb-manager-namespace>" \
+    --additional-namespace="<node-tuning-namespace>"
+```
+
+Pass only the namespaces you changed. The default ones are still collected if they exist.
+If a namespace you pass doesn't exist, must-gather collects everything else and then exits with an error.
+
+You don't need the flag with `--all-resources`, which collects every namespace.
+
 ## Limit collection to a particular namespace
 
 If you are running a large Kubernetes cluster with many ScyllaClusters, limit the collection to a particular namespace:
@@ -129,6 +151,7 @@ scylla-operator must-gather --namespace="<namespace>"
 :::{note}
 The `--namespace` flag affects only ScyllaClusters.
 Other resources related to the Operator installation or cluster state are still collected from other namespaces.
+If the installation uses custom namespaces, [pass them](#collect-custom-namespaces) too.
 :::
 
 ## Collect every resource in the cluster

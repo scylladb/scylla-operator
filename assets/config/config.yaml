@@ -28,7 +28,7 @@ thirdParty:
     version: "0.96.0" # Latest compatible with .operator.prometheusVersion (https://prometheus-operator.dev/docs/getting-started/compatibility/)
     # Prometheus versions assumed to be compatible with this prometheus-operator version although its compatibility
     # matrix doesn't list them yet. Remove each entry once a prometheus-operator release includes it in the matrix.
-    assumedCompatiblePrometheusVersions: ["v3.16.0"]
+    assumedCompatiblePrometheusVersions: []
     namespace: "prometheus-operator"
   localCSIDriver:
     # renovate: datasource=docker depName=local-csi-driver packageName=docker.io/scylladb/local-csi-driver versioning=semver

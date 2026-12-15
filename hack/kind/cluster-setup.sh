@@ -124,10 +124,17 @@ export REENTRANT
 SO_SCYLLACLUSTER_STORAGECLASS_NAME="${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-standard}"
 export SO_SCYLLACLUSTER_STORAGECLASS_NAME
 
+# Rerunning the setup on a cluster that already runs the operator updates it in its namespace, instead of installing
+# another one into a newly generated namespace.
+if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
+  SO_OPERATOR_NAMESPACE="$( find-operator-namespace )"
+  export SO_OPERATOR_NAMESPACE
+fi
+
 # Rerunning the setup on a cluster that already runs the operator keeps its node tuning namespace, instead of moving
 # node tuning into a newly generated one.
 if [[ -z "${SO_NODE_TUNING_NAMESPACE:-}" ]]; then
-  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace )"
+  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace "${SO_OPERATOR_NAMESPACE}" )"
   export SO_NODE_TUNING_NAMESPACE
 fi
 

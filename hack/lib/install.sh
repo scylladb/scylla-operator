@@ -80,6 +80,11 @@ function install-operator() {
   SCYLLA_OPERATOR_FEATURE_GATES="${SCYLLA_OPERATOR_FEATURE_GATES:-AllAlpha=true,AllBeta=true}"
   export SCYLLA_OPERATOR_FEATURE_GATES
 
+  if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
+    echo "SO_OPERATOR_NAMESPACE must be set" > /dev/stderr
+    exit 1
+  fi
+
   # Empty leaves the operator's default node tuning namespace.
   SO_NODE_TUNING_NAMESPACE="${SO_NODE_TUNING_NAMESPACE:-}"
   export SO_NODE_TUNING_NAMESPACE
@@ -130,17 +135,26 @@ function _install-operator-manifests() {
 
   deploy-cert-manager "${SOURCE_ROOT}"
 
+  # Make the changes the docs list for installing into another namespace, so that the CI installs exercise them.
   mkdir -p "${ARTIFACTS_DEPLOY_DIR}"/operator
+  cp "${SOURCE_ROOT}"/deploy/operator.yaml "${ARTIFACTS_DEPLOY_DIR}/operator/"
+  yq e --inplace '
+    (select(.kind == "Namespace" and .metadata.name == "scylla-operator") | .metadata.name) = strenv(SO_OPERATOR_NAMESPACE) |
+    (.. | select(key == "namespace" and . == "scylla-operator")) = strenv(SO_OPERATOR_NAMESPACE) |
+    (select(.kind == "Certificate") | .spec.dnsNames[]) |= sub("\.scylla-operator\.svc$", "." + strenv(SO_OPERATOR_NAMESPACE) + ".svc") |
+    (select(.metadata.annotations["cert-manager.io/inject-ca-from"] != null) | .metadata.annotations["cert-manager.io/inject-ca-from"]) |= sub("^scylla-operator/", strenv(SO_OPERATOR_NAMESPACE) + "/")
+  ' "${ARTIFACTS_DEPLOY_DIR}/operator/operator.yaml"
+
   cat > "${ARTIFACTS_DEPLOY_DIR}/operator/kustomization.yaml" << EOF
 resources:
-- ${SOURCE_ROOT}/deploy/operator.yaml
+- operator.yaml
 patches:
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
     metadata:
       name: scylla-operator
-      namespace: scylla-operator
+      namespace: ${SO_OPERATOR_NAMESPACE}
     spec:
       template:
         spec:
@@ -155,7 +169,7 @@ patches:
     kind: Deployment
     metadata:
       name: webhook-server
-      namespace: scylla-operator
+      namespace: ${SO_OPERATOR_NAMESPACE}
     spec:
       template:
         spec:
@@ -212,7 +226,7 @@ EOF
     kind: Deployment
     metadata:
       name: scylla-operator
-      namespace: scylla-operator
+      namespace: ${SO_OPERATOR_NAMESPACE}
     spec:
       template:
         spec:
@@ -223,18 +237,18 @@ EOF
     kind: Deployment
     metadata:
       name: webhook-server
-      namespace: scylla-operator
+      namespace: ${SO_OPERATOR_NAMESPACE}
     spec:
       template:
         spec:
           imagePullSecrets:
           - name: image-pull-secret
 EOF
-    kubectl kustomize --load-restrictor=LoadRestrictionsNone "${ARTIFACTS_DEPLOY_DIR}/operator" | with-image-pull-secret scylla-operator | kubectl_create -n=scylla-operator -f=-
+    kubectl kustomize --load-restrictor=LoadRestrictionsNone "${ARTIFACTS_DEPLOY_DIR}/operator" | with-image-pull-secret "${SO_OPERATOR_NAMESPACE}" | kubectl_create -n="${SO_OPERATOR_NAMESPACE}" -f=-
     return
   fi
 
-  kubectl kustomize --load-restrictor=LoadRestrictionsNone "${ARTIFACTS_DEPLOY_DIR}/operator" | kubectl_create -n=scylla-operator -f=-
+  kubectl kustomize --load-restrictor=LoadRestrictionsNone "${ARTIFACTS_DEPLOY_DIR}/operator" | kubectl_create -n="${SO_OPERATOR_NAMESPACE}" -f=-
 }
 
 # with-image-pull-secret prints the manifests read from stdin with a dockerconfigjson Secret named image-pull-secret,
@@ -321,12 +335,12 @@ EOF
 
   if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
     yq e --inplace '.imagePullSecrets = [{"name": "image-pull-secret"}]' "${ARTIFACTS_DEPLOY_DIR}/operator/values.yaml"
-    create-namespace-with-image-pull-secret scylla-operator
+    create-namespace-with-image-pull-secret "${SO_OPERATOR_NAMESPACE}"
   fi
 
   helm upgrade --install scylla-operator "${SOURCE_ROOT}/helm/scylla-operator" \
     --create-namespace \
-    --namespace=scylla-operator \
+    --namespace="${SO_OPERATOR_NAMESPACE}" \
     --values="${ARTIFACTS_DEPLOY_DIR}/operator/values.yaml"
 }
 
@@ -379,6 +393,22 @@ patches:
           value: "${SO_BURST}"
         - name: SCYLLA_OPERATOR_FEATURE_GATES
           value: "${SCYLLA_OPERATOR_FEATURE_GATES}"
+# OLM installs the operator into the namespace of the OperatorGroup.
+- target:
+    version: v1
+    kind: Namespace
+    name: scylla-operator
+  patch: |-
+    - op: replace
+      path: /metadata/name
+      value: "${SO_OPERATOR_NAMESPACE}"
+- target:
+    group: operators.coreos.com
+    namespace: scylla-operator
+  patch: |-
+    - op: replace
+      path: /metadata/namespace
+      value: "${SO_OPERATOR_NAMESPACE}"
 EOF
 
   if [[ -n "${SO_NODE_TUNING_NAMESPACE}" ]]; then
@@ -447,6 +477,12 @@ function install-scylladb-manager() {
     exit 1
   fi
 
+  # The NetworkPolicy guarding the manager's ScyllaCluster admits the operator by its namespace.
+  if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
+    echo "SO_OPERATOR_NAMESPACE must be set" > /dev/stderr
+    exit 1
+  fi
+
   # Don't run the manager's ScyllaCluster with the production cpuset and resources, so it doesn't take an exclusive
   # core on the ScyllaDB nodes the e2e clusters share.
   local scyllacluster_cpuset="false"
@@ -476,6 +512,8 @@ function _install-scylladb-manager-manifests() {
   cp "${1}"/deploy/manager/*.yaml "${ARTIFACTS_DEPLOY_DIR}/manager"
 
   yq e --inplace ".spec.cpuset = ${scyllacluster_cpuset} | .spec.datacenter.racks[0].resources = ${scyllacluster_resources}" "${ARTIFACTS_DEPLOY_DIR}/manager/50_scyllacluster.yaml"
+
+  yq e --inplace '(.spec.ingress[].from[].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] | select(. == "scylla-operator")) = strenv(SO_OPERATOR_NAMESPACE)' "${ARTIFACTS_DEPLOY_DIR}/manager/10_manager_networkpolicy.yaml"
 
   if [[ -n "${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-}" ]]; then
     yq e --inplace '.spec.datacenter.racks[0].storage.storageClassName = env(SO_SCYLLACLUSTER_STORAGECLASS_NAME)' "${ARTIFACTS_DEPLOY_DIR}/manager/50_scyllacluster.yaml"
@@ -516,6 +554,7 @@ function _install-scylladb-manager-helm() {
   cp "${1}/helm/deploy/manager_prod.yaml" "${values}"
 
   yq e --inplace ".scylla.cpuset = ${scyllacluster_cpuset} | .scylla.racks[0].resources = ${scyllacluster_resources}" "${values}"
+  yq e --inplace '.scyllaOperatorNamespace = strenv(SO_OPERATOR_NAMESPACE)' "${values}"
 
   if [[ -n "${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-}" ]]; then
     yq e --inplace '.scylla.racks[0].storage.storageClassName = env(SO_SCYLLACLUSTER_STORAGECLASS_NAME)' "${values}"

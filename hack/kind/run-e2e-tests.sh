@@ -116,11 +116,22 @@ esac
 
 source "${repo_root}/hack/kind/lib.sh"
 source "${repo_root}/hack/lib/kube.sh"
+
+# The setup installed the operator into a generated namespace, which the suites have to know.
+if [[ -z "${SO_OPERATOR_NAMESPACE:-}" ]]; then
+  SO_OPERATOR_NAMESPACE="$( find-operator-namespace )"
+  if [[ -z "${SO_OPERATOR_NAMESPACE}" ]]; then
+    echo "ScyllaDB Operator isn't installed in kind cluster ${CLUSTER_NAME}" > /dev/stderr
+    exit 1
+  fi
+  export SO_OPERATOR_NAMESPACE
+fi
+
 source "${repo_root}/hack/.ci/lib/e2e.sh"
 
 # The setup ran node tuning in a generated namespace, which the suites have to know.
 if [[ -z "${SO_NODE_TUNING_NAMESPACE:-}" ]]; then
-  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace )"
+  SO_NODE_TUNING_NAMESPACE="$( find-node-tuning-namespace "${SO_OPERATOR_NAMESPACE}" )"
   if [[ -z "${SO_NODE_TUNING_NAMESPACE}" ]]; then
     echo "ScyllaDB Operator isn't installed in kind cluster ${CLUSTER_NAME}" > /dev/stderr
     exit 1

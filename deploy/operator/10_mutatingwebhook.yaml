@@ -9,7 +9,7 @@ webhooks:
   clientConfig:
     service:
       name: scylla-operator-webhook
-      namespace: scylla-operator
+      namespace: "scylla-operator"
       path: /mutate
   admissionReviewVersions:
   - v1

@@ -80,6 +80,8 @@ type TestContextType struct {
 	PrivateRegistry *PrivateRegistry
 	// NodeTuningNamespace is the namespace the operator runs node tuning in.
 	NodeTuningNamespace string
+	// OperatorNamespace is the namespace ScyllaDB Operator is installed into, in every cluster.
+	OperatorNamespace string
 }
 
 // PrivateRegistry is a private image registry that requires credentials.

@@ -113,6 +113,8 @@ Pay attention to conditions where `reason` is not `AsExpected`.
 /namespaces/scylla-operator/pods/scylla-operator-<hash>/scylla-operator.current
 ```
 
+If ScyllaDB Operator runs in a different namespace, replace `scylla-operator` in `/namespaces/scylla-operator` with it. You also have to [pass that namespace to must-gather](must-gather.md#collect-custom-namespaces), or its logs are not collected.
+
 :::{note}
 There will typically be more than one Operator Pod (in an active-standby configuration).
 :::

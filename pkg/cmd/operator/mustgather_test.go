@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -42,6 +41,7 @@ func TestMustGatherOptions_Run(t *testing.T) {
 				{Name: "nodes", Namespaced: false, Kind: "Node", Verbs: []string{"list"}},
 				{Name: "pods", Namespaced: true, Kind: "Pod", Verbs: []string{"list"}},
 				{Name: "secrets", Namespaced: true, Kind: "Secret", Verbs: []string{"list"}},
+				{Name: "configmaps", Namespaced: true, Kind: "ConfigMap", Verbs: []string{"list"}},
 			},
 		},
 		{
@@ -111,8 +111,9 @@ func TestMustGatherOptions_Run(t *testing.T) {
 		existingObjects []runtime.Object
 		allResources    bool
 		namespace       string
+		args            []string
 		expectedDump    *testhelpers.GatherDump
-		expectedError   error
+		expectedError   string
 	}{
 		{
 			name:      "gathers objects in all namespaces",
@@ -171,7 +172,7 @@ func TestMustGatherOptions_Run(t *testing.T) {
 				},
 			},
 			allResources:  false,
-			expectedError: nil,
+			expectedError: "",
 			expectedDump: &testhelpers.GatherDump{
 				EmptyDirs: nil,
 				Files: []testhelpers.File{
@@ -328,7 +329,7 @@ status: {}
 				},
 			},
 			allResources:  false,
-			expectedError: nil,
+			expectedError: "",
 			expectedDump: &testhelpers.GatherDump{
 				EmptyDirs: nil,
 				Files: []testhelpers.File{
@@ -404,6 +405,219 @@ status: {}
 			},
 		},
 		{
+			name:      "gathers additional namespaces along with the default ones",
+			namespace: corev1.NamespaceAll,
+			existingObjects: []runtime.Object{
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "scylla-operator",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "scylla-operator",
+						Name:      "my-config",
+					},
+				},
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "my-scylla-operator",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "my-scylla-operator",
+						Name:      "my-config",
+					},
+				},
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "my-scylla-manager",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "my-scylla-manager",
+						Name:      "my-config",
+					},
+				},
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "my-node-tuning",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "my-node-tuning",
+						Name:      "my-config",
+					},
+				},
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "my-unrelated-namespace",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "my-unrelated-namespace",
+						Name:      "my-config",
+					},
+				},
+			},
+			args: []string{
+				"--additional-namespace=my-scylla-operator",
+				"--additional-namespace=my-scylla-manager",
+				"--additional-namespace=my-node-tuning",
+			},
+			allResources:  false,
+			expectedError: "",
+			expectedDump: &testhelpers.GatherDump{
+				EmptyDirs: nil,
+				Files: []testhelpers.File{
+					{
+						Name: "cluster-scoped/namespaces/my-node-tuning.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: my-node-tuning
+spec: {}
+status: {}
+`, "\n"),
+					},
+					{
+						Name: "cluster-scoped/namespaces/my-scylla-manager.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: my-scylla-manager
+spec: {}
+status: {}
+`, "\n"),
+					},
+					{
+						Name: "cluster-scoped/namespaces/my-scylla-operator.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: my-scylla-operator
+spec: {}
+status: {}
+`, "\n"),
+					},
+					{
+						Name: "cluster-scoped/namespaces/scylla-operator.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scylla-operator
+spec: {}
+status: {}
+`, "\n"),
+					},
+					{
+						Name: "namespaces/my-node-tuning/configmaps/my-config.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-config
+  namespace: my-node-tuning
+`, "\n"),
+					},
+					{
+						Name: "namespaces/my-scylla-manager/configmaps/my-config.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-config
+  namespace: my-scylla-manager
+`, "\n"),
+					},
+					{
+						Name: "namespaces/my-scylla-operator/configmaps/my-config.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-config
+  namespace: my-scylla-operator
+`, "\n"),
+					},
+					{
+						Name: "namespaces/scylla-operator/configmaps/my-config.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-config
+  namespace: scylla-operator
+`, "\n"),
+					},
+					{
+						Name: "scylla-operator-must-gather.log",
+					},
+				},
+			},
+		},
+		{
+			name:      "fails on missing additional namespaces after gathering the others",
+			namespace: corev1.NamespaceAll,
+			existingObjects: []runtime.Object{
+				&corev1.Namespace{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "my-scylla-operator",
+					},
+				},
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: "my-scylla-operator",
+						Name:      "my-config",
+					},
+				},
+			},
+			args: []string{
+				"--additional-namespace=missing-namespace",
+				"--additional-namespace=scylla-manager",
+				"--additional-namespace=my-scylla-operator",
+			},
+			allResources:  false,
+			expectedError: `[can't collect namespace "missing-namespace": can't get resource "/v1, Resource=namespaces": namespaces "missing-namespace" not found, can't collect namespace "scylla-manager": can't get resource "/v1, Resource=namespaces": namespaces "scylla-manager" not found]`,
+			expectedDump: &testhelpers.GatherDump{
+				EmptyDirs: nil,
+				Files: []testhelpers.File{
+					{
+						Name: "cluster-scoped/namespaces/my-scylla-operator.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: my-scylla-operator
+spec: {}
+status: {}
+`, "\n"),
+					},
+					{
+						Name: "namespaces/my-scylla-operator/configmaps/my-config.yaml",
+						Content: strings.TrimPrefix(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-config
+  namespace: my-scylla-operator
+`, "\n"),
+					},
+					{
+						Name: "scylla-operator-must-gather.log",
+					},
+				},
+			},
+		},
+		{
 			name:      "gathers all resources",
 			namespace: corev1.NamespaceAll,
 			existingObjects: []runtime.Object{
@@ -414,7 +628,7 @@ status: {}
 				},
 			},
 			allResources:  true,
-			expectedError: nil,
+			expectedError: "",
 			expectedDump: &testhelpers.GatherDump{
 				EmptyDirs: nil,
 				Files: []testhelpers.File{
@@ -501,10 +715,18 @@ status: {}
 				Use: "must-gather",
 			}
 			o.AddFlags(cmd.Flags())
+			err := cmd.Flags().Parse(tc.args)
+			if err != nil {
+				t.Fatal(err)
+			}
 			klog.InitFlags(nil)
 			err = o.Run(streams, cmd)
-			if !reflect.DeepEqual(err, tc.expectedError) {
-				t.Errorf("expected error %#v, got %#v", tc.expectedError, err)
+			var gotError string
+			if err != nil {
+				gotError = err.Error()
+			}
+			if gotError != tc.expectedError {
+				t.Errorf("expected error %q, got %q", tc.expectedError, gotError)
 			}
 
 			got, err := testhelpers.ReadGatherDump(tmpDir)
@@ -524,6 +746,64 @@ status: {}
 			diff := cmp.Diff(tc.expectedDump, got)
 			if len(diff) != 0 {
 				t.Errorf("expected and got dumps differ:\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestMustGatherOptions_Validate(t *testing.T) {
+	t.Parallel()
+
+	tt := []struct {
+		name          string
+		args          []string
+		expectedError string
+	}{
+		{
+			name:          "no additional namespaces",
+			args:          nil,
+			expectedError: "",
+		},
+		{
+			name:          "valid additional namespaces",
+			args:          []string{"--additional-namespace=my-scylla-operator", "--additional-namespace=my-scylla-manager"},
+			expectedError: "",
+		},
+		{
+			name:          "invalid additional namespace",
+			args:          []string{"--additional-namespace=my-scylla-operator,my-scylla-manager"},
+			expectedError: `invalid additional namespace "my-scylla-operator,my-scylla-manager": a lowercase RFC 1123 label must consist of`,
+		},
+		{
+			name:          "empty additional namespace",
+			args:          []string{"--additional-namespace="},
+			expectedError: `invalid additional namespace "": a lowercase RFC 1123 label must consist of`,
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			o := NewMustGatherOptions(genericclioptions.IOStreams{})
+			cmd := &cobra.Command{
+				Use: "must-gather",
+			}
+			o.AddFlags(cmd.Flags())
+			err := cmd.Flags().Parse(tc.args)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			err = o.Validate()
+			if len(tc.expectedError) == 0 {
+				if err != nil {
+					t.Errorf("expected no error, got %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.expectedError) {
+				t.Errorf("expected error containing %q, got %v", tc.expectedError, err)
 			}
 		})
 	}

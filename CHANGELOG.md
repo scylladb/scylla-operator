@@ -44,6 +44,9 @@
   `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable, or the `scyllaDBManagerNamespace` value of
   the `scylla-operator` Helm chart. The `scylla-manager` chart installs ScyllaDB Manager into the release namespace.
   [#3904](https://github.com/scylladb/scylla-operator/pull/3904)
+- `must-gather` has a new `--additional-namespace` flag. Use it to collect the namespaces of ScyllaDB Operator,
+  ScyllaDB Manager and node tuning when they aren't the default ones.
+  [#3907](https://github.com/scylladb/scylla-operator/pull/3907)
 
 ### Bug fixes
 

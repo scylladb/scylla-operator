@@ -82,7 +82,7 @@ var _ = g.Describe("ScyllaCluster integration with global ScyllaDB Manager", fra
 		managerClusterID = *sc.Status.ManagerID
 		o.Expect(managerClusterID).NotTo(o.BeEmpty())
 
-		managerClient, err = utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		managerClient, err = utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1(), framework.TestContext.ScyllaDBManagerNamespace)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		framework.By("Verifying that ScyllaCluster is registered with ScyllaDB Manager")

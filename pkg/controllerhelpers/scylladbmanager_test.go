@@ -217,40 +217,61 @@ func TestIsGlobalScyllaDBManagerServicePresent(t *testing.T) {
 	}
 
 	tt := []struct {
-		name     string
-		services []*corev1.Service
-		expected bool
+		name                           string
+		services                       []*corev1.Service
+		globalScyllaDBManagerNamespace string
+		expected                       bool
 	}{
 		{
-			name:     "no Service",
-			services: nil,
-			expected: false,
+			name:                           "no Service",
+			services:                       nil,
+			globalScyllaDBManagerNamespace: "scylla-manager",
+			expected:                       false,
 		},
 		{
 			name: "only other Services in the ScyllaDB Manager namespace and a ScyllaDB Manager Service in another namespace",
 			services: []*corev1.Service{
-				newService(naming.ScyllaManagerNamespace, "scylla-manager-cluster-client"),
+				newService("scylla-manager", "scylla-manager-cluster-client"),
 				newService("scylla-operator", naming.ScyllaManagerServiceName),
 			},
-			expected: false,
+			globalScyllaDBManagerNamespace: "scylla-manager",
+			expected:                       false,
 		},
 		{
 			name: "ScyllaDB Manager Service being deleted",
 			services: []*corev1.Service{
 				func() *corev1.Service {
-					svc := newService(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName)
+					svc := newService("scylla-manager", naming.ScyllaManagerServiceName)
 					svc.DeletionTimestamp = new(metav1.Now())
 					return svc
 				}(),
 			},
-			expected: false,
+			globalScyllaDBManagerNamespace: "scylla-manager",
+			expected:                       false,
 		},
 		{
 			name: "ScyllaDB Manager Service",
 			services: []*corev1.Service{
-				newService(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName),
+				newService("scylla-manager", naming.ScyllaManagerServiceName),
 			},
-			expected: true,
+			globalScyllaDBManagerNamespace: "scylla-manager",
+			expected:                       true,
+		},
+		{
+			name: "ScyllaDB Manager Service in the default namespace when the operator expects another one",
+			services: []*corev1.Service{
+				newService("scylla-manager", naming.ScyllaManagerServiceName),
+			},
+			globalScyllaDBManagerNamespace: "my-scylla-manager",
+			expected:                       false,
+		},
+		{
+			name: "ScyllaDB Manager Service in the namespace the operator expects",
+			services: []*corev1.Service{
+				newService("my-scylla-manager", naming.ScyllaManagerServiceName),
+			},
+			globalScyllaDBManagerNamespace: "my-scylla-manager",
+			expected:                       true,
 		},
 	}
 
@@ -266,10 +287,58 @@ func TestIsGlobalScyllaDBManagerServicePresent(t *testing.T) {
 				}
 			}
 
-			got, err := IsGlobalScyllaDBManagerServicePresent(corev1listers.NewServiceLister(indexer))
+			got, err := IsGlobalScyllaDBManagerServicePresent(corev1listers.NewServiceLister(indexer), tc.globalScyllaDBManagerNamespace)
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}
+			if got != tc.expected {
+				t.Errorf("expected %t, got %t", tc.expected, got)
+			}
+
+		})
+	}
+}
+
+func TestIsGlobalScyllaDBManagerService(t *testing.T) {
+	t.Parallel()
+
+	tt := []struct {
+		name                           string
+		service                        *corev1.Service
+		globalScyllaDBManagerNamespace string
+		expected                       bool
+	}{
+		{
+			name: "ScyllaDB Manager Service in the given namespace",
+			service: &corev1.Service{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "my-scylla-manager", Name: "scylla-manager"},
+			},
+			globalScyllaDBManagerNamespace: "my-scylla-manager",
+			expected:                       true,
+		},
+		{
+			name: "ScyllaDB Manager Service in another namespace",
+			service: &corev1.Service{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "scylla-manager", Name: "scylla-manager"},
+			},
+			globalScyllaDBManagerNamespace: "my-scylla-manager",
+			expected:                       false,
+		},
+		{
+			name: "other Service in the given namespace",
+			service: &corev1.Service{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "my-scylla-manager", Name: "scylla-manager-cluster-client"},
+			},
+			globalScyllaDBManagerNamespace: "my-scylla-manager",
+			expected:                       false,
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := IsGlobalScyllaDBManagerService(tc.service, tc.globalScyllaDBManagerNamespace)
 			if got != tc.expected {
 				t.Errorf("expected %t, got %t", tc.expected, got)
 			}

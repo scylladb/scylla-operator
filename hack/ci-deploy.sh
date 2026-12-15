@@ -139,8 +139,8 @@ if [[ "${SO_DISABLE_SCYLLADB_MANAGER_DEPLOYMENT}" == "true" ]]; then
 else
   install-scylladb-manager "$( realpath "$( dirname "${BASH_SOURCE[0]}" )/../" )"
 
-  kubectl -n=scylla-manager wait --timeout=10m --for='condition=Progressing=False' --for='condition=Degraded=False' --for='condition=Available=True' scyllaclusters.scylla.scylladb.com/scylla-manager-cluster
-  kubectl -n scylla-manager rollout status --timeout=10m deployment.apps/scylla-manager
+  kubectl -n="${SO_SCYLLADB_MANAGER_NAMESPACE}" wait --timeout=10m --for='condition=Progressing=False' --for='condition=Degraded=False' --for='condition=Available=True' scyllaclusters.scylla.scylladb.com/scylla-manager-cluster
+  kubectl -n="${SO_SCYLLADB_MANAGER_NAMESPACE}" rollout status --timeout=10m deployment.apps/scylla-manager
 fi
 
 # The default backend is pinned to an amd64-only image, so its rollout can't complete on arm64 clusters and isn't

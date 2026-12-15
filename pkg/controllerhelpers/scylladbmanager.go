@@ -21,8 +21,9 @@ import (
 
 var httpDefaultTransport = http.DefaultTransport.(*http.Transport).Clone()
 
-func GetScyllaDBManagerClient(_ context.Context, _ *scyllav1alpha1.ScyllaDBManagerClusterRegistration) (*managerclient.Client, error) {
-	url := fmt.Sprintf("http://%s.%s.svc/api/v1", naming.ScyllaManagerServiceName, naming.ScyllaManagerNamespace)
+// GetScyllaDBManagerClient returns a client of the global ScyllaDB Manager instance, which runs in the given namespace.
+func GetScyllaDBManagerClient(_ context.Context, _ *scyllav1alpha1.ScyllaDBManagerClusterRegistration, globalScyllaDBManagerNamespace string) (*managerclient.Client, error) {
+	url := fmt.Sprintf("http://%s.%s.svc/api/v1", naming.ScyllaManagerServiceName, globalScyllaDBManagerNamespace)
 	managerClient, err := managerclient.NewClient(url, func(httpClient *http.Client) {
 		httpClient.Transport = httpDefaultTransport
 		// Limit manager calls by default to a higher bound.
@@ -38,22 +39,23 @@ func GetScyllaDBManagerClient(_ context.Context, _ *scyllav1alpha1.ScyllaDBManag
 }
 
 // IsGlobalScyllaDBManagerServicePresent reports whether the Service the global ScyllaDB Manager client connects to
-// exists and isn't being deleted.
-func IsGlobalScyllaDBManagerServicePresent(serviceLister corev1listers.ServiceLister) (bool, error) {
-	svc, err := serviceLister.Services(naming.ScyllaManagerNamespace).Get(naming.ScyllaManagerServiceName)
+// exists in the given namespace and isn't being deleted.
+func IsGlobalScyllaDBManagerServicePresent(serviceLister corev1listers.ServiceLister, globalScyllaDBManagerNamespace string) (bool, error) {
+	svc, err := serviceLister.Services(globalScyllaDBManagerNamespace).Get(naming.ScyllaManagerServiceName)
 	if apierrors.IsNotFound(err) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("can't get Service %q: %w", naming.ManualRef(naming.ScyllaManagerNamespace, naming.ScyllaManagerServiceName), err)
+		return false, fmt.Errorf("can't get Service %q: %w", naming.ManualRef(globalScyllaDBManagerNamespace, naming.ScyllaManagerServiceName), err)
 	}
 
 	return svc.DeletionTimestamp == nil, nil
 }
 
-// IsGlobalScyllaDBManagerService reports whether svc is the Service IsGlobalScyllaDBManagerServicePresent looks at.
-func IsGlobalScyllaDBManagerService(svc *corev1.Service) bool {
-	return svc.Namespace == naming.ScyllaManagerNamespace && svc.Name == naming.ScyllaManagerServiceName
+// IsGlobalScyllaDBManagerService reports whether svc is the Service IsGlobalScyllaDBManagerServicePresent looks at for
+// the given namespace.
+func IsGlobalScyllaDBManagerService(svc *corev1.Service, globalScyllaDBManagerNamespace string) bool {
+	return svc.Namespace == globalScyllaDBManagerNamespace && svc.Name == naming.ScyllaManagerServiceName
 }
 
 func IsManagedByGlobalScyllaDBManagerInstance(smcr *scyllav1alpha1.ScyllaDBManagerClusterRegistration) bool {

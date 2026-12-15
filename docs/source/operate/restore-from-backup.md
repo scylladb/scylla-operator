@@ -64,6 +64,8 @@ spec:
 ::::
 :::::
 
+If you [chose another ScyllaDB Manager namespace](../understand/manager.md#choose-the-scylladb-manager-namespace), use it instead of `scylla-manager` in the `-n` flag of the commands on this page.
+
 Make sure your target cluster is already registered in ScyllaDB Manager. To get a list of all registered clusters, execute the following command:
 ```console
 $ kubectl -n scylla-manager exec -ti deployment.apps/scylla-manager -- sctool cluster list

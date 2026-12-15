@@ -123,7 +123,7 @@ var _ = g.Describe("ScyllaDBManagerTask and multi-datacenter ScyllaDBDatacenters
 		o.Expect(*sourceSMCR.Status.ClusterID).NotTo(o.BeEmpty())
 		sourceManagerClusterID := *sourceSMCR.Status.ClusterID
 
-		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1())
+		managerClient, err := utils.GetManagerClient(ctx, f.KubeAdminClient().CoreV1(), framework.TestContext.ScyllaDBManagerNamespace)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
 		framework.By("Verifying that ScyllaDBManagerTask was registered with global ScyllaDB Manager")
@@ -296,7 +296,7 @@ var _ = g.Describe("ScyllaDBManagerTask and multi-datacenter ScyllaDBDatacenters
 		o.Expect(*targetSMCR.Status.ClusterID).NotTo(o.BeEmpty())
 		targetManagerClusterID := *targetSMCR.Status.ClusterID
 
-		globalScyllaDBManagerInstancePods, err := f.KubeAdminClient().CoreV1().Pods(naming.ScyllaManagerNamespace).List(ctx, metav1.ListOptions{
+		globalScyllaDBManagerInstancePods, err := f.KubeAdminClient().CoreV1().Pods(framework.TestContext.ScyllaDBManagerNamespace).List(ctx, metav1.ListOptions{
 			LabelSelector: naming.ManagerSelector().String(),
 		})
 		o.Expect(err).NotTo(o.HaveOccurred())

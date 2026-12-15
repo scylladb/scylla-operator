@@ -11,7 +11,7 @@ If any additional steps are required for a specific version upgrade, they will b
 :::
 
 :::{tip}
-Some steps have collapsed sections for customized installations: **Using custom ScyllaDB Operator namespace** for installations that run ScyllaDB Operator in a namespace other than `scylla-operator`, **Using private image registry** for installations with images from a private registry, and **Using a custom node tuning namespace** for installations that run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections for customized installations: **Using custom ScyllaDB Operator namespace** for installations that run ScyllaDB Operator in a namespace other than `scylla-operator`, **Using custom ScyllaDB Manager namespace** for installations that run ScyllaDB Manager in a namespace other than `scylla-manager`, **Using private image registry** for installations with images from a private registry, and **Using a custom node tuning namespace** for installations that run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections that apply to your installation in each step before you run the step's commands.
 To upgrade with images from a private registry, first switch this documentation to the version you upgrade to, so that the commands copy and set the images of that version.
 :::
@@ -35,6 +35,13 @@ Please refer to the [GitOps installation instructions](./../install-operator/ins
 ::::{collapse} Using custom ScyllaDB Operator namespace
 
 Re-apply the manifests of the target version with the same changes as when you installed them, as described in the **Using custom ScyllaDB Operator namespace** sections of the [GitOps installation instructions](../install-operator/install-with-gitops.md) and the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
+
+::::
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+Re-apply the manifests of the target version with the same changes as when you installed them, as described in the **Using custom ScyllaDB Manager namespace** sections of the [GitOps installation instructions](../install-operator/install-with-gitops.md) and the [ScyllaDB Manager installation instructions](../deploy-scylladb/install-scylladb-manager.md).
+Without the `--global-scylladb-manager-namespace` flag, ScyllaDB Operator looks for ScyllaDB Manager in `scylla-manager` again and stops registering clusters with yours.
 
 ::::
 
@@ -104,6 +111,14 @@ helm upgrade --version <version> --namespace <release_namespace> <release_name> 
 ```
 
 ### Upgrade ScyllaDB Operator 
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+If you pass values files or `--set` to the `helm upgrade` command in step 2, set `scyllaDBManagerNamespace` in them, as in the values file of the **Using custom ScyllaDB Manager namespace** section of the [Helm installation instructions](../install-operator/install-with-helm.md).
+Helm then uses only the values you pass, so without it, ScyllaDB Operator looks for ScyllaDB Manager in `scylla-manager` again and stops registering clusters with yours.
+Only when you pass no values at all does `helm upgrade` reuse the values of the installed release, including `scyllaDBManagerNamespace`.
+
+::::
 
 ::::{collapse} Using private image registry: ScyllaDB Operator
 

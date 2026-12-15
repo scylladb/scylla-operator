@@ -85,6 +85,12 @@ function install-operator() {
     exit 1
   fi
 
+  # The operator is pointed at ScyllaDB Manager's namespace.
+  if [[ -z "${SO_SCYLLADB_MANAGER_NAMESPACE:-}" ]]; then
+    echo "SO_SCYLLADB_MANAGER_NAMESPACE must be set" > /dev/stderr
+    exit 1
+  fi
+
   # Empty leaves the operator's default node tuning namespace.
   SO_NODE_TUNING_NAMESPACE="${SO_NODE_TUNING_NAMESPACE:-}"
   export SO_NODE_TUNING_NAMESPACE
@@ -143,6 +149,10 @@ function _install-operator-manifests() {
     (.. | select(key == "namespace" and . == "scylla-operator")) = strenv(SO_OPERATOR_NAMESPACE) |
     (select(.kind == "Certificate") | .spec.dnsNames[]) |= sub("\.scylla-operator\.svc$", "." + strenv(SO_OPERATOR_NAMESPACE) + ".svc") |
     (select(.metadata.annotations["cert-manager.io/inject-ca-from"] != null) | .metadata.annotations["cert-manager.io/inject-ca-from"]) |= sub("^scylla-operator/", strenv(SO_OPERATOR_NAMESPACE) + "/")
+  ' "${ARTIFACTS_DEPLOY_DIR}/operator/operator.yaml"
+  # Likewise for pointing the operator at ScyllaDB Manager in another namespace.
+  yq e --inplace '
+    (select(.kind == "Deployment" and .metadata.name == "scylla-operator") | .spec.template.spec.containers[] | select(.name == "scylla-operator") | .args) += ["--global-scylladb-manager-namespace=" + strenv(SO_SCYLLADB_MANAGER_NAMESPACE)]
   ' "${ARTIFACTS_DEPLOY_DIR}/operator/operator.yaml"
 
   cat > "${ARTIFACTS_DEPLOY_DIR}/operator/kustomization.yaml" << EOF
@@ -320,6 +330,7 @@ image:
 replicas: 1
 webhookServerReplicas: 1
 logLevel: ${SO_SCYLLA_OPERATOR_LOGLEVEL}
+scyllaDBManagerNamespace: "${SO_SCYLLADB_MANAGER_NAMESPACE}"
 additionalArgs:
 - "--crypto-key-buffer-size-min=${SO_CRYPTO_KEY_BUFFER_SIZE_MIN}"
 - "--crypto-key-buffer-size-max=${SO_CRYPTO_KEY_BUFFER_SIZE_MAX}"
@@ -393,6 +404,8 @@ patches:
           value: "${SO_BURST}"
         - name: SCYLLA_OPERATOR_FEATURE_GATES
           value: "${SCYLLA_OPERATOR_FEATURE_GATES}"
+        - name: SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE
+          value: "${SO_SCYLLADB_MANAGER_NAMESPACE}"
 # OLM installs the operator into the namespace of the OperatorGroup.
 - target:
     version: v1
@@ -483,6 +496,11 @@ function install-scylladb-manager() {
     exit 1
   fi
 
+  if [[ -z "${SO_SCYLLADB_MANAGER_NAMESPACE:-}" ]]; then
+    echo "SO_SCYLLADB_MANAGER_NAMESPACE must be set" > /dev/stderr
+    exit 1
+  fi
+
   # Don't run the manager's ScyllaCluster with the production cpuset and resources, so it doesn't take an exclusive
   # core on the ScyllaDB nodes the e2e clusters share.
   local scyllacluster_cpuset="false"
@@ -513,7 +531,21 @@ function _install-scylladb-manager-manifests() {
 
   yq e --inplace ".spec.cpuset = ${scyllacluster_cpuset} | .spec.datacenter.racks[0].resources = ${scyllacluster_resources}" "${ARTIFACTS_DEPLOY_DIR}/manager/50_scyllacluster.yaml"
 
-  yq e --inplace '(.spec.ingress[].from[].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] | select(. == "scylla-operator")) = strenv(SO_OPERATOR_NAMESPACE)' "${ARTIFACTS_DEPLOY_DIR}/manager/10_manager_networkpolicy.yaml"
+  # Make the changes the docs list for installing ScyllaDB Manager and ScyllaDB Operator into other namespaces, so that
+  # the CI installs exercise them. Both NetworkPolicy namespace selectors are rewritten in one pass, so that one rewrite
+  # can't change the result of the other.
+  local manifest
+  for manifest in "${ARTIFACTS_DEPLOY_DIR}"/manager/*.yaml; do
+    yq e --inplace '
+      (select(.kind == "Namespace" and .metadata.name == "scylla-manager") | .metadata.name) = strenv(SO_SCYLLADB_MANAGER_NAMESPACE) |
+      (.. | select(key == "namespace" and . == "scylla-manager")) = strenv(SO_SCYLLADB_MANAGER_NAMESPACE) |
+      (select(.kind == "NetworkPolicy") | .spec.ingress[].from[].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]) |= (
+        (select(. == "scylla-manager") | sub("^.*$"; strenv(SO_SCYLLADB_MANAGER_NAMESPACE))) //
+        (select(. == "scylla-operator") | sub("^.*$"; strenv(SO_OPERATOR_NAMESPACE))) //
+        .
+      )
+    ' "${manifest}"
+  done
 
   if [[ -n "${SO_SCYLLACLUSTER_STORAGECLASS_NAME:-}" ]]; then
     yq e --inplace '.spec.datacenter.racks[0].storage.storageClassName = env(SO_SCYLLACLUSTER_STORAGECLASS_NAME)' "${ARTIFACTS_DEPLOY_DIR}/manager/50_scyllacluster.yaml"
@@ -541,7 +573,7 @@ function _install-scylladb-manager-manifests() {
     yq e --inplace '.spec.template.spec.imagePullSecrets = [{"name": "image-pull-secret"}]' "${ARTIFACTS_DEPLOY_DIR}/manager/50_manager_deployment.yaml"
     yq e --inplace '.spec.imagePullSecrets = [{"name": "image-pull-secret"}]' "${ARTIFACTS_DEPLOY_DIR}/manager/50_scyllacluster.yaml"
 
-    yq e '.' "${ARTIFACTS_DEPLOY_DIR}"/manager/*.yaml | with-image-pull-secret scylla-manager | kubectl_create -f=-
+    yq e '.' "${ARTIFACTS_DEPLOY_DIR}"/manager/*.yaml | with-image-pull-secret "${SO_SCYLLADB_MANAGER_NAMESPACE}" | kubectl_create -f=-
     return
   fi
 
@@ -586,11 +618,11 @@ function _install-scylladb-manager-helm() {
 
   if [[ -n "${SO_IMAGE_PULL_SECRET_DOCKER_CONFIG_PATH:-}" ]]; then
     yq e --inplace '.imagePullSecrets = [{"name": "image-pull-secret"}] | .scylla.imagePullSecrets = [{"name": "image-pull-secret"}]' "${values}"
-    create-namespace-with-image-pull-secret scylla-manager
+    create-namespace-with-image-pull-secret "${SO_SCYLLADB_MANAGER_NAMESPACE}"
   fi
 
   helm upgrade --install scylla-manager "${1}/helm/scylla-manager" \
     --create-namespace \
-    --namespace=scylla-manager \
+    --namespace="${SO_SCYLLADB_MANAGER_NAMESPACE}" \
     --values="${values}"
 }

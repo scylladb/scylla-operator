@@ -223,7 +223,7 @@ In multi-DC deployments using multiple `ScyllaCluster` resources, ScyllaDB Manag
 
 ### Shared namespace
 
-ScyllaDB Manager is deployed in the `scylla-manager` namespace. It needs network access to the Agent API port (10001) on every ScyllaDB pod, regardless of namespace. The Manager does not require RBAC access to the Kubernetes API — it communicates directly with the Agents over HTTP using the authentication token.
+ScyllaDB Manager is deployed in its own namespace, `scylla-manager` unless you [choose another one](manager.md#choose-the-scylladb-manager-namespace). It needs network access to the Agent API port (10001) on every ScyllaDB pod, regardless of namespace. The Manager does not require RBAC access to the Kubernetes API — it communicates directly with the Agents over HTTP using the authentication token.
 
 :::{caution}
 The Agent authentication token is a bearer token. Anyone with read access to the token Secret can impersonate ScyllaDB Manager and issue commands to the Agent (backups, repairs, host operations). Restrict Secret read access in the ScyllaDB namespace to trusted operators.

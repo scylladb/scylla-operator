@@ -9,7 +9,7 @@ For production deployments, replace the image reference in all manifests with a 
 :::
 
 :::{tip}
-Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
+Some steps have collapsed sections that customize the installation: **Using custom ScyllaDB Operator namespace** to install ScyllaDB Operator into a namespace other than `scylla-operator`, **Using custom ScyllaDB Manager namespace** to register ScyllaDB clusters with a ScyllaDB Manager installed into a namespace other than `scylla-manager`, **Using private image registry** to install with images from a private registry, and **Using a custom node tuning namespace** to run node tuning in a namespace other than `scylla-operator-node-tuning`.
 Open the sections you need in each step before you run the step's commands.
 Each section says whether its commands replace the step's commands or come after them, and the changes of several sections in one step add up.
 Choose the namespace of ScyllaDB Operator when you install it: moving an existing installation to another namespace isn't supported.
@@ -130,6 +130,48 @@ kubectl -n=my-scylla-operator apply --server-side -f=operator.yaml
 :::
 
 In the commands that follow and in the rest of this documentation, use your namespace instead of `scylla-operator`.
+
+::::
+
+::::{collapse} Using custom ScyllaDB Manager namespace
+
+ScyllaDB Operator registers clusters with the ScyllaDB Manager in the `scylla-manager` namespace.
+To install ScyllaDB Manager into another namespace, run these commands instead of applying `deploy/operator.yaml` directly, so that ScyllaDB Operator registers clusters with ScyllaDB Manager there.
+If other sections of this step also change `operator.yaml`, make all the changes in one copy of the file and apply it once.
+
+Download the manifest:
+
+:::{code-block} console
+:substitutions:
+curl -fsSLO https://raw.githubusercontent.com/{{repository}}/{{revision}}/deploy/operator.yaml
+:::
+
+In `operator.yaml`, add the `--global-scylladb-manager-namespace` argument with the namespace of ScyllaDB Manager to the `scylla-operator` container of the Deployment `scylla-operator`.
+In the example below, `my-scylla-manager` is the namespace of ScyllaDB Manager, and the highlighted line is the one you add:
+
+:::{code-block} yaml
+:emphasize-lines: 9
+# Deployment scylla-operator
+spec:
+  template:
+    spec:
+      containers:
+      - name: scylla-operator
+        args:
+        # ...
+        - --global-scylladb-manager-namespace=my-scylla-manager
+:::
+
+Apply the edited manifest:
+
+:::{code-block} console
+kubectl -n=scylla-operator apply --server-side -f=operator.yaml
+:::
+
+If ScyllaDB Operator is already installed, make the change in the manifest you installed it with, and apply that manifest again.
+ScyllaDB Operator versions before 1.24 don't have the flag, so on those, make the change when you [upgrade ScyllaDB Operator](../upgrade/upgrade-operator.md).
+
+Keep the flag when you [upgrade ScyllaDB Operator](../upgrade/upgrade-operator.md).
 
 ::::
 

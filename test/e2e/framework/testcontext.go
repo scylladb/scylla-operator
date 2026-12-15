@@ -82,6 +82,8 @@ type TestContextType struct {
 	NodeTuningNamespace string
 	// OperatorNamespace is the namespace ScyllaDB Operator is installed into, in every cluster.
 	OperatorNamespace string
+	// ScyllaDBManagerNamespace is the namespace the global ScyllaDB Manager instance is installed into.
+	ScyllaDBManagerNamespace string
 }
 
 // PrivateRegistry is a private image registry that requires credentials.

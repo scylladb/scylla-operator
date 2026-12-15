@@ -7,7 +7,7 @@ image:
   repository: scylladb
   pullPolicy: IfNotPresent
   tag: 3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70
-# Secrets in the scylla-manager namespace used for pulling the image of Scylla Manager pods.
+# Secrets in the release namespace used for pulling the image of Scylla Manager pods.
 # Pull secrets for Scylla Manager's ScyllaCluster are set with scylla.imagePullSecrets.
 imagePullSecrets: []
 # Namespace ScyllaDB Operator runs in. The NetworkPolicy that guards Scylla Manager's ScyllaCluster admits connections

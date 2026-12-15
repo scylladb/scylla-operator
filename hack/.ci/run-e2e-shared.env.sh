@@ -13,6 +13,10 @@ source "$( dirname "${BASH_SOURCE[0]}" )/../lib/bash.sh"
 SO_OPERATOR_NAMESPACE="${SO_OPERATOR_NAMESPACE:-$( generate-name scylla-operator- )}"
 export SO_OPERATOR_NAMESPACE
 
+# ScyllaDB Manager is installed into a namespace with a generated name too, for the same reason.
+SO_SCYLLADB_MANAGER_NAMESPACE="${SO_SCYLLADB_MANAGER_NAMESPACE:-$( generate-name scylla-manager- )}"
+export SO_SCYLLADB_MANAGER_NAMESPACE
+
 crypto_key_buffer_size_multiplier=1
 if [[ -n "${SO_E2E_PARALLELISM:-}" && "${SO_E2E_PARALLELISM}" -ne 0 ]]; then
   crypto_key_buffer_size_multiplier="${SO_E2E_PARALLELISM}"

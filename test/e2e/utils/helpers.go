@@ -576,9 +576,10 @@ func GetIdentityServiceIP(ctx context.Context, client corev1client.CoreV1Interfa
 	return clusterIP, nil
 }
 
-// GetManagerClient gets managerClient using IP address. E2E tests shouldn't rely on InCluster DNS.
-func GetManagerClient(ctx context.Context, client corev1client.CoreV1Interface) (*managerclient.Client, error) {
-	managerService, err := client.Services(naming.ScyllaManagerNamespace).Get(ctx, naming.ScyllaManagerServiceName, metav1.GetOptions{})
+// GetManagerClient gets a client of the global ScyllaDB Manager instance in the given namespace using IP address.
+// E2E tests shouldn't rely on InCluster DNS.
+func GetManagerClient(ctx context.Context, client corev1client.CoreV1Interface, namespace string) (*managerclient.Client, error) {
+	managerService, err := client.Services(namespace).Get(ctx, naming.ScyllaManagerServiceName, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}

@@ -33,6 +33,8 @@ type Controller struct {
 	scyllaDBManagerClusterRegistrationLister scyllav1alpha1listers.ScyllaDBManagerClusterRegistrationLister
 	scyllaDBDatacenterLister                 scyllav1alpha1listers.ScyllaDBDatacenterLister
 	serviceLister                            corev1listers.ServiceLister
+
+	globalScyllaDBManagerNamespace string
 }
 
 func NewController(
@@ -41,6 +43,7 @@ func NewController(
 	scyllaDBManagerClusterRegistrationInformer scyllav1alpha1informers.ScyllaDBManagerClusterRegistrationInformer,
 	scyllaDBDatacenterInformer scyllav1alpha1informers.ScyllaDBDatacenterInformer,
 	serviceInformer corev1informers.ServiceInformer,
+	globalScyllaDBManagerNamespace string,
 ) (*Controller, error) {
 	gsmc := &Controller{
 		kubeClient:   kubeClient,
@@ -49,6 +52,8 @@ func NewController(
 		scyllaDBManagerClusterRegistrationLister: scyllaDBManagerClusterRegistrationInformer.Lister(),
 		scyllaDBDatacenterLister:                 scyllaDBDatacenterInformer.Lister(),
 		serviceLister:                            serviceInformer.Lister(),
+
+		globalScyllaDBManagerNamespace: globalScyllaDBManagerNamespace,
 	}
 
 	observer := controllertools.NewObserver(
@@ -235,7 +240,7 @@ func (gsmc *Controller) deleteScyllaDBDatacenter(obj interface{}) {
 func (gsmc *Controller) addService(obj interface{}) {
 	svc := obj.(*corev1.Service)
 
-	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc) {
+	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc, gsmc.globalScyllaDBManagerNamespace) {
 		return
 	}
 
@@ -264,7 +269,7 @@ func (gsmc *Controller) updateService(old, cur interface{}) {
 		})
 	}
 
-	if !controllerhelpers.IsGlobalScyllaDBManagerService(currentSvc) {
+	if !controllerhelpers.IsGlobalScyllaDBManagerService(currentSvc, gsmc.globalScyllaDBManagerNamespace) {
 		return
 	}
 
@@ -293,7 +298,7 @@ func (gsmc *Controller) deleteService(obj interface{}) {
 		}
 	}
 
-	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc) {
+	if !controllerhelpers.IsGlobalScyllaDBManagerService(svc, gsmc.globalScyllaDBManagerNamespace) {
 		return
 	}
 

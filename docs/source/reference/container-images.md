@@ -113,14 +113,14 @@ ScyllaDB Manager stores its state in its own `ScyllaCluster`, whose Pods use the
   - Image pull Secret
 * - `docker.io/scylladb/scylla-manager`
   - ScyllaDB Manager
-  - `scylla-manager`
+  - The [ScyllaDB Manager namespace](../understand/manager.md#choose-the-scylladb-manager-namespace), `scylla-manager` by default
   - GitOps: the `image` of the `scylla-manager` Deployment.
     Helm: `image.repository` and `image.tag`.
   - GitOps: `imagePullSecrets` of the `scylla-manager` Deployment.
     Helm: `imagePullSecrets`.
 * - `docker.io/scylladb/scylla`, `docker.io/scylladb/scylla-manager-agent`, `docker.io/scylladb/scylla-operator`
   - ScyllaDB Manager's `ScyllaCluster`
-  - `scylla-manager`
+  - The [ScyllaDB Manager namespace](../understand/manager.md#choose-the-scylladb-manager-namespace), `scylla-manager` by default
   - GitOps: `spec.repository`, `spec.version`, `spec.agentRepository` and `spec.agentVersion` of the `scylla-manager-cluster` `ScyllaCluster`.
     Helm: `scylla.scyllaImage` and `scylla.agentImage`.
     `docker.io/scylladb/scylla-operator` follows the ScyllaDB Operator image.

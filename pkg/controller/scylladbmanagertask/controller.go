@@ -54,6 +54,8 @@ type Controller struct {
 	scyllaDBManagerTaskLister                scyllav1alpha1listers.ScyllaDBManagerTaskLister
 	scyllaDBManagerClusterRegistrationLister scyllav1alpha1listers.ScyllaDBManagerClusterRegistrationLister
 
+	globalScyllaDBManagerNamespace string
+
 	cachesToSync []cache.InformerSynced
 
 	eventRecorder record.EventRecorder
@@ -67,6 +69,7 @@ func NewController(
 	scyllaClient scyllav1alpha1client.ScyllaV1alpha1Interface,
 	scyllaDBManagerTaskInformer scyllav1alpha1informers.ScyllaDBManagerTaskInformer,
 	scylladbManagerClusterRegistrationInformer scyllav1alpha1informers.ScyllaDBManagerClusterRegistrationInformer,
+	globalScyllaDBManagerNamespace string,
 ) (*Controller, error) {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartStructuredLogging(0)
@@ -78,6 +81,8 @@ func NewController(
 
 		scyllaDBManagerTaskLister:                scyllaDBManagerTaskInformer.Lister(),
 		scyllaDBManagerClusterRegistrationLister: scylladbManagerClusterRegistrationInformer.Lister(),
+
+		globalScyllaDBManagerNamespace: globalScyllaDBManagerNamespace,
 
 		cachesToSync: []cache.InformerSynced{
 			scyllaDBManagerTaskInformer.Informer().HasSynced,

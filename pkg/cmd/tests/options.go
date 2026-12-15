@@ -64,6 +64,7 @@ type TestFrameworkOptions struct {
 
 	ArtifactsDir                 string
 	OperatorNamespace            string
+	ScyllaDBManagerNamespace     string
 	CleanupPolicyUntyped         string
 	CleanupPolicy                framework.CleanupPolicyType
 	IngressController            *IngressControllerOptions
@@ -83,6 +84,7 @@ func NewTestFrameworkOptions(streams genericclioptions.IOStreams, userAgent stri
 		MultiDatacenterClientConfig: genericclioptions.NewMultiDatacenterClientConfig(userAgent),
 		ArtifactsDir:                "",
 		OperatorNamespace:           "scylla-operator",
+		ScyllaDBManagerNamespace:    naming.DefaultGlobalScyllaDBManagerNamespace,
 		CleanupPolicyUntyped:        string(framework.CleanupPolicyAlways),
 		IngressController:           &IngressControllerOptions{},
 		ScyllaClusterOptionsUntyped: &ScyllaClusterOptions{
@@ -106,6 +108,7 @@ func (o *TestFrameworkOptions) AddFlags(cmd *cobra.Command) {
 
 	cmd.PersistentFlags().StringVarP(&o.ArtifactsDir, "artifacts-dir", "", o.ArtifactsDir, "A directory for storing test artifacts. No data is collected until set.")
 	cmd.PersistentFlags().StringVarP(&o.OperatorNamespace, "operator-namespace", "", o.OperatorNamespace, "Namespace ScyllaDB Operator is installed into, in every cluster.")
+	cmd.PersistentFlags().StringVarP(&o.ScyllaDBManagerNamespace, "scylladb-manager-namespace", "", o.ScyllaDBManagerNamespace, "Namespace the global ScyllaDB Manager instance is installed into.")
 	cmd.PersistentFlags().StringVarP(&o.CleanupPolicyUntyped, "delete-namespace-policy", "", o.CleanupPolicyUntyped, fmt.Sprintf("Namespace deletion policy. Allowed values are [%s].", strings.Join(
 		[]string{
 			string(framework.CleanupPolicyAlways),
@@ -282,6 +285,7 @@ func (o *TestFrameworkOptions) Complete(args []string) error {
 		WorkerRestConfigs:                  workerRestConfigs,
 		ArtifactsDir:                       o.ArtifactsDir,
 		OperatorNamespace:                  o.OperatorNamespace,
+		ScyllaDBManagerNamespace:           o.ScyllaDBManagerNamespace,
 		CleanupPolicy:                      o.CleanupPolicy,
 		ScyllaClusterOptions:               o.scyllaClusterOptions,
 		ScyllaDBImageRef:                   o.ScyllaDBImageRef,

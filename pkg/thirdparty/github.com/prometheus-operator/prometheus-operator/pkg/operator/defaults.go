@@ -16,11 +16,11 @@
 
 package operator
 
-// Extracted from https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/pkg/operator/defaults.go.
+// Extracted from https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/pkg/operator/defaults.go.
 // DefaultPrometheusBaseImage is a base container registry address for the prometheus.
 const DefaultPrometheusBaseImage = "quay.io/prometheus/prometheus"
 
-// Extracted from https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/pkg/operator/defaults.go.
+// Extracted from https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/pkg/operator/defaults.go.
 // PrometheusCompatibilityMatrix is a slice of Prometheus versions that Prometheus Operator is compatible with.
 var PrometheusCompatibilityMatrix = []string{
 	"v2.45.0",
@@ -83,5 +83,10 @@ var PrometheusCompatibilityMatrix = []string{
 	"v3.13.3",
 	"v3.13.4",
 	"v3.13.5",
+	"v3.13.6",
 	"v3.14.0",
+	"v3.15.0",
+	"v3.15.1",
+	"v3.16.0",
+	"v3.17.0",
 }

@@ -67,8 +67,8 @@
 
 ### Dependencies
 
-- Updated default ScyllaDB version (including `scyllaDBUtilsImage`) to `2026.4.1`.
-  [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+- Updated default ScyllaDB version (including `scyllaDBUtilsImage`) to `2026.4.2`.
+  [#3879](https://github.com/scylladb/scylla-operator/pull/3879), [#3914](https://github.com/scylladb/scylla-operator/pull/3914)
 - Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.2`, adding the 2026.4 dashboards and moving the
   bundled Grafana to `13.3.2` and Prometheus to `v3.16.0`.
   [#3879](https://github.com/scylladb/scylla-operator/pull/3879)

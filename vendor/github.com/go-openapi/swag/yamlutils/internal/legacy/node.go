@@ -42,6 +42,16 @@ const (
 	aliasRatioSlope = aliasRatioSmall - aliasRatioLarge
 )
 
+// Bound on the text that aliases write, as in github.com/go-openapi/go-yaml (internal/limits.Text).
+//
+// The node counts above do not bound the text: 1,000 aliases to one 64 KB scalar pass them,
+// and write 64 MB of JSON from 66 KB of YAML. Aliases may write aliasTextFloor bytes, plus
+// aliasTextPerByte bytes for each byte of key and scalar text in the document.
+const (
+	aliasTextFloor   = 1 << 20
+	aliasTextPerByte = 256
+)
+
 var (
 	// errMaxNestingDepth is returned when a document nests deeper than [defaultMaxNestingDepth].
 	errMaxNestingDepth = fmt.Errorf("maximum nesting depth of %d exceeded: %w", defaultMaxNestingDepth, ErrYAML)
@@ -49,6 +59,9 @@ var (
 	// errExcessiveAliasing is returned when anchor/alias expansion is disproportionate to the
 	// size of the document, i.e. an "alias bomb".
 	errExcessiveAliasing = fmt.Errorf("document contains excessive aliasing: %w", ErrYAML)
+
+	// errExcessiveAliasText is returned when aliases write more text than [aliasTextBudget] allows.
+	errExcessiveAliasText = fmt.Errorf("document aliases expand to excessive text: %w", ErrYAML)
 )
 
 // allowedAliasRatio scales the tolerated share of alias-driven decode operations from 99%
@@ -74,10 +87,71 @@ type yamlWalker struct {
 	aliasCount  int
 	aliasDepth  int
 	aliases     map[*yaml.Node]bool // anchors currently being expanded, for cycle detection
+
+	// root is the tree the walk converts. The first alias measures its text to set textBudget.
+	root        *yaml.Node
+	textBudget  int
+	textWritten int
+
+	// annotated is set once an error has its context, so the levels above return it unchanged.
+	// Wrapping it again at each level copies the message, and costs O(depth²) bytes.
+	annotated bool
 }
 
-func newYAMLWalker() *yamlWalker {
-	return &yamlWalker{aliases: make(map[*yaml.Node]bool)}
+func newYAMLWalker(root *yaml.Node) *yamlWalker {
+	return &yamlWalker{aliases: make(map[*yaml.Node]bool), root: root}
+}
+
+// annotate adds msg to err once per walk: the deepest level that fails names the failure.
+func (w *yamlWalker) annotate(err error, msg string) error {
+	if w.annotated {
+		return err
+	}
+	w.annotated = true
+
+	return fmt.Errorf("%s: %w: %w", msg, err, ErrYAML)
+}
+
+// accountText adds n bytes of key or scalar text written for an alias, and fails past the budget.
+func (w *yamlWalker) accountText(n int) error {
+	if w.aliasDepth == 0 {
+		return nil
+	}
+	if w.textBudget == 0 {
+		w.textBudget = aliasTextBudget(w.root)
+	}
+
+	w.textWritten += n
+	if w.textWritten > w.textBudget {
+		return errExcessiveAliasText
+	}
+
+	return nil
+}
+
+// aliasTextBudget returns the bytes of text that aliases may write for the tree under root.
+func aliasTextBudget(root *yaml.Node) int {
+	return aliasTextFloor + aliasTextPerByte*treeText(root)
+}
+
+// treeText returns the bytes of key and scalar text in the tree under root, without following aliases.
+func treeText(root *yaml.Node) int {
+	if root == nil {
+		return 0
+	}
+
+	var n int
+	stack := []*yaml.Node{root}
+	for len(stack) > 0 {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if node.Kind == yaml.ScalarNode {
+			n += len(node.Value)
+		}
+		stack = append(stack, node.Content...)
+	}
+
+	return n
 }
 
 // account records one processed node and fails if alias expansion has become excessive.
@@ -112,6 +186,9 @@ func (w *yamlWalker) node(root *yaml.Node, depth int) (any, error) {
 	case yaml.MappingNode:
 		return w.mapping(root, depth)
 	case yaml.ScalarNode:
+		if err := w.accountText(len(root.Value)); err != nil {
+			return nil, err
+		}
 		return yamlScalar(root)
 	case yaml.AliasNode:
 		return w.alias(root, depth)
@@ -164,7 +241,7 @@ func (w *yamlWalker) sequence(node *yaml.Node, depth int) (any, error) {
 	for i := range len(node.Content) {
 		v, err := w.node(node.Content[i], depth+1)
 		if err != nil {
-			return nil, fmt.Errorf("unable to decode YAML sequence value: %w: %w", err, ErrYAML)
+			return nil, w.annotate(err, "unable to decode YAML sequence value")
 		}
 		s = append(s, v)
 	}

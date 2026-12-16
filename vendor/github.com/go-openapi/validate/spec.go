@@ -974,13 +974,13 @@ func (s *SpecValidator) firstUnresolvableRef() pathSegments {
 	found := false
 
 	for _, r := range s.analyzer.AllRefs() {
-		value := r.String()
-		if !strings.HasPrefix(value, "#/") {
+		target := localRefTarget(r)
+		if !strings.HasPrefix(target, "#/") {
 			// a remote reference cannot be checked against the document alone
 			continue
 		}
 
-		pointer, err := jsonpointer.New(strings.TrimPrefix(value, "#"))
+		pointer, err := jsonpointer.New(strings.TrimPrefix(target, "#"))
 		if err != nil {
 			continue
 		}
@@ -988,7 +988,7 @@ func (s *SpecValidator) firstUnresolvableRef() pathSegments {
 			continue
 		}
 
-		at := s.refLocations.at(value)
+		at := s.refLocations.at(r.String())
 		if !found || at.pointer() < first.pointer() {
 			first, found = at, true
 		}

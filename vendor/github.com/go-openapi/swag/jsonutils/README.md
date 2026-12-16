@@ -45,6 +45,14 @@ in constant time.
 Another difference with the the above standard mappings is that numbers don't always map
 to a `float64`: if the value is a JSON integer, it unmarshals to `int64`.
 
+| JSON number                            | go                 |
+|----------------------------------------|--------------------|
+| `12`, up to the limits of `int64`      | `int64`            |
+| `1.0`, `1e3`, up to 2^53-1             | `int64`            |
+| `12.5`                                 | `float64`          |
+| integers beyond the limits of `int64`  | `float64`, rounded |
+| numbers beyond the limits of `float64` | error              |
+
 See also [some examples](https://pkg.go.dev/github.com/go-openapi/swag/jsonutils#pkg-examples)
 
 ## Adapters

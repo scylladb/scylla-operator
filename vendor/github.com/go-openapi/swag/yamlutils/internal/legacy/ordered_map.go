@@ -153,7 +153,7 @@ func (s YAMLMapSlice) MarshalYAML() (any, error) {
 //
 // It implements [yaml.Unmarshaler].
 func (s *YAMLMapSlice) UnmarshalYAML(node *yaml.Node) error {
-	return s.unmarshalYAML(newYAMLWalker(), node, 0)
+	return s.unmarshalYAML(newYAMLWalker(node), node, 0)
 }
 
 // unmarshalYAML builds the slice from a [yaml.Node], tracking the recursion depth (against
@@ -185,12 +185,15 @@ func (s *YAMLMapSlice) unmarshalYAML(w *yamlWalker, node *yaml.Node, depth int) 
 		var nmi YAMLMapItem
 		k, err := yamlStringScalarC(node.Content[i])
 		if err != nil {
-			return fmt.Errorf("unable to decode YAML map key: %w: %w", err, ErrYAML)
+			return w.annotate(err, "unable to decode YAML map key")
+		}
+		if err := w.accountText(len(k)); err != nil {
+			return err
 		}
 		nmi.Key = k
 		v, err := w.node(node.Content[i+1], depth+1)
 		if err != nil {
-			return fmt.Errorf("unable to process YAML map value for key %q: %w: %w", k, err, ErrYAML)
+			return w.annotate(err, fmt.Sprintf("unable to process YAML map value for key %q", k))
 		}
 		nmi.Value = v
 		m = append(m, nmi)

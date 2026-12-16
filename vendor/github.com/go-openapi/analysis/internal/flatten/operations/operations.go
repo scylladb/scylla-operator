@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/go-openapi/analysis/internal/flatten/normalize"
 	"github.com/go-openapi/jsonpointer"
 	"github.com/go-openapi/spec"
 	"github.com/go-openapi/swag/mangling"
@@ -66,7 +67,7 @@ func GatherOperations(specDoc Provider, operationIDs []string) map[string]OpRef 
 				Path:   pth,
 				ID:     vv.ID,
 				Op:     &vv,
-				Ref:    spec.MustCreateRef("#" + path.Join("/paths", jsonpointer.Escape(pth), method)),
+				Ref:    normalize.PointerRef("#" + path.Join("/paths", jsonpointer.Escape(pth), method)),
 			})
 		}
 	}

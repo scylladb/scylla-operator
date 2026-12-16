@@ -25,6 +25,15 @@
       ]
     },
     {
+      "description": "UBI is rebuilt every few days, so the bash tools image should be updated only once a week",
+      "matchDepNames": [
+        "bash-tools"
+      ],
+      "schedule": [
+        "before 5am on monday"
+      ]
+    },
+    {
       "description": "scylla-manager and scylla-manager-agent must be updated together",
       "matchDepNames": [
         "scylla-manager",

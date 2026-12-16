@@ -9,7 +9,8 @@ operator:
   scyllaDBManagerVersion: "3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70"
   # renovate: datasource=docker depName=scylla-manager-agent packageName=docker.io/scylladb/scylla-manager-agent versioning=semver
   scyllaDBManagerAgentVersion: "3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373"
-  bashToolsImage: "registry.access.redhat.com/ubi9/ubi:9.5-1745854298@sha256:f4ebd46d3ba96feb016d798009e1cc2404c3a4ebdac8b2479a2ac053e59f41b4"
+  # renovate: datasource=docker depName=bash-tools packageName=registry.access.redhat.com/ubi9/ubi versioning=regex:^(?<major>\d+)\.(?<minor>\d+)-(?<build>\d+)$
+  bashToolsImage: "registry.access.redhat.com/ubi9/ubi:9.9-1797314815@sha256:27cd4d7a9fb967d498008b5d1691b4d867d2c391d5e1a55bdfd36c8b3164a83b"
   grafanaImage: "docker.io/grafana/grafana:13.3.3" # Generated from scylla-monitoring/versions.sh GRAFANA_VERSION.
   grafanaDefaultPlatformDashboard: "scylladb-2026.4/scylla-overview.2026.4.json"
   prometheusVersion: "v3.16.0" # Generated from scylla-monitoring/versions.sh PROMETHEUS_VERSION.

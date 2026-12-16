@@ -70,6 +70,8 @@
   [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
 - Updated base image from `quay.io/scylladb/scylla-operator-images:base-ubi-9.8-minimal` to `quay.io/scylladb/scylla-operator-images:base-ubi-9.9-minimal`.
   [#3911](https://github.com/scylladb/scylla-operator/pull/3911)
+- Updated `bashToolsImage`, which unpacks the Grafana dashboards of `ScyllaDBMonitoring`, from UBI `9.5` to `9.9`.
+  [#3910](https://github.com/scylladb/scylla-operator/pull/3910)
 
 ## [1.23.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.23.0)
 

@@ -10,7 +10,7 @@ The following release schedule is only advisory, there are no commitments made t
 * - Release
   - Code freeze
   - General availability
-* - 1.24
+* - 1.25
   - TBD
   - TBD
 :::
@@ -25,12 +25,15 @@ We support the latest 2 releases of ScyllaDB Operator to give everyone time to u
 * - Release
   - General availability
   - Support ends
+* - 1.24
+  - 2026-12-17
+  - Release of 1.26
 * - 1.23
   - 2026-10-26
   - Release of 1.25
 * - 1.22
   - 2026-09-02
-  - Release of 1.24
+  - 2026-12-17
 * - 1.21
   - 2026-05-20
   - 2026-10-26
@@ -138,9 +141,9 @@ The support matrix table shows the version requirements for ScyllaDB Operator. M
 * - CRI API
   - v1
 * - ScyllaDB
-  - 2025.1, 2026.1 - 2026.3
+  - 2025.1, 2026.1, 2026.3 - 2026.4
 * - ScyllaDB Manager
-  - 3.10 - 3.13
+  - 3.13 - 3.14
 * - ScyllaDB Monitoring
   - {{scyllaDBMonitoringVersion}} [^scylladb-monitoring-version]
 :::

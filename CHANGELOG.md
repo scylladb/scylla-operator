@@ -1,5 +1,6 @@
 # Table of Contents
 
+- [1.24.0](#1240)
 - [1.23.0](#1230)
 - [1.22.0](#1220)
 - [1.21.1](#1211)
@@ -10,76 +11,100 @@
 - [1.19.2](#1192)
 - [Before 2026-03-11](#versions-released-before-2026-03-11)
 
-## Unreleased
+## [1.24.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.24.0)
+
+Release date: 2026-12-17
+
+### Highlights
+
+- 🔑 ScyllaDB Operator and everything it deploys can now run from a private image registry that requires credentials.
+  Image pull secrets can be set for Grafana, the managed Prometheus, node tuning and the Helm charts, and cleanup Jobs
+  use the ones of their cluster.
+- 📦 ScyllaDB Operator, ScyllaDB Manager and node tuning can now run in namespaces of your choice.
+- ⚡ ScyllaDB Pods start up to about 20 seconds faster.
+- 📊 Grafana of a `ScyllaDBMonitoring` is no longer repeatedly evicted.
+- ⬆️ Added support for ScyllaDB `2026.4.2` and ScyllaDB Manager `3.14.1`, which are now the default versions.
+
+### Upgrade requirements
+
+If Helm recorded your `scylla-operator` release in a namespace other than `scylla-operator`, the standard upgrade command
+moves the operator to that namespace. Follow the
+[1.23 to 1.24 upgrade guide](https://operator.docs.scylladb.com/v1.24/upgrade/upgrade-operator.html#123-to-124) to check
+for it and keep the operator in `scylla-operator`.
 
 ### Features & Enhancements
 
-- The operator creates the node tuning namespace when it starts and recreates it if it's deleted. A namespace it creates
-  has the `pod-security.kubernetes.io/enforce: privileged` label. The operator doesn't change an existing namespace.
-  [#3866](https://github.com/scylladb/scylla-operator/pull/3866)
+- ScyllaDB Operator can be installed into a namespace other than `scylla-operator`. The `scylla-operator` Helm chart
+  installs it into the release namespace, or into the one set with the new `namespaceOverride` value. The
+  `scylla-manager` chart has a new `scyllaOperatorNamespace` value for its NetworkPolicy.
+  [#3885](https://github.com/scylladb/scylla-operator/pull/3885)
+- ScyllaDB Manager can be installed into a namespace other than `scylla-manager`. Set it with the operator's new
+  `--global-scylladb-manager-namespace` flag, the `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment
+  variable, or the `scyllaDBManagerNamespace` value of the `scylla-operator` Helm chart. The `scylla-manager` chart
+  installs ScyllaDB Manager into the release namespace.
+  [#3904](https://github.com/scylladb/scylla-operator/pull/3904)
 - The node tuning namespace is configurable with the operator's new `--node-tuning-namespace` flag, the
   `SCYLLA_OPERATOR_NODE_TUNING_NAMESPACE` environment variable, or the `nodeTuningNamespace` value of the
   `scylla-operator` Helm chart. It defaults to `scylla-operator-node-tuning`.
   [#3888](https://github.com/scylladb/scylla-operator/pull/3888)
-- `ScyllaDBMonitoring` has a new `spec.imagePullSecrets` field. The secrets are used by Grafana and by the managed
-  Prometheus, so they can pull their images from a registry that requires credentials.
+- `ScyllaDBMonitoring` has a new `spec.imagePullSecrets` field with the secrets Grafana and the managed Prometheus pull
+  their images with.
   [#3870](https://github.com/scylladb/scylla-operator/pull/3870)
-- Added `spec.nodeTuningImagePullSecrets` to `ScyllaOperatorConfig`. The node setup DaemonSet and the tuning Jobs pull
-  their images with the Secrets it lists, which have to be in the node tuning namespace.
+- `ScyllaOperatorConfig` has a new `spec.nodeTuningImagePullSecrets` field with the secrets the node setup DaemonSet and
+  the tuning Jobs pull their images with. The secrets have to be in the node tuning namespace.
   [#3873](https://github.com/scylladb/scylla-operator/pull/3873)
-- The `scylla-operator` Helm chart's `imagePullSecrets` value, which sets pull secrets for the operator and webhook
-  server Pods, is now documented in `values.yaml` and the schema. The `scylla-manager` chart has a new
-  `imagePullSecrets` value for the ScyllaDB Manager Deployment.
+- The `scylla-manager` Helm chart has a new `imagePullSecrets` value for the ScyllaDB Manager Deployment. The existing
+  `imagePullSecrets` value of the `scylla-operator` chart is now documented in `values.yaml` and the schema.
   [#3878](https://github.com/scylladb/scylla-operator/pull/3878)
 - The `sidecar-injection` init container of ScyllaDB Pods now requests and is limited to `100m` CPU instead of `10m`,
   which makes ScyllaDB Pods start up to about 20 seconds faster.
   [#3876](https://github.com/scylladb/scylla-operator/pull/3876)
-- ScyllaDB Operator can be installed into a namespace other than `scylla-operator`. The `scylla-operator` Helm chart
-  installs it into the release namespace, or into the namespace its new `namespaceOverride` value names, so upgrading
-  a release recorded in another namespace moves the operator there unless `namespaceOverride` is `scylla-operator`.
-  The `scylla-manager` chart has a new `scyllaOperatorNamespace` value for its NetworkPolicy.
-  [#3885](https://github.com/scylladb/scylla-operator/pull/3885)
-- ScyllaDB Manager can be installed into a namespace other than `scylla-manager`. The operator registers clusters with
-  ScyllaDB Manager in the namespace set with its new `--global-scylladb-manager-namespace` flag, the
-  `SCYLLA_OPERATOR_GLOBAL_SCYLLADB_MANAGER_NAMESPACE` environment variable, or the `scyllaDBManagerNamespace` value of
-  the `scylla-operator` Helm chart. The `scylla-manager` chart installs ScyllaDB Manager into the release namespace.
-  [#3904](https://github.com/scylladb/scylla-operator/pull/3904)
-- `must-gather` has a new `--additional-namespace` flag. Use it to collect the namespaces of ScyllaDB Operator,
-  ScyllaDB Manager and node tuning when they aren't the default ones.
+- The operator creates the node tuning namespace when it starts and recreates it if it's deleted. A namespace it creates
+  has the `pod-security.kubernetes.io/enforce: privileged` label. The operator doesn't change an existing namespace.
+  [#3866](https://github.com/scylladb/scylla-operator/pull/3866)
+- `must-gather` has a new `--additional-namespace` flag for collecting the namespaces of ScyllaDB Operator, ScyllaDB
+  Manager and node tuning when they aren't the default ones.
   [#3907](https://github.com/scylladb/scylla-operator/pull/3907)
 
-### Bug fixes
+### Bug Fixes
 
-- `ScyllaDBDatacenter` now mounts the ScyllaDB Manager Agent config Secret referenced in
-  `scyllaDBManagerAgent.customConfigSecretRef` of a rack or of `rackTemplate` when `rackTemplate` is set. Previously
-  the agents silently ran with the default config. `ScyllaCluster` wasn't affected.
-  [#3828](https://github.com/scylladb/scylla-operator/pull/3828)
-- Cleanup Jobs now use the image pull secrets of their `ScyllaDBDatacenter` (`spec.imagePullSecrets` of a
-  `ScyllaCluster`). Existing cleanup Jobs are recreated with the pull secrets after the upgrade.
-  [#3865](https://github.com/scylladb/scylla-operator/pull/3865)
-- Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is removed and its namespace is
-  kept. The operator registers clusters with ScyllaDB Manager only while the `scylla-manager` Service exists.
-  [#3881](https://github.com/scylladb/scylla-operator/pull/3881)
 - The `scylladb-node-exporter` container of ScyllaDB Pods (ScyllaDB 2026.3 or later) now requests and is limited to
   `100m` CPU instead of `10m`. With `10m` it could fail to serve metrics in time and be repeatedly OOM-killed.
   Before upgrading, ensure Kubernetes nodes have `90m` of unrequested CPU for each of these Pods.
   [#3921](https://github.com/scylladb/scylla-operator/pull/3921)
-- Grafana of a `ScyllaDBMonitoring` no longer downloads plugins from grafana.com when it starts. With the Grafana
-  version that 1.23.0 moved to, they exceeded the size limit of the Pod's data volume, so the Pod was repeatedly
-  evicted.
+- Grafana of a `ScyllaDBMonitoring` no longer downloads plugins from grafana.com when it starts, which could get its Pod
+  repeatedly evicted.
   [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+- `ScyllaDBDatacenter` now mounts the ScyllaDB Manager Agent config Secret referenced in
+  `scyllaDBManagerAgent.customConfigSecretRef` when `rackTemplate` is set. Previously the agents silently ran with the
+  default config. `ScyllaCluster` wasn't affected.
+  [#3828](https://github.com/scylladb/scylla-operator/pull/3828)
+- Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is removed and its namespace is
+  kept.
+  [#3881](https://github.com/scylladb/scylla-operator/pull/3881)
+- Cleanup Jobs now use the image pull secrets of their `ScyllaDBDatacenter` or `ScyllaCluster`. Existing cleanup Jobs are
+  recreated with the pull secrets after the upgrade.
+  [#3865](https://github.com/scylladb/scylla-operator/pull/3865)
 
 ### Dependencies
 
-- Updated default ScyllaDB version (including `scyllaDBUtilsImage`) to `2026.4.2`.
-  [#3879](https://github.com/scylladb/scylla-operator/pull/3879), [#3914](https://github.com/scylladb/scylla-operator/pull/3914)
-- Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.2`, adding the 2026.4 dashboards and moving the
-  bundled Grafana to `13.3.2` and Prometheus to `v3.16.0`.
-  [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+- Updated default ScyllaDB version (including `scyllaDBUtilsImage`) from `2026.3.4` to `2026.4.2`.
+  [#3844](https://github.com/scylladb/scylla-operator/pull/3844), [#3879](https://github.com/scylladb/scylla-operator/pull/3879), [#3914](https://github.com/scylladb/scylla-operator/pull/3914)
+- Updated default ScyllaDB Manager version from `3.13.0` to `3.14.1`.
+  [#3850](https://github.com/scylladb/scylla-operator/pull/3850), [#3922](https://github.com/scylladb/scylla-operator/pull/3922)
+- Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.3`, adding the 2026.4 dashboards and moving the
+  bundled Grafana to `13.3.3` and Prometheus to `v3.16.0`.
+  [#3879](https://github.com/scylladb/scylla-operator/pull/3879), [#3729](https://github.com/scylladb/scylla-operator/pull/3729)
+- Updated ScyllaDB Node Exporter from `1.12.1-1` to `1.13.1-4`.
+  [#3817](https://github.com/scylladb/scylla-operator/pull/3817), [#3852](https://github.com/scylladb/scylla-operator/pull/3852), [#3891](https://github.com/scylladb/scylla-operator/pull/3891)
+- Updated Prometheus Operator from `0.94.1` to `0.96.0`.
+  [#3791](https://github.com/scylladb/scylla-operator/pull/3791), [#3834](https://github.com/scylladb/scylla-operator/pull/3834), [#3845](https://github.com/scylladb/scylla-operator/pull/3845), [#3905](https://github.com/scylladb/scylla-operator/pull/3905)
 - Updated base image from `quay.io/scylladb/scylla-operator-images:base-ubi-9.8-minimal` to `quay.io/scylladb/scylla-operator-images:base-ubi-9.9-minimal`.
   [#3911](https://github.com/scylladb/scylla-operator/pull/3911)
 - Updated `bashToolsImage`, which unpacks the Grafana dashboards of `ScyllaDBMonitoring`, from UBI `9.5` to `9.9`.
   [#3910](https://github.com/scylladb/scylla-operator/pull/3910)
+- Updated cert-manager in the third-party example manifests from `v1.21.2` to `v1.21.3`.
+  [#3790](https://github.com/scylladb/scylla-operator/pull/3790)
 
 ## [1.23.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.23.0)
 

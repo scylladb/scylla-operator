@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/go-openapi/analysis/internal/flatten/normalize"
 	"github.com/go-openapi/jsonpointer"
 	"github.com/go-openapi/spec"
 	"github.com/go-openapi/swag/mangling"
@@ -1038,7 +1039,7 @@ func (s *Spec) analyzeSchema(name string, schema *spec.Schema, prefix string) {
 	schRef := SchemaRef{
 		Name:     name,
 		Schema:   schema,
-		Ref:      spec.MustCreateRef("#" + refURI),
+		Ref:      normalize.PointerRef("#" + refURI),
 		TopLevel: prefix == "/definitions",
 	}
 

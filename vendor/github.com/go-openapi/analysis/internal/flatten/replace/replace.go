@@ -8,10 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"path"
 	"strconv"
 
+	"github.com/go-openapi/analysis/internal/flatten/normalize"
 	"github.com/go-openapi/jsonpointer"
 	"github.com/go-openapi/spec"
 )
@@ -150,10 +150,7 @@ func getPointerFromKey(sp any, key string) (string, any, error) {
 		return "", sp, nil
 	}
 	// unescape chars in key, e.g. "{}" from path params
-	pth, err := url.PathUnescape(key[1:])
-	if err != nil {
-		return "", nil, errors.Join(err, ErrReplace)
-	}
+	pth := normalize.UnescapePointer(key[1:])
 	ptr, err := jsonpointer.New(pth)
 	if err != nil {
 		return "", nil, errors.Join(err, ErrReplace)
@@ -176,7 +173,7 @@ func getParentFromKey(sp any, key string) (string, string, any, error) {
 		panic(ErrUnexpectedType)
 	}
 	// unescape chars in key, e.g. "{}" from path params
-	pth, _ := url.PathUnescape(key[1:])
+	pth := normalize.UnescapePointer(key[1:])
 
 	parent, entry := path.Dir(pth), path.Base(pth)
 	pptr, err := jsonpointer.New(parent)

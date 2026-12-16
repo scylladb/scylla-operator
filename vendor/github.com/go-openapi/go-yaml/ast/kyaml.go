@@ -87,7 +87,7 @@ type kyamlWriter struct {
 func (r *Renderer) renderKYAML(w io.Writer, n Node) error {
 	nodes := countNodes(n)
 	kw := kyamlWriter{
-		compact: r.layout == LayoutKYAMLCompact, budget: limits.Values(nodes), merges: newMergeReader(nodes),
+		compact: r.layout == LayoutKYAMLCompact, budget: limits.Values(nodes), merges: newMergeReader(nodes, kyamlKeyName),
 	}
 	if err := kw.node(n, 0, kw.compact); err != nil {
 		return err
@@ -106,7 +106,7 @@ func (r *Renderer) fileKYAML(w io.Writer, f *File) error {
 			continue
 		}
 		nodes := countNodes(doc)
-		kw.budget, kw.merges = limits.Values(nodes), newMergeReader(nodes)
+		kw.budget, kw.merges = limits.Values(nodes), newMergeReader(nodes, kyamlKeyName)
 		kw.buf.WriteString("---\n")
 		if err := kw.document(doc); err != nil {
 			return err
@@ -371,6 +371,14 @@ func scalarText(n Node) (string, error) {
 	default:
 		return "", fmt.Errorf("%w: a %s used as a key", ErrKYAML, n.Type())
 	}
+}
+
+// kyamlKeyName compares two keys by the text they are written with, so a merge never writes the same text twice: 1 and
+// "1" are one key.
+func kyamlKeyName(key Node) (string, bool, error) {
+	name, err := scalarText(key)
+
+	return name, err == nil, err
 }
 
 func (kw *kyamlWriter) mapping(n MapNode, foot *CommentGroupNode, level int, compact bool) error {

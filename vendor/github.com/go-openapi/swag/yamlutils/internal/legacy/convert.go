@@ -60,9 +60,9 @@ func transformData(input any, depth int) (out any, err error) {
 
 	switch in := input.(type) {
 	case yaml.Node:
-		return newYAMLWalker().node(&in, depth)
+		return newYAMLWalker(&in).node(&in, depth)
 	case *yaml.Node:
-		return newYAMLWalker().node(in, depth)
+		return newYAMLWalker(in).node(in, depth)
 	case map[any]any:
 		o := make(YAMLMapSlice, 0, len(in))
 		for ke, va := range in {

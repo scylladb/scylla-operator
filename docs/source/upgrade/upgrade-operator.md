@@ -222,6 +222,11 @@ If you pass values files or `--set` to later upgrades, set `namespaceOverride` t
 
 ### 1.22 to 1.23
 
+:::{note}
+If you use `ScyllaDBMonitoring`, Grafana can be [repeatedly evicted on 1.23.0](../reference/known-issues.md#grafana-is-repeatedly-evicted-on-scylladb-operator-1230) when it can reach grafana.com.
+Upgrading to 1.24 fixes it.
+:::
+
 #### Ensure no healthy node carries a leftover decommissioned label
 
 A stale `scylla/decommissioned=true` label makes the upgraded Operator delete a healthy node's data, so check before upgrading.

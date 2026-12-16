@@ -68,6 +68,8 @@
 - Updated the embedded ScyllaDB Monitoring from `4.16.1` to `4.17.2`, adding the 2026.4 dashboards and moving the
   bundled Grafana to `13.3.2` and Prometheus to `v3.16.0`.
   [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
+- Updated base image from `quay.io/scylladb/scylla-operator-images:base-ubi-9.8-minimal` to `quay.io/scylladb/scylla-operator-images:base-ubi-9.9-minimal`.
+  [#3911](https://github.com/scylladb/scylla-operator/pull/3911)
 
 ## [1.23.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.23.0)
 

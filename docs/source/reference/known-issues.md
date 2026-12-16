@@ -2,6 +2,20 @@
 
 This page lists known issues, platform-specific caveats, and feature limitations in ScyllaDB Operator. For issues specific to Kubernetes environments, see [Supported Kubernetes environments](releases.md).
 
+## ScyllaDB Monitoring
+
+### Grafana is repeatedly evicted on ScyllaDB Operator 1.23.0
+
+On ScyllaDB Operator 1.23.0, Grafana downloads plugins from grafana.com every time it starts. They exceed the size limit of its data volume, so the kubelet evicts the Grafana Pod, and its replacement starts the download again. The evicted Pods report:
+
+```console
+Usage of EmptyDir volume "grafana-storage" exceeds the limit "100Mi".
+```
+
+Clusters where Grafana can't reach grafana.com aren't affected. ScyllaDB clusters and Prometheus aren't affected either.
+
+**Solution**: upgrade to ScyllaDB Operator 1.24 or later.
+
 ## Platform-specific issues
 
 ### TRUNCATE queries fail when hairpinning is disabled

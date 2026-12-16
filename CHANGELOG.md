@@ -60,6 +60,10 @@
 - Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is removed and its namespace is
   kept. The operator registers clusters with ScyllaDB Manager only while the `scylla-manager` Service exists.
   [#3881](https://github.com/scylladb/scylla-operator/pull/3881)
+- Grafana of a `ScyllaDBMonitoring` no longer downloads plugins from grafana.com when it starts. With the Grafana
+  version that 1.23.0 moved to, they exceeded the size limit of the Pod's data volume, so the Pod was repeatedly
+  evicted.
+  [#3879](https://github.com/scylladb/scylla-operator/pull/3879)
 
 ### Dependencies
 

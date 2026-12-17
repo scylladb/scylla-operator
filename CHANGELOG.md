@@ -60,6 +60,10 @@
 - Deleting a namespace with a `ScyllaCluster` no longer hangs after ScyllaDB Manager is removed and its namespace is
   kept. The operator registers clusters with ScyllaDB Manager only while the `scylla-manager` Service exists.
   [#3881](https://github.com/scylladb/scylla-operator/pull/3881)
+- The `scylladb-node-exporter` container of ScyllaDB Pods (ScyllaDB 2026.3 or later) now requests and is limited to
+  `100m` CPU instead of `10m`. With `10m` it could fail to serve metrics in time and be repeatedly OOM-killed.
+  Before upgrading, ensure Kubernetes nodes have `90m` of unrequested CPU for each of these Pods.
+  [#3921](https://github.com/scylladb/scylla-operator/pull/3921)
 - Grafana of a `ScyllaDBMonitoring` no longer downloads plugins from grafana.com when it starts. With the Grafana
   version that 1.23.0 moved to, they exceeded the size limit of the Pod's data volume, so the Pod was repeatedly
   evicted.

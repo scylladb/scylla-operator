@@ -30,6 +30,11 @@ type ScyllaDBDatacenterSpec struct {
 	// +optional
 	ScyllaDBManagerAgent *ScyllaDBManagerAgent `json:"scyllaDBManagerAgent,omitempty"`
 
+	// scyllaDBManager specifies how ScyllaDB Manager connects to this datacenter.
+	// It's used only when the datacenter is registered with the global ScyllaDB Manager.
+	// +optional
+	ScyllaDBManager *ScyllaDBManagerOptions `json:"scyllaDBManager,omitempty"`
+
 	// imagePullSecrets is an optional list of references to secrets in the same namespace
 	// used for pulling any images used by this spec.
 	// +optional
@@ -293,6 +298,34 @@ type AlternatorOptions struct {
 	// +kubebuilder:default:={type:"OperatorManaged"}
 	// +optional
 	ServingCertificate *TLSCertificate `json:"servingCertificate,omitempty"`
+}
+
+// ScyllaDBManagerOptions specifies how ScyllaDB Manager connects to a ScyllaDB datacenter.
+type ScyllaDBManagerOptions struct {
+	// cql specifies how ScyllaDB Manager connects to ScyllaDB over CQL.
+	// +optional
+	CQL *ScyllaDBManagerCQLOptions `json:"cql,omitempty"`
+}
+
+// ScyllaDBManagerCQLOptions specifies the credentials and the client certificate ScyllaDB Manager uses
+// when it connects to ScyllaDB over CQL.
+type ScyllaDBManagerCQLOptions struct {
+	// credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials
+	// ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys.
+	// ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication,
+	// for example with PasswordAuthenticator.
+	// When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+	// +optional
+	CredentialsSecretRef *LocalObjectReference `json:"credentialsSecretRef,omitempty"`
+
+	// clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client
+	// certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS.
+	// It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate
+	// has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates.
+	// When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled.
+	// When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+	// +optional
+	ClientTLSKeyPairSecretRef *LocalObjectReference `json:"clientTLSKeyPairSecretRef,omitempty"`
 }
 
 // ScyllaDBManagerAgent holds configuration options related to ScyllaDB Manager Agent.

@@ -129,6 +129,9 @@ object
    * - :ref:`scyllaDB<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDB>`
      - object
      - scyllaDB holds a specification of ScyllaDB.
+   * - :ref:`scyllaDBManager<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager>`
+     - object
+     - scyllaDBManager specifies how ScyllaDB Manager connects to this datacenter. It's used only when the datacenter is registered with the global ScyllaDB Manager.
    * - :ref:`scyllaDBManagerAgent<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManagerAgent>`
      - object
      - scyllaDBManagerAgent holds a specification of ScyllaDB Manager Agent.
@@ -13540,6 +13543,109 @@ object
    * - secretName
      - string
      - secretName references a kubernetes.io/tls type secret containing the TLS cert and key.
+
+.. _api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager:
+
+.spec.scyllaDBManager
+^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+scyllaDBManager specifies how ScyllaDB Manager connects to this datacenter. It's used only when the datacenter is registered with the global ScyllaDB Manager.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - :ref:`cql<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql>`
+     - object
+     - cql specifies how ScyllaDB Manager connects to ScyllaDB over CQL.
+
+.. _api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql:
+
+.spec.scyllaDBManager.cql
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+cql specifies how ScyllaDB Manager connects to ScyllaDB over CQL.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - :ref:`clientTLSKeyPairSecretRef<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql.clientTLSKeyPairSecretRef>`
+     - object
+     - clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS. It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates. When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled. When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+   * - :ref:`credentialsSecretRef<api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql.credentialsSecretRef>`
+     - object
+     - credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys. ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication, for example with PasswordAuthenticator. When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+
+.. _api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql.clientTLSKeyPairSecretRef:
+
+.spec.scyllaDBManager.cql.clientTLSKeyPairSecretRef
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS. It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates. When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled. When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
+
+.. _api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManager.cql.credentialsSecretRef:
+
+.spec.scyllaDBManager.cql.credentialsSecretRef
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys. ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication, for example with PasswordAuthenticator. When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
 
 .. _api-scylla.scylladb.com-scylladbdatacenters-v1alpha1-.spec.scyllaDBManagerAgent:
 

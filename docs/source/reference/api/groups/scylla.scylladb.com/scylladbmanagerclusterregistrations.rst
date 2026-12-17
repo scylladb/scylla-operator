@@ -75,9 +75,90 @@ object
    * - Property
      - Type
      - Description
+   * - :ref:`cql<api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql>`
+     - object
+     - cql specifies how ScyllaDB Manager connects to the ScyllaDB cluster over CQL.
    * - :ref:`scyllaDBClusterRef<api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.scyllaDBClusterRef>`
      - object
      - scyllaDBClusterRef specifies the typed reference to the local ScyllaDB cluster. Supported kind is ScyllaDBDatacenter in scylla.scylladb.com group.
+
+.. _api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql:
+
+.spec.cql
+^^^^^^^^^
+
+Description
+"""""""""""
+cql specifies how ScyllaDB Manager connects to the ScyllaDB cluster over CQL.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - :ref:`clientTLSKeyPairSecretRef<api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql.clientTLSKeyPairSecretRef>`
+     - object
+     - clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS. It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates. When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled. When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+   * - :ref:`credentialsSecretRef<api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql.credentialsSecretRef>`
+     - object
+     - credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys. ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication, for example with PasswordAuthenticator. When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+
+.. _api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql.clientTLSKeyPairSecretRef:
+
+.spec.cql.clientTLSKeyPairSecretRef
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS. It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates. When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled. When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
+
+.. _api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.cql.credentialsSecretRef:
+
+.spec.cql.credentialsSecretRef
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Description
+"""""""""""
+credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys. ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication, for example with PasswordAuthenticator. When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+
+Type
+""""
+object
+
+
+.. list-table::
+   :widths: 25 10 150
+   :header-rows: 1
+
+   * - Property
+     - Type
+     - Description
+   * - name
+     - string
+     - Name of the referent.
 
 .. _api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.spec.scyllaDBClusterRef:
 
@@ -134,6 +215,9 @@ object
    * - :ref:`conditions<api-scylla.scylladb.com-scylladbmanagerclusterregistrations-v1alpha1-.status.conditions[]>`
      - array (object)
      - conditions hold conditions describing ScyllaDBManagerClusterRegistration state.
+   * - managedHash
+     - string
+     - managedHash is the managed hash of the ScyllaDB Manager cluster state the controller last applied successfully.
    * - observedGeneration
      - integer
      - observedGeneration is the most recent generation observed for this ScyllaDBManagerClusterRegistration. It corresponds to the ScyllaDBManagerClusterRegistration's generation, which is updated on mutation by the API Server.

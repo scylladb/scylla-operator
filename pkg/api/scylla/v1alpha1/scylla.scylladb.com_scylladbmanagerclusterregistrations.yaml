@@ -49,6 +49,35 @@ spec:
             spec:
               description: spec defines the desired state of ScyllaDBManagerClusterRegistration.
               properties:
+                cql:
+                  description: cql specifies how ScyllaDB Manager connects to the ScyllaDB cluster over CQL.
+                  properties:
+                    clientTLSKeyPairSecretRef:
+                      description: |-
+                        clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client
+                        certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS.
+                        It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate
+                        has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates.
+                        When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled.
+                        When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+                      properties:
+                        name:
+                          description: Name of the referent.
+                          type: string
+                      type: object
+                    credentialsSecretRef:
+                      description: |-
+                        credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials
+                        ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys.
+                        ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication,
+                        for example with PasswordAuthenticator.
+                        When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+                      properties:
+                        name:
+                          description: Name of the referent.
+                          type: string
+                      type: object
+                  type: object
                 scyllaDBClusterRef:
                   description: |-
                     scyllaDBClusterRef specifies the typed reference to the local ScyllaDB cluster.
@@ -124,6 +153,9 @@ spec:
                       - type
                     type: object
                   type: array
+                managedHash:
+                  description: managedHash is the managed hash of the ScyllaDB Manager cluster state the controller last applied successfully.
+                  type: string
                 observedGeneration:
                   description: |-
                     observedGeneration is the most recent generation observed for this ScyllaDBManagerClusterRegistration. It corresponds to the

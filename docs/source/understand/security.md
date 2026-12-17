@@ -145,6 +145,8 @@ This ConfigMap is referenced in the `ScyllaCluster` spec and is merged with the 
 
 When `AutomaticTLSCertificates` is enabled, CQL connections also require mutual TLS (client certificate authentication). This provides two layers of authentication: TLS client certificates at the transport level and username/password at the CQL protocol level.
 
+When authentication is enabled, give ScyllaDB Manager a CQL login and a client certificate through `.spec.scyllaDBManager.cql`. See [CQL credentials and client certificate](manager.md#cql-credentials-and-client-certificate).
+
 Starting with ScyllaDB 2026.2, the default `cassandra`/`cassandra` superuser no [longer exists by default](https://github.com/scylladb/scylladb/pull/27215). It is recommended to create application-specific roles with minimal privileges.
 
 ### Alternator authorization

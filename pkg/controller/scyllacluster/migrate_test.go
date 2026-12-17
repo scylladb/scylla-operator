@@ -371,6 +371,75 @@ func TestMigrateV1ScyllaClusterToV1Alpha1ScyllaDBDatacenter(t *testing.T) {
 			}(),
 		},
 		{
+			name: "ScyllaDB Manager CQL options are migrated",
+			scyllaCluster: func() *scyllav1.ScyllaCluster {
+				sc := newBasicScyllaCluster()
+				sc.Spec.ScyllaDBManager = &scyllav1.ScyllaDBManagerOptions{
+					CQL: &scyllav1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1.LocalObjectReference{
+							Name: "manager-cql-credentials",
+						},
+						ClientTLSKeyPairSecretRef: &scyllav1.LocalObjectReference{
+							Name: "basic-local-user-admin",
+						},
+					},
+				}
+				return sc
+			}(),
+			expectedScyllaDBDatacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sd := newBasicScyllaDBDatacenterWithNoStatus()
+				sd.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1alpha1.LocalObjectReference{
+							Name: "manager-cql-credentials",
+						},
+						ClientTLSKeyPairSecretRef: &scyllav1alpha1.LocalObjectReference{
+							Name: "basic-local-user-admin",
+						},
+					},
+				}
+				return sd
+			}(),
+		},
+		{
+			name: "ScyllaDB Manager CQL credentials without a client TLS key pair are migrated",
+			scyllaCluster: func() *scyllav1.ScyllaCluster {
+				sc := newBasicScyllaCluster()
+				sc.Spec.ScyllaDBManager = &scyllav1.ScyllaDBManagerOptions{
+					CQL: &scyllav1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1.LocalObjectReference{
+							Name: "manager-cql-credentials",
+						},
+					},
+				}
+				return sc
+			}(),
+			expectedScyllaDBDatacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sd := newBasicScyllaDBDatacenterWithNoStatus()
+				sd.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{
+					CQL: &scyllav1alpha1.ScyllaDBManagerCQLOptions{
+						CredentialsSecretRef: &scyllav1alpha1.LocalObjectReference{
+							Name: "manager-cql-credentials",
+						},
+					},
+				}
+				return sd
+			}(),
+		},
+		{
+			name: "empty ScyllaDB Manager options are migrated",
+			scyllaCluster: func() *scyllav1.ScyllaCluster {
+				sc := newBasicScyllaCluster()
+				sc.Spec.ScyllaDBManager = &scyllav1.ScyllaDBManagerOptions{}
+				return sc
+			}(),
+			expectedScyllaDBDatacenter: func() *scyllav1alpha1.ScyllaDBDatacenter {
+				sd := newBasicScyllaDBDatacenterWithNoStatus()
+				sd.Spec.ScyllaDBManager = &scyllav1alpha1.ScyllaDBManagerOptions{}
+				return sd
+			}(),
+		},
+		{
 			name: "global manager integration disabled with the annotation",
 			scyllaCluster: func() *scyllav1.ScyllaCluster {
 				sc := newBasicScyllaCluster()

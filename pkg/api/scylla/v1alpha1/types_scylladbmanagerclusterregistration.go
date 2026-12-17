@@ -15,6 +15,10 @@ type ScyllaDBManagerClusterRegistrationSpec struct {
 	// scyllaDBClusterRef specifies the typed reference to the local ScyllaDB cluster.
 	// Supported kind is ScyllaDBDatacenter in scylla.scylladb.com group.
 	ScyllaDBClusterRef LocalScyllaDBReference `json:"scyllaDBClusterRef"`
+
+	// cql specifies how ScyllaDB Manager connects to the ScyllaDB cluster over CQL.
+	// +optional
+	CQL *ScyllaDBManagerCQLOptions `json:"cql,omitempty"`
 }
 
 type ScyllaDBManagerClusterRegistrationStatus struct {
@@ -30,6 +34,10 @@ type ScyllaDBManagerClusterRegistrationStatus struct {
 	// clusterID reflects the internal identification number of the cluster in ScyllaDB Manager state.
 	// +optional
 	ClusterID *string `json:"clusterID,omitempty"`
+
+	// managedHash is the managed hash of the ScyllaDB Manager cluster state the controller last applied successfully.
+	// +optional
+	ManagedHash *string `json:"managedHash,omitempty"`
 }
 
 // +kubebuilder:object:root=true

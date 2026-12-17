@@ -6,6 +6,7 @@ Restore from backup taken using [ScyllaDB Manager](../understand/manager.md) to 
 
 - A running ScyllaDB cluster managed by ScyllaDB Operator.
 - ScyllaDB Manager installed and the cluster registered with Manager.
+- When the target cluster requires CQL authentication, ScyllaDB Manager has CQL credentials for it. Manager restores the schema over CQL. See [CQL credentials and client certificate](../understand/manager.md#cql-credentials-and-client-certificate).
 - A backup snapshot stored in object storage (Amazon S3, Google Cloud Storage, or Azure Blob Storage).
 - The target cluster has access to the backup bucket (same object storage credentials as the source).
 

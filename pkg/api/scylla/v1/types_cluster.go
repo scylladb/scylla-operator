@@ -104,6 +104,11 @@ type ScyllaClusterSpec struct {
 	// +optional
 	Backups []BackupTaskSpec `json:"backups,omitempty"`
 
+	// scyllaDBManager specifies how ScyllaDB Manager connects to this cluster.
+	// When ScyllaDB Manager is not installed, it's ignored.
+	// +optional
+	ScyllaDBManager *ScyllaDBManagerOptions `json:"scyllaDBManager,omitempty"`
+
 	// forceRedeploymentReason can be used to force a rolling update of all racks by providing a unique string.
 	// +optional
 	ForceRedeploymentReason string `json:"forceRedeploymentReason,omitempty"`
@@ -508,6 +513,41 @@ func (n Network) GetIPFamily() corev1.IPFamily {
 		return n.IPFamilies[0]
 	}
 	return corev1.IPv4Protocol
+}
+
+// ScyllaDBManagerOptions specifies how ScyllaDB Manager connects to a ScyllaDB cluster.
+type ScyllaDBManagerOptions struct {
+	// cql specifies how ScyllaDB Manager connects to ScyllaDB over CQL.
+	// +optional
+	CQL *ScyllaDBManagerCQLOptions `json:"cql,omitempty"`
+}
+
+// ScyllaDBManagerCQLOptions specifies the credentials and the client certificate ScyllaDB Manager uses
+// when it connects to ScyllaDB over CQL.
+type ScyllaDBManagerCQLOptions struct {
+	// credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials
+	// ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys.
+	// ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication,
+	// for example with PasswordAuthenticator.
+	// When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+	// +optional
+	CredentialsSecretRef *LocalObjectReference `json:"credentialsSecretRef,omitempty"`
+
+	// clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client
+	// certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS.
+	// It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate
+	// has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates.
+	// When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled.
+	// When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+	// +optional
+	ClientTLSKeyPairSecretRef *LocalObjectReference `json:"clientTLSKeyPairSecretRef,omitempty"`
+}
+
+// LocalObjectReference contains a reference to an object in the same namespace.
+// It can be used to reference a Secret, ConfigMap, or any other namespaced resource.
+type LocalObjectReference struct {
+	// Name of the referent.
+	Name string `json:"name"`
 }
 
 // DatacenterSpec is the desired state for a Scylla Datacenter.

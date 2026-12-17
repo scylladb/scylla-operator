@@ -10565,6 +10565,41 @@ spec:
                       description: image holds a reference to the ScyllaDB container image.
                       type: string
                   type: object
+                scyllaDBManager:
+                  description: |-
+                    scyllaDBManager specifies how ScyllaDB Manager connects to this datacenter.
+                    It's used only when the datacenter is registered with the global ScyllaDB Manager.
+                  properties:
+                    cql:
+                      description: cql specifies how ScyllaDB Manager connects to ScyllaDB over CQL.
+                      properties:
+                        clientTLSKeyPairSecretRef:
+                          description: |-
+                            clientTLSKeyPairSecretRef is a reference to a Secret in the same namespace that holds the client
+                            certificate and key ScyllaDB Manager presents when it connects to ScyllaDB over CQL with TLS.
+                            It's expected to be a standard Kubernetes TLS Secret with the `tls.crt` and `tls.key` keys. The certificate
+                            has to be trusted by ScyllaDB, for example the `<name>-local-user-admin` Secret the operator creates.
+                            When it's set, ScyllaDB Manager connects over TLS if ScyllaDB has client encryption enabled.
+                            When it's not set, ScyllaDB Manager connects without TLS and keeps any certificate it already stored.
+                          properties:
+                            name:
+                              description: Name of the referent.
+                              type: string
+                          type: object
+                        credentialsSecretRef:
+                          description: |-
+                            credentialsSecretRef is a reference to a Secret in the same namespace that holds the CQL credentials
+                            ScyllaDB Manager logs in with. The Secret has to contain the `username` and `password` keys.
+                            ScyllaDB Manager needs CQL credentials to back up and restore the schema when ScyllaDB requires authentication,
+                            for example with PasswordAuthenticator.
+                            When it's not set, the Operator does not send CQL credentials, and ScyllaDB Manager keeps any it already stored.
+                          properties:
+                            name:
+                              description: Name of the referent.
+                              type: string
+                          type: object
+                      type: object
+                  type: object
                 scyllaDBManagerAgent:
                   description: scyllaDBManagerAgent holds a specification of ScyllaDB Manager Agent.
                   properties:

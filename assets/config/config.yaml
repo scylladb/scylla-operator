@@ -6,9 +6,9 @@ operator:
   # renovate: datasource=docker depName=scylladb-node-exporter packageName=docker.io/scylladb/scylladb-node-exporter versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)-(?<build>\d+)$
   scyllaDBNodeExporterImage: "docker.io/scylladb/scylladb-node-exporter:1.13.1-4@sha256:caa344c34a17ed8ab055b71879cbca55d3d930e6dca47d33eb110fd692d4db2c"
   # renovate: datasource=docker depName=scylla-manager packageName=docker.io/scylladb/scylla-manager versioning=semver
-  scyllaDBManagerVersion: "3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70"
+  scyllaDBManagerVersion: "3.14.1@sha256:219a5fa7c3b47377fcb94a8e6ae17e33a07e61039326966a68ef86edd4ec8a0a"
   # renovate: datasource=docker depName=scylla-manager-agent packageName=docker.io/scylladb/scylla-manager-agent versioning=semver
-  scyllaDBManagerAgentVersion: "3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373"
+  scyllaDBManagerAgentVersion: "3.14.1@sha256:7d48a00956a6e7e4085068758569f649cce1809dc95e7002162082e22675968e"
   # renovate: datasource=docker depName=bash-tools packageName=registry.access.redhat.com/ubi9/ubi versioning=regex:^(?<major>\d+)\.(?<minor>\d+)-(?<build>\d+)$
   bashToolsImage: "registry.access.redhat.com/ubi9/ubi:9.9-1797314815@sha256:27cd4d7a9fb967d498008b5d1691b4d867d2c391d5e1a55bdfd36c8b3164a83b"
   grafanaImage: "docker.io/grafana/grafana:13.3.3" # Generated from scylla-monitoring/versions.sh GRAFANA_VERSION.

@@ -1,7 +1,7 @@
 # Scylla Manager image
 image:
   repository: docker.io/scylladb
-  tag: 3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70
+  tag: 3.14.1@sha256:219a5fa7c3b47377fcb94a8e6ae17e33a07e61039326966a68ef86edd4ec8a0a
 controllerImage:
   repository: docker.io/scylladb
 logLevel: info
@@ -22,7 +22,7 @@ scylla:
     repository: docker.io/scylladb/scylla
     tag: 2026.4.2
   agentImage:
-    tag: 3.14.0@sha256:6fcdf99d3b9c10d5d847bbf2dc93e9715e0350d17f363fc640bde1971637f373
+    tag: 3.14.1@sha256:7d48a00956a6e7e4085068758569f649cce1809dc95e7002162082e22675968e
     repository: docker.io/scylladb/scylla-manager-agent
   developerMode: true
   cpuset: true

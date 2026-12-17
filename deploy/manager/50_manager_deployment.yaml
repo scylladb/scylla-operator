@@ -23,7 +23,7 @@ spec:
       serviceAccountName: scylla-manager
       containers:
       - name: scylla-manager
-        image: docker.io/scylladb/scylla-manager:3.14.0@sha256:b2b4ce0832746d01feae9c98ab03d960e27c111f56c3991247fd95491b900b70
+        image: docker.io/scylladb/scylla-manager:3.14.1@sha256:219a5fa7c3b47377fcb94a8e6ae17e33a07e61039326966a68ef86edd4ec8a0a
         imagePullPolicy: IfNotPresent
         command:
         - /usr/bin/scylla-manager

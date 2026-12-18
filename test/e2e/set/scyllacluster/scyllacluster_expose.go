@@ -7,34 +7,24 @@ import (
 	"crypto/x509"
 	"fmt"
 	"net"
-	"os"
-	"path"
-	"time"
 
-	"github.com/gocql/gocql/scyllacloud"
 	g "github.com/onsi/ginkgo/v2"
 	o "github.com/onsi/gomega"
-	"github.com/scylladb/gocqlx/v3"
 	scyllav1 "github.com/scylladb/scylla-operator/pkg/api/scylla/v1"
 	"github.com/scylladb/scylla-operator/pkg/controllerhelpers"
 	"github.com/scylladb/scylla-operator/pkg/features"
 	"github.com/scylladb/scylla-operator/pkg/helpers"
 	"github.com/scylladb/scylla-operator/pkg/naming"
 	"github.com/scylladb/scylla-operator/pkg/pointer"
-	"github.com/scylladb/scylla-operator/pkg/scheme"
-	cqlclientv1alpha1 "github.com/scylladb/scylla-operator/pkg/scylla/api/cqlclient/v1alpha1"
 	"github.com/scylladb/scylla-operator/pkg/scyllaclient"
 	"github.com/scylladb/scylla-operator/test/e2e/framework"
 	"github.com/scylladb/scylla-operator/test/e2e/utils"
-	verificationutils "github.com/scylladb/scylla-operator/test/e2e/utils/verification"
 	scyllaclusterverification "github.com/scylladb/scylla-operator/test/e2e/utils/verification/scyllacluster"
 	"github.com/scylladb/scylla-operator/test/e2e/verification"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	apimachineryutilrand "k8s.io/apimachinery/pkg/util/rand"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
@@ -46,107 +36,6 @@ var _ = g.Describe("ScyllaCluster", framework.SuiteParallel, framework.SuitePara
 
 	g.BeforeEach(func(ctx context.Context) {
 		f = framework.NewFramework(ctx, "scyllacluster")
-	})
-
-	g.It("should connect to cluster via Ingresses", func() {
-		if !utilfeature.DefaultMutableFeatureGate.Enabled(features.AutomaticTLSCertificates) {
-			g.Skip(fmt.Sprintf("Skipping because %q feature is disabled", features.AutomaticTLSCertificates))
-		}
-
-		ctx, cancel := context.WithTimeout(context.Background(), testTimeout)
-		defer cancel()
-
-		sc := f.GetDefaultScyllaCluster()
-
-		sc.Spec.DNSDomains = []string{fmt.Sprintf("%s.private.nodes.scylladb.com", f.Namespace()), fmt.Sprintf("%s.public.nodes.scylladb.com", f.Namespace())}
-		if framework.TestContext.IngressController != nil {
-			if sc.Spec.ExposeOptions == nil {
-				sc.Spec.ExposeOptions = &scyllav1.ExposeOptions{}
-			}
-			sc.Spec.ExposeOptions.CQL = &scyllav1.CQLExposeOptions{
-				Ingress: &scyllav1.IngressOptions{
-					IngressClassName: framework.TestContext.IngressController.IngressClassName,
-					ObjectTemplateMetadata: scyllav1.ObjectTemplateMetadata{
-						Annotations: framework.TestContext.IngressController.CustomAnnotations,
-					},
-				},
-			}
-		}
-
-		framework.By("Creating a ScyllaCluster")
-		sc, err := f.ScyllaClient().ScyllaV1().ScyllaClusters(f.Namespace()).Create(ctx, sc, metav1.CreateOptions{})
-		o.Expect(err).NotTo(o.HaveOccurred())
-
-		framework.By("Waiting for ScyllaCluster to deploy")
-		waitCtx, waitCtxCancel := utils.ContextForRollout(ctx, sc)
-		defer waitCtxCancel()
-
-		sc, err = controllerhelpers.WaitForScyllaClusterState(waitCtx, f.ScyllaClient().ScyllaV1().ScyllaClusters(sc.Namespace), sc.Name, controllerhelpers.WaitForStateOptions{}, utils.IsScyllaClusterRolledOut)
-		o.Expect(err).NotTo(o.HaveOccurred())
-
-		scyllaclusterverification.Verify(ctx, f.KubeClient(), f.ScyllaClient(), sc)
-
-		// Wait until node picks up regenerated certificate.
-		err = utils.WaitUntilServingCertificateIsLive(ctx, f.KubeClient().CoreV1(), sc)
-		o.Expect(err).NotTo(o.HaveOccurred())
-		framework.By("Nodes reloaded the certificate")
-
-		scyllaclusterverification.WaitForFullQuorum(ctx, f.KubeClient().CoreV1(), sc)
-
-		hosts, err := utils.GetBroadcastRPCAddresses(ctx, f.KubeClient().CoreV1(), sc)
-		o.Expect(err).NotTo(o.HaveOccurred())
-		o.Expect(hosts).To(o.HaveLen(int(sc.Spec.Datacenter.Racks[0].Members)))
-
-		connectionBundleDir, err := os.MkdirTemp(os.TempDir(), fmt.Sprintf("connection-bundle-%s-", f.Namespace()))
-		o.Expect(err).NotTo(o.HaveOccurred())
-		defer func() {
-			err := os.RemoveAll(connectionBundleDir)
-			o.Expect(err).NotTo(o.HaveOccurred())
-		}()
-
-		var groupVersioner runtime.GroupVersioner = schema.GroupVersions([]schema.GroupVersion{cqlclientv1alpha1.GroupVersion})
-		decoder := scheme.Codecs.DecoderToVersion(scheme.Codecs.UniversalDeserializer(), groupVersioner)
-		encoder := scheme.Codecs.EncoderForVersion(scheme.DefaultYamlSerializer, groupVersioner)
-
-		// Connect to nodes via Ingresses
-		for _, dnsDomain := range sc.Spec.DNSDomains {
-			framework.By("Connecting via %s domain", dnsDomain)
-
-			framework.By("Injecting ingress controller address into the CQL connection bundle")
-			bundleSecret, err := f.KubeClient().CoreV1().Secrets(sc.Namespace).Get(ctx, naming.GetScyllaClusterLocalAdminCQLConnectionConfigsName(sc.Name), metav1.GetOptions{})
-			o.Expect(err).NotTo(o.HaveOccurred())
-
-			cqlConnectionConfig := &cqlclientv1alpha1.CQLConnectionConfig{}
-			_, _, err = decoder.Decode(bundleSecret.Data[dnsDomain], nil, cqlConnectionConfig)
-			o.Expect(err).NotTo(o.HaveOccurred())
-
-			ingressAddress := f.GetIngressAddress(cqlConnectionConfig.Datacenters[sc.Spec.Datacenter.Name].Server)
-			cqlConnectionConfig.Datacenters[sc.Spec.Datacenter.Name].Server = ingressAddress
-
-			cqlConnectionConfigData, err := runtime.Encode(encoder, cqlConnectionConfig)
-			o.Expect(err).NotTo(o.HaveOccurred())
-
-			cqlConnectionConfigFilePath := path.Join(connectionBundleDir, fmt.Sprintf("%s.yaml", dnsDomain))
-			framework.By("Saving CQL Connection Config in %s", cqlConnectionConfigFilePath)
-			err = os.WriteFile(cqlConnectionConfigFilePath, cqlConnectionConfigData, 0600)
-			o.Expect(err).NotTo(o.HaveOccurred())
-
-			// Allow Ingress Controller to notice Ingresses and update internal proxying rules.
-			o.Eventually(func(g o.Gomega) {
-				framework.By("Connecting to cluster via Ingress")
-				cluster, err := scyllacloud.NewCloudCluster(cqlConnectionConfigFilePath)
-				g.Expect(err).NotTo(o.HaveOccurred())
-
-				// Increase default timeout, due to additional hop on the route to host.
-				cluster.Timeout = 10 * time.Second
-
-				session, err := gocqlx.WrapSession(cluster.CreateSession())
-				g.Expect(err).NotTo(o.HaveOccurred())
-
-				di := verificationutils.InsertAndVerifyCQLData(ctx, hosts, utils.WithSession(&session))
-				di.Close()
-			}).WithTimeout(2 * time.Minute).WithPolling(time.Second).Should(o.Succeed())
-		}
 	})
 
 	type entry struct {

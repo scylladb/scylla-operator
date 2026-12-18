@@ -466,7 +466,6 @@ github.com/gocql/gocql/internal/murmur
 github.com/gocql/gocql/internal/segment
 github.com/gocql/gocql/internal/streams
 github.com/gocql/gocql/internal/tests
-github.com/gocql/gocql/scyllacloud
 github.com/gocql/gocql/serialization/ascii
 github.com/gocql/gocql/serialization/bigint
 github.com/gocql/gocql/serialization/blob

@@ -207,7 +207,56 @@ jobs:
         # note: unlike the inotify limits, fs.aio-max-nr is global to the host kernel
         sysctl fs.aio-max-nr=30000000
 
+        # EXPERIMENT: the suite runs as the image's podman user (uid 1000) with rootless podman, so the kind nodes live
+        # in a user namespace. Everything below prepares that as root.
+
+        # kind nodes need a full range of subordinate IDs; the image gives the user 5000.
+        echo 'podman:100000:65536' > /etc/subuid
+        echo 'podman:100000:65536' > /etc/subgid
+        # The image's per-user containers.conf bind-mounts /proc into every container, for podman in rootless podman;
+        # kind nodes need their own.
+        rm -f /home/podman/.config/containers/containers.conf
+        install -d -o podman -g podman -m 0700 /run/user/1000
+        chown -R podman:podman /home/podman/.local/share/containers "${ARTIFACTS}" "${GITHUB_WORKSPACE}"
+
+        # With the cgroupfs manager, rootless podman only gives a container its own cgroup under an explicit cgroup
+        # parent, and kind passes none: a wrapper adds one to `podman run`.
+        install -d /opt/rootless-kind/bin
+        cat > /opt/rootless-kind/bin/podman <<'EOF'
+        #!/bin/bash
+        if [[ "${1:-}" == "run" ]]; then
+          shift
+          exec /usr/bin/podman run --cgroup-parent=/kind "$@"
+        fi
+        exec /usr/bin/podman "$@"
+        EOF
+        chmod 0755 /opt/rootless-kind/bin/podman
+
+        # Delegate the cgroup controllers to /kind, owned by the podman user. The namespace's root cgroup can only pass
+        # controllers to its children once no process lives in it, as in the dind and kind entrypoints.
+        cat /proc/self/cgroup /sys/fs/cgroup/cgroup.controllers /sys/fs/cgroup/cgroup.subtree_control
+        mkdir -p /sys/fs/cgroup/init /sys/fs/cgroup/kind
+        # Take the list first: reading cgroup.procs while moving processes out of it skips some.
+        mapfile -t pids < <( cat /sys/fs/cgroup/cgroup.procs )
+        for pid in "${pids[@]}"; do
+          echo "${pid}" > /sys/fs/cgroup/init/cgroup.procs || true
+        done
+        read -ra controllers < /sys/fs/cgroup/cgroup.controllers
+        for controller in "${controllers[@]}"; do
+          echo "+${controller}" > /sys/fs/cgroup/cgroup.subtree_control || true
+          echo "+${controller}" > /sys/fs/cgroup/kind/cgroup.subtree_control || true
+        done
+        chown -R podman:podman /sys/fs/cgroup/kind
+        cat /sys/fs/cgroup/cgroup.subtree_control /sys/fs/cgroup/kind/cgroup.subtree_control
+
     - name: Run the e2e suite
+      # EXPERIMENT: as the podman user, which has no capabilities and isn't in the group the runner's Docker socket
+      # belongs to.
+      shell: &as-podman >-
+        setpriv --reuid=podman --regid=podman --init-groups
+        env HOME=/home/podman USER=podman LOGNAME=podman XDG_RUNTIME_DIR=/run/user/1000
+        PATH=/opt/rootless-kind/bin:/usr/local/go/bin:/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        bash --noprofile --norc -e -o pipefail {0}
       env:
         SO_SUITE: ${{ inputs.suite }}
         SO_IMAGE: ${{ inputs.image-ref }}
@@ -225,6 +274,13 @@ jobs:
         set -euExo pipefail
         shopt -s inherit_errexit
 
+        # EXPERIMENT: what the suite runs with.
+        id
+        grep -E '^Cap(Prm|Eff|Amb)' /proc/self/status
+        if [[ -w /var/run/docker.sock ]]; then echo "Docker socket: writable"; else echo "Docker socket: not writable"; fi
+        command -v podman
+        podman info
+
         # INT first so the suite can shut down and artifacts still get gathered; SIGKILL follows 10 minutes later.
         timeout --verbose --signal=INT --kill-after=10m 120m make test-e2e-kind
 
@@ -233,6 +289,8 @@ jobs:
     # it is still around. Every probe is best-effort.
     - name: Dump cluster state
       if: failure()
+      # EXPERIMENT: the cluster belongs to the podman user's podman.
+      shell: *as-podman
       env:
         # As set by the Makefile's KIND_CLUSTER_NAME.
         CLUSTER_NAME: scylla-operator-e2e
@@ -250,7 +308,7 @@ jobs:
         kubectl describe pods -A &> "${ARTIFACTS}/debug-describe-pods.txt" || true
 
         # Machine facts and node-level logs, for failures the cluster API cannot explain.
-        { nproc; free -h; df -h /var/lib/containers; ulimit -a; sysctl fs.inotify; stat -fc %T /sys/fs/cgroup; } \
+        { nproc; free -h; df -h /var/lib/containers /home/podman/.local/share/containers; ulimit -a; sysctl fs.inotify; stat -fc %T /sys/fs/cgroup; } \
           &> "${ARTIFACTS}/debug-system.txt" || true
         podman ps -a &> "${ARTIFACTS}/debug-podman-ps.txt" || true
         kind export logs --name="${CLUSTER_NAME}" "${ARTIFACTS}/kind-logs" &> "${ARTIFACTS}/debug-kind-export.txt" || true

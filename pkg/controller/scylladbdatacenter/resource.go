@@ -1290,7 +1290,9 @@ func makeSidecarInjectionContainer(sidecarImage string) *corev1.Container {
 		Command: []string{
 			"/bin/sh",
 			"-c",
-			fmt.Sprintf("cp -a /usr/bin/scylla-operator '%s'", naming.SharedDirName),
+			// The binary is larger than the memory limit of this container, and the page cache of the copy counts towards it.
+			// Write synchronously, so that the cache that's not written back to the disk yet can't fill the limit.
+			fmt.Sprintf("dd if=/usr/bin/scylla-operator of='%[1]s/scylla-operator' bs=4M oflag=dsync && chmod 755 '%[1]s/scylla-operator'", naming.SharedDirName),
 		},
 		Resources: corev1.ResourceRequirements{
 			Limits: corev1.ResourceList{

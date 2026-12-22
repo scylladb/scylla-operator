@@ -929,7 +929,7 @@ func runTestStatefulSetForRack(t *testing.T) {
 									Command: []string{
 										"/bin/sh",
 										"-c",
-										"cp -a /usr/bin/scylla-operator '/mnt/shared'",
+										"dd if=/usr/bin/scylla-operator of='/mnt/shared/scylla-operator' bs=4M oflag=dsync && chmod 755 '/mnt/shared/scylla-operator'",
 									},
 									Resources: corev1.ResourceRequirements{
 										Limits: corev1.ResourceList{

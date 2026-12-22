@@ -196,6 +196,11 @@ Make sure to familiarize yourself with both the standard upgrade procedure and t
 
 ### 1.23 to 1.24
 
+:::{caution}
+On Kubernetes nodes with slow disks, ScyllaDB Pods can [fail to start on 1.24.0](../reference/known-issues.md#sidecar-injection-is-oomkilled-on-scylladb-operator-1240) because their `sidecar-injection` init container is OOMKilled.
+A fix is planned for 1.24.1. To upgrade to 1.24.0 before that, apply the workaround first.
+:::
+
 #### Check the namespace of your Helm release
 
 Starting with 1.24, the `scylla-operator` chart installs ScyllaDB Operator into the namespace of the release instead of always into `scylla-operator`.

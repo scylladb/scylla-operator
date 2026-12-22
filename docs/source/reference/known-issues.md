@@ -2,6 +2,85 @@
 
 This page lists known issues, platform-specific caveats, and feature limitations in ScyllaDB Operator. For issues specific to Kubernetes environments, see [Supported Kubernetes environments](releases.md).
 
+## ScyllaDB Pods
+
+### `sidecar-injection` is OOMKilled on ScyllaDB Operator 1.24.0
+
+On ScyllaDB Operator 1.24.0, ScyllaDB Pods can get stuck in `Init:CrashLoopBackOff` on Kubernetes nodes with slow disks. The `sidecar-injection` init container copies a file that's larger than its memory limit. If the disk can't keep up with the copy, the data waiting to be written fills the memory limit, and the container is OOMKilled. The container is restarted until the copy succeeds, which might never happen.
+
+You can hit this whenever a ScyllaDB Pod starts, including when the Pods restart during the upgrade to 1.24.0. To check if a Pod is affected, run:
+
+```shell
+kubectl -n=<namespace> get pod/<pod-name> -o=jsonpath='{.status.initContainerStatuses[?(@.name=="sidecar-injection")].lastState.terminated.reason}{"\n"}'
+```
+
+It prints `OOMKilled` for an affected Pod.
+
+A fix is planned for ScyllaDB Operator 1.24.1.
+
+**Learn more**: [#1566](https://github.com/scylladb/scylla-operator/issues/1566)
+
+**Workaround**: raise the memory limit of `sidecar-injection` when the Pods are created. On Kubernetes 1.36 or later, you can do it with a [`MutatingAdmissionPolicy`](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/):
+
+```shell
+kubectl apply --server-side -f=- <<'EOF'
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: scylladb-sidecar-injection-memory
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    objectSelector:
+      matchLabels:
+        scylla-operator.scylladb.com/pod-type: scylladb-node
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: ["v1"]
+      operations: ["CREATE"]
+      resources: ["pods"]
+  mutations:
+  - patchType: ApplyConfiguration
+    applyConfiguration:
+      expression: >
+        Object{
+          spec: Object.spec{
+            initContainers: [
+              Object.spec.initContainers{
+                name: "sidecar-injection",
+                resources: Object.spec.initContainers.resources{
+                  requests: {"memory": "256Mi"},
+                  limits: {"memory": "256Mi"}
+                }
+              }
+            ]
+          }
+        }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: scylladb-sidecar-injection-memory
+spec:
+  policyName: scylladb-sidecar-injection-memory
+EOF
+```
+
+On earlier Kubernetes versions, `MutatingAdmissionPolicy` isn't enabled by default. Make the same change with a mutating admission webhook instead.
+
+The policy only applies to new Pods. Delete the Pods that are already stuck, so that they're recreated with the higher limit:
+
+```shell
+kubectl -n=<namespace> delete pod/<pod-name>
+```
+
+To avoid the issue during the upgrade, create the policy before you upgrade to 1.24.0. Once you run a version with the fix, delete it:
+
+```shell
+kubectl delete mutatingadmissionpolicybinding/scylladb-sidecar-injection-memory mutatingadmissionpolicy/scylladb-sidecar-injection-memory
+```
+
 ## ScyllaDB Monitoring
 
 ### Grafana is repeatedly evicted on ScyllaDB Operator 1.23.0

@@ -11,6 +11,14 @@
 - [1.19.2](#1192)
 - [Before 2026-03-11](#versions-released-before-2026-03-11)
 
+## Unreleased
+
+### Bug Fixes
+
+- The `sidecar-injection` init container of ScyllaDB Pods is no longer OOM-killed when it copies the operator binary
+  faster than the node's disk can write it. Since 1.24.0, this could keep the Pods from starting.
+  [#3934](https://github.com/scylladb/scylla-operator/pull/3934)
+
 ## [1.24.0](https://github.com/scylladb/scylla-operator/releases/tag/v1.24.0)
 
 Release date: 2026-12-17
